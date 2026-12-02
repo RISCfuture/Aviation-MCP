@@ -37,11 +37,11 @@ let package = Package(
     .package(url: "https://github.com/SF50-TOLD/SF50-Performance.git", exact: "2.0.1"),
     .package(url: "https://github.com/RISCfuture/MeasurementKit.git", from: "1.2.1"),
 
-    .package(url: "https://github.com/vapor/vapor.git", from: "4.122.3"),
+    .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4"),
     .package(url: "https://github.com/RISCfuture/StreamingCSV.git", from: "3.0.0"),
-    .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.20"),
+    .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.21"),
     .package(url: "https://github.com/vapor/fluent.git", from: "4.13.0"),
-    .package(url: "https://github.com/vapor/fluent-postgres-driver.git", from: "2.14.0"),
+    .package(url: "https://github.com/vapor/fluent-postgres-driver.git", from: "2.14.1"),
     .package(url: "https://github.com/vapor/postgres-kit.git", from: "2.17.0"),
     .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "0.12.1")
   ],

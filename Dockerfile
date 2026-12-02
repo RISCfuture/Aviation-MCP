@@ -1,11 +1,11 @@
 FROM swift:6.4-noble AS build
 ARG SWIFT_BUILD_JOBS=1
-ARG SENTRY_NATIVE_VERSION=0.17.6
+ARG SENTRY_NATIVE_VERSION=0.17.7
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends cmake make libcurl4-openssl-dev zlib1g-dev unzip \
     && rm -rf /var/lib/apt/lists/*
-ADD --checksum=sha256:40b4b70cbada5bfae5b73f8267831dd023ec676d9676fb0d890878f31d2b5055 \
+ADD --checksum=sha256:abd241373670bcdc35d8ecf8e557dd1555eb38e1e65e3925fdbe36265b9438bf \
     https://github.com/getsentry/sentry-native/releases/download/${SENTRY_NATIVE_VERSION}/sentry-native.zip /tmp/
 RUN unzip -q /tmp/sentry-native.zip -d /tmp/sentry-native \
     && cmake -S /tmp/sentry-native -B /tmp/sentry-native/build \
