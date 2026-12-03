@@ -56,6 +56,10 @@ The dedicated `aviation_mcp_notams` role can read only `notams` and
 | `OPEN_METEO_HOUR_LIMIT` | `5000` |
 | `OPEN_METEO_DAY_LIMIT` | `10000` |
 | `OPEN_METEO_MONTH_LIMIT` | `300000` |
+| `SENTRY_DSN` | None; error reporting is disabled when unset. Set in `fly.toml` and the ingestion machine config |
+| `SENTRY_ENVIRONMENT` | `development`; `production` on Fly |
+| `SENTRY_RELEASE` | The git SHA baked into the image |
+| `SENTRY_DATABASE_PATH` | `/tmp/aviation-sentry`, also used when the configured path is unusable; `/data/terrain/sentry` on the serving volume |
 
 Domain groups are `airports`, `navigation`, `airspace`, `procedures`,
 `obstacles`, `aircraft`, `weather`, `notams`, `geography`, `status`, `terrain`,
@@ -159,7 +163,10 @@ deadlock with the publication transaction's `ANALYZE` lock.
 The ingestion workflow checks NASR, CIFP, DOF and aircraft independently every
 six hours and preloads available next-cycle releases. A second schedule polls
 every 20 minutes from two days before each DOF release, on the FAA's 56-day
-cadence, until that release is published. The newest linked DOF row is a
+cadence, until that release is published or two weeks have passed. GitHub
+delays and drops scheduled runs, so every ingesting run in that window waits
+20 minutes and dispatches the next poll (`dof_poll`) unless the release is
+published or another run is already waiting. The newest linked DOF row is a
 candidate as soon as the FAA links it; it expires at the next scheduled
 release, and discovery fails with a message naming an overdue release. Each
 ingest leg fingerprints its checked releases with the ingestion image and
@@ -168,7 +175,9 @@ at a time. Terrain publication and purge run once a day, and a manual run can
 force dispatch.
 The standalone Swift checker downloads metadata without database credentials.
 When a host rejects HEAD with HTTP 405, 501, or 503, it probes the first byte
-with a range GET and preserves the returned validators.
+with a range GET and preserves the returned validators. It makes up to three
+attempts, 15 seconds apart, for each request that times out, loses its
+connection, or receives a 5xx response.
 
 Each discovered release is attempted even when an earlier cycle fails. Ingestion
 result artifacts record success, failure, or an incomplete attempt for each cycle.
@@ -178,8 +187,9 @@ withheld or unconfirmed releases, unavailable sources, and NASR or CIFP
 releases expiring within a week with no successor staged. The FAA links each
 DOF only once it is released, so a missing DOF is reported only when it is
 still unposted a day after its scheduled release. Upcoming releases not yet
-attempted and parsing gaps are informational. The issue lists effective dates and links to the workflow and
-Fly ingestion logs. It gains a comment whenever a problem appears or changes
+attempted and parsing gaps are informational. The issue lists effective dates,
+including the published release of any source whose discovery failed, and
+links to the workflow and Fly ingestion logs. It gains a comment whenever a problem appears or changes
 status, and closes when none remain. GitHub
 delivers the assignment and mention notifications according to the user's account
 notification settings.
@@ -221,6 +231,59 @@ AWC batches retain usable METARs and TAFs when neighboring reports are malformed
 Weather responses expose `parsing_gaps` and partial completeness. A batch with
 no usable reports remains unavailable. The workflow purges expired data even
 after ingestion failure.
+
+## Error reporting and logs
+
+Defects are reported to Sentry (organization `timcodes`, project `aviation-mcp`):
+unexpected tool failures, thrown errors that become HTTP 500 or above, fatal
+startup errors other than an incomplete release, and crashes from signals or
+traps. A reported tool failure still returns `service_failure` to the client.
+Expected outcomes are not reported: invalid input, unavailable or expired data,
+expired cursors, weather and terrain failures, cancellation, gateway timeouts and
+overload, an incomplete release, database connectivity failures, and source or
+download problems (`StorageError.sourceRejected`). Events never carry
+`EDGE_PROXY_SECRET`, client headers, database URLs, cursors or client addresses.
+A transaction whose connection died is retried on a fresh connection when
+`BEGIN` fails, since nothing has run by then. A read-only transaction, begun as
+`BEGIN READ ONLY`, is replayed after a connection loss at any point.
+
+Crash reporting uses sentry-native's `inproc` backend, built into the Docker
+image only through the `Sentry` package trait, so macOS and CI test builds do
+not need it. A crash stores an event of frames and modules, with no memory, and
+the next `sentry_init` sends it. Serving crashes are sent when Fly restarts the
+machine, from `SENTRY_DATABASE_PATH` on the volume. Ingestion crashes are sent
+by `/app/run-job`, which runs `aviation-mcp sentry-flush` (bounded to 15
+seconds) after an abnormal exit with status above 128.
+
+The Dockerfile's `symbols` stage exports the split debug file. The `Server`
+workflow creates the Sentry release, sets its commits, uploads the debug files,
+then finalizes the release and records the production deploy after the
+cold-start check. These steps never block a deploy. They use the repository
+secret `SENTRY_AUTH_TOKEN`, an organization token with the `org:ci` scope.
+
+Each tool call logs one `info` line, `tool call`, with `tool`, `outcome`,
+`completeness`, `duration_ms`, `result_count`, `fly_request_id`, `jsonrpc_id`
+and `arguments`. Arguments omit the cursor and are limited to 1024 bytes; a
+reported tool failure carries the same arguments and request IDs. HTTP
+rejections log `request rejected` at `notice` with `status`, `path` and
+`fly_request_id`; those raised as errors also carry `reason`. Find a call with:
+
+```text
+fly logs -a aviation-mcp-server | grep <fly_request_id>
+```
+
+To verify reporting end to end, run the ingest-role checks against the deployed
+image:
+
+```bash
+export FLY_API_TOKEN=$(fly auth token)
+export AVIATION_INGEST_IMAGE=$(scripts/deployed-image.sh)
+scripts/run-ingestion-job.sh sentry-check          # handled event; exits 0
+scripts/run-ingestion-job.sh sentry-check --trap   # crash; exits nonzero
+```
+
+Sentry should show both events under the deployed release, and the crash's top
+`aviation-mcp` frames should name Swift functions.
 
 ## Verification and deployment files
 

@@ -28,6 +28,7 @@ public func configure(_ app: Application) throws {
     app.asyncCommands.use(PublishCommand(), as: "publish-bundle")
     app.asyncCommands.use(PurgeCommand(), as: "purge")
     app.asyncCommands.use(ImportTerrainCommand(), as: "import-terrain")
+    app.asyncCommands.use(SentryCheckCommand(), as: "sentry-check")
     return
   }
   app.http.server.configuration.hostname = "0.0.0.0"
@@ -46,12 +47,14 @@ public func configure(_ app: Application) throws {
         logger: app.logger))
     : nil
   let catalog = ToolCatalog(
-    store: store, groups: settings.groups, weather: weather, notams: notams, terrain: terrain)
+    store: store, groups: settings.groups, weather: weather, notams: notams, terrain: terrain,
+    reporter: app.errorReporter)
   registerMCP(app, catalog: catalog, settings: settings)
 }
 
 private func registerMCP(_ app: Application, catalog: ToolCatalog, settings: ServerSettings) {
   let metrics = ServerMetrics()
+  app.middleware.use(ErrorReportingMiddleware(reporter: app.errorReporter))
   registerEdgeGate(app, settings: settings, metrics: metrics)
   app.middleware.use(
     AdmissionMiddleware(
@@ -62,13 +65,23 @@ private func registerMCP(_ app: Application, catalog: ToolCatalog, settings: Ser
     origins: settings.origins, timeout: .seconds(settings.timeout), tools: catalog.tools
   ) { parameters in
     let start = ContinuousClock.now
+    let logger = ToolCallContext.current?.logger ?? app.logger
+    func finish(_ result: CallTool.Result?, _ error: (any Error)?) async {
+      let duration = start.duration(to: .now)
+      await metrics.record(
+        tool: parameters.name, duration: duration, failed: error != nil || result?.isError == true)
+      logger.info(
+        "tool call",
+        metadata: ToolCallLog.metadata(
+          tool: parameters.name, arguments: parameters.arguments, result: result, error: error,
+          duration: duration, context: ToolCallContext.current))
+    }
     do {
       let result = try await catalog.call(parameters)
-      await metrics.record(
-        tool: parameters.name, duration: start.duration(to: .now), failed: result.isError == true)
+      await finish(result, nil)
       return result
     } catch {
-      await metrics.record(tool: parameters.name, duration: start.duration(to: .now), failed: true)
+      await finish(nil, error)
       throw error
     }
   }.register(on: app)
@@ -118,9 +131,7 @@ private func configureNOTAMs(_ app: Application, settings: ServerSettings) throw
   }
   let id = DatabaseID(string: "notams")
   app.databases.use(
-    try .postgres(
-      url: url, maxConnectionsPerEventLoop: 1,
-      connectionPoolTimeout: .seconds(5)), as: id)
+    try settings.postgres(url: url, connectionsPerEventLoop: 1, poolTimeout: .seconds(5)), as: id)
   let notams = NOTAMQueries(database: app.db(id))
   app.lifecycle.use(NOTAMRoleCheck(queries: notams))
   return notams
@@ -221,9 +232,17 @@ extension DatabaseID {
 
 extension ServerSettings {
   fileprivate func postgres(connectionsPerEventLoop: Int) throws -> DatabaseConfigurationFactory {
+    try postgres(
+      url: databaseURL, connectionsPerEventLoop: connectionsPerEventLoop,
+      poolTimeout: .seconds(Int64(databaseWaitSeconds)))
+  }
+
+  fileprivate func postgres(
+    url: String, connectionsPerEventLoop: Int, poolTimeout: TimeAmount
+  ) throws -> DatabaseConfigurationFactory {
     try .postgres(
-      url: databaseURL, maxConnectionsPerEventLoop: connectionsPerEventLoop,
-      connectionPoolTimeout: .seconds(Int64(databaseWaitSeconds)),
+      url: url, maxConnectionsPerEventLoop: connectionsPerEventLoop,
+      connectionPoolTimeout: poolTimeout,
       pruneInterval: role == "serve" ? .seconds(30) : nil,
       maxIdleTimeBeforePruning: .seconds(60))
   }

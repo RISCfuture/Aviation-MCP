@@ -7,6 +7,7 @@ struct ToolCatalog: Sendable {
   let weather: WeatherService
   let notams: NOTAMQueries?
   var terrain: TerrainService?
+  var reporter: any ErrorReporter = DisabledErrorReporter()
 
   var tools: [Tool] { ToolDefinition.allCases.filter { groups.contains($0.group) }.map(\.tool) }
 
@@ -42,8 +43,28 @@ struct ToolCatalog: Sendable {
     } catch let error as MCPError {
       throw error
     } catch {
-      return try Self.failure("service_failure", message: "The request could not be completed.")
+      return try Self.unexpectedFailure(
+        error, tool: parameters.name, arguments: parameters.arguments, reporter: reporter)
     }
+  }
+
+  /// Reports `error` when it is a defect and returns the generic failure shown to clients.
+  static func unexpectedFailure(
+    _ error: any Error, tool: String, arguments: [String: Value]?, reporter: any ErrorReporter
+  ) throws -> CallTool.Result {
+    if DefectClassification.isDefect(error) {
+      reporter.report(error, tags: ["tool": tool], context: reportContext(arguments: arguments))
+    }
+    return try failure("service_failure", message: "The request could not be completed.")
+  }
+
+  private static func reportContext(arguments: [String: Value]?) -> [String: String] {
+    let call = ToolCallContext.current
+    let fields = [
+      "fly_request_id": call?.flyRequestID, "jsonrpc_id": call?.jsonrpcID,
+      "arguments": ToolCallLog.encodedArguments(arguments)
+    ]
+    return fields.compactMapValues(\.self)
   }
 
   private static func failure(_ code: String, message: String) throws -> CallTool.Result {
@@ -144,7 +165,10 @@ struct ToolCatalog: Sendable {
       return .object(value)
     }
     if groups.contains(.terrain) {
-      values.append(try await TerrainCatalog(database: store.database).status())
+      values.append(
+        try await store.database.withReadOnlySQLTransaction {
+          try await TerrainCatalog(database: $0).status()
+        })
     }
     let warnings = (Array(snapshot.versions.values) + Array(snapshot.next.values))
       .flatMap(\.coverageWarnings)

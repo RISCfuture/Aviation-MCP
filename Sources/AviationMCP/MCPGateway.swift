@@ -48,12 +48,13 @@ struct MCPGateway: Sendable {
     let envelope = Envelope(request)
     let deadline = ContinuousClock.now + timeout
     let body = request.body.data.map { Data($0.readableBytesView) }
-    let response =
+    let response = try await ToolCallContext.$current.withValue(ToolCallContext(request)) {
       if let body, let batch = try? JSONDecoder().decode([Value].self, from: body) {
         try await exchange(batch: batch, envelope: envelope, deadline: deadline)
       } else {
         try await exchange(body, envelope: envelope, deadline: deadline)
       }
+    }
     return Vapor.Response(
       status: .init(statusCode: response.statusCode),
       headers: HTTPHeaders(response.headers.map { ($0.key, $0.value) }),
@@ -121,12 +122,15 @@ struct MCPGateway: Sendable {
       capabilities: .init(tools: .init())
     )
     let invocation = ToolInvocation(call: call)
+    let context = ToolCallContext.current?.handling(body)
     await server.withMethodHandler(ListTools.self) { _ in ListTools.Result(tools: tools) }
     await server.withMethodHandler(CallTool.self) { parameters in
       guard tools.contains(where: { $0.name == parameters.name }) else {
         throw MCPError.invalidParams("Unknown or disabled tool")
       }
-      return try await invocation.execute(parameters)
+      return try await ToolCallContext.$current.withValue(context) {
+        try await invocation.execute(parameters)
+      }
     }
     try await server.start(transport: transport)
     let message = MCP.HTTPRequest(

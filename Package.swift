@@ -15,6 +15,7 @@ let package = Package(
   name: "AviationMCP",
   platforms: [.macOS(.v27)],
   products: [.executable(name: "aviation-mcp", targets: ["Run"])],
+  traits: [.trait(name: "Sentry", description: "Report defects through sentry-native on Linux.")],
   dependencies: [
     .package(
       url: "https://github.com/RISCfuture/SwiftNASR.git", from: "5.0.1"),
@@ -36,11 +37,11 @@ let package = Package(
     .package(url: "https://github.com/SF50-TOLD/SF50-Performance.git", exact: "2.0.1"),
     .package(url: "https://github.com/RISCfuture/MeasurementKit.git", from: "1.2.1"),
 
-    .package(url: "https://github.com/vapor/vapor.git", from: "4.122.3"),
+    .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4"),
     .package(url: "https://github.com/RISCfuture/StreamingCSV.git", from: "3.0.0"),
-    .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.20"),
+    .package(url: "https://github.com/weichsel/ZIPFoundation.git", from: "0.9.21"),
     .package(url: "https://github.com/vapor/fluent.git", from: "4.13.0"),
-    .package(url: "https://github.com/vapor/fluent-postgres-driver.git", from: "2.14.0"),
+    .package(url: "https://github.com/vapor/fluent-postgres-driver.git", from: "2.14.1"),
     .package(url: "https://github.com/vapor/postgres-kit.git", from: "2.17.0"),
     .package(url: "https://github.com/modelcontextprotocol/swift-sdk.git", from: "0.12.1")
   ],
@@ -62,10 +63,12 @@ let package = Package(
         .product(name: "Fluent", package: "fluent"),
         .product(name: "FluentPostgresDriver", package: "fluent-postgres-driver"),
         .product(name: "PostgresKit", package: "postgres-kit"),
-        .product(name: "MCP", package: "swift-sdk")
+        .product(name: "MCP", package: "swift-sdk"),
+        .target(name: "CSentry", condition: .when(platforms: [.linux], traits: ["Sentry"]))
       ],
       swiftSettings: swiftSettings
     ),
+    .systemLibrary(name: "CSentry", path: "Sources/CSentry"),
     .executableTarget(
       name: "Run",
       dependencies: ["AviationMCP", .product(name: "Vapor", package: "vapor")],

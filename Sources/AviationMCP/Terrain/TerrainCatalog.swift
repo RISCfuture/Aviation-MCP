@@ -109,9 +109,9 @@ struct TerrainCatalog: Sendable {
 
   func request(_ query: TerrainQuery) async throws -> [String: Value] {
     let route = String(data: try JSONEncoder().encode(query.route), encoding: .utf8)
-    return try await database.withSQLTransaction { connection in
+    return try await database.withReadOnlySQLTransaction { connection in
       let sql = try connection.sqlDatabase()
-      try await sql.raw("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY").run()
+      try await sql.raw("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ").run()
       try await sql.raw("SET LOCAL statement_timeout = '8s'").run()
       let metadata = try await TerrainCatalog(database: connection).status()
       guard metadata.objectValue?["status"] == "available" else {
@@ -200,11 +200,13 @@ struct ImportTerrainCommand: AsyncCommand {
   }
 
   private func download(_ resolution: String, app: Application) async throws -> String {
-    let response = try await app.client.get(
-      URI(string: "https://copernicus-dem-\(resolution).s3.amazonaws.com/tileList.txt"))
+    let catalog = URI(string: "https://copernicus-dem-\(resolution).s3.amazonaws.com/tileList.txt")
+    let response = try await StorageError.rejectingSource(
+      "Could not download a Copernicus catalog"
+    ) { try await app.client.get(catalog) }
     guard response.status == .ok, let body = response.body, body.readableBytes <= 8 * 1024 * 1024,
       let text = body.getString(at: body.readerIndex, length: body.readableBytes)
-    else { throw StorageError.invalidImport("Could not download a complete Copernicus catalog.") }
+    else { throw StorageError.sourceRejected("Could not download a complete Copernicus catalog.") }
     return text
   }
 }

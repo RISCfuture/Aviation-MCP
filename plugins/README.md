@@ -27,10 +27,12 @@ does not see the tools twice.
 As of November 9, 2026, [Claude's Aviation MCP connector](https://claude.ai/directory/manage/aviation-mcp)
 is published in Claude's directory under publisher Tim Morgan.
 
-[OpenAI's Aviation Data submission](https://platform.openai.com/plugins/manage/plugin_asdk_app_6ae2f4b563f88191a52bfbeed9663e5b)
-is **In review** for version 1.1.0 and not yet published. Until it is, ChatGPT users
-add the endpoint as a custom MCP server, and Codex users install the plugin from this
-repository's marketplace:
+[OpenAI's Aviation Data plugin](https://platform.openai.com/plugins/manage/plugin_asdk_app_6ae2f4b563f88191a52bfbeed9663e5b)
+version 1.2.0 is published in ChatGPT's plugin directory as of November 20, 2026. It
+replaced 1.1.0, which called the SF50-only `sf50_*` tools the server keeps as deprecated
+aliases. Codex lists it as `aviation-mcp@openai-curated-remote`.
+
+Codex users can also install the plugin from this repository's marketplace:
 
 ```sh
 codex plugin marketplace add RISCfuture/Aviation-MCP
@@ -40,10 +42,10 @@ codex plugin add aviation-mcp@aviation-mcp
 Codex reads the repository's Claude marketplace and installs the MCP server and the
 skills.
 
-## Before submitting 1.1.0
+## Before submitting a release
 
-1. Deploy the server with the `performance` group, then run the four SF50 review cases
-   against <https://aviation-mcp.org/mcp>.
+1. Deploy the server, then run the review cases' tool calls against
+   <https://aviation-mcp.org/mcp> and record them in [verification](verification.md).
 2. Refresh `evals/mocks/aviation/_tools.json` from the deployed server so the eval mock
    matches its tools:
 
@@ -87,9 +89,13 @@ The review cases describe expected behavior. Tool-level probes are documented
 in [website verification](../site/examples-verification.md); those probes do not
 establish model behavior in ChatGPT or Claude. Run the review cases inside the
 clients before attesting to them. `extensions.com.openai.review.demo_recording_url`
-points to the 1.0.0 walkthrough; record a new client interaction that includes an SF50
-question and replace the URL before submitting 1.1.0. Do not substitute a simulated
-transcript.
+points to a recorded ChatGPT session with the release's plugin; record a new one, under a
+new file name in `site/public/review/`, whenever a release adds tools or skills. Do not
+substitute a simulated transcript.
+
+ChatGPT cannot test a submitted draft, so test a release by adding this repository as a
+plugin marketplace in the ChatGPT desktop app (**Settings → Plugins → Add → Add a
+marketplace**, source `RISCfuture/Aviation-MCP`) and installing **Aviation Data** from it.
 
 ## Claude plugin
 
