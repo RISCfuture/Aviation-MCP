@@ -58,7 +58,8 @@ struct RouteResolver: Sendable {
   ) async throws -> ToolResult {
     let nasr = try snapshot.require(.nasr)
     let cifp = assembly.usedProcedures ? snapshot.versions[.cifp] : nil
-    var record = Self.record(assembly, measures: try await Self.measure(assembly.runs, on: sql))
+    let measures = try await Self.measure(assembly.runs, on: sql)
+    var record = Self.record(assembly, measures: measures)
     var warnings =
       assembly.warnings + nasr.omissionWarnings(for: Self.navigationKinds)
       + (cifp?.omissionWarnings(for: ["procedure"]) ?? [])
@@ -68,7 +69,10 @@ struct RouteResolver: Sendable {
           + "Consult geometry_gaps.")
     }
     if includeGeometry {
-      if let geometry = try await Self.displayGeometry(assembly.runs, on: sql) {
+      let distance = measures.reduce(0) { $0 + $1.distance }
+      if distance <= GeometryTools.displayDistanceLimitNM,
+        let geometry = try await Self.displayGeometry(assembly.runs, on: sql)
+      {
         record["geometry"] = geometry
       } else if assembly.runs.contains(where: { $0.count > 1 }) {
         warnings.append("Route geometry exceeds the payload limit; paths remain available.")

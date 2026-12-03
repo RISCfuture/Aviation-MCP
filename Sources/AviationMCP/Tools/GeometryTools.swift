@@ -6,6 +6,15 @@ import SwiftGeographic
 
 struct GeometryTools: Sendable {
   private static let routeGeometryLimit = 131_072
+  private static let smallestCoordinateBytes = 16
+  private static let displaySegmentMeters = 10_000.0
+  private static let metersPerNauticalMile = 1852.0
+
+  /// The longest route whose 10 km display geometry can fit the payload limit, since every
+  /// segment contributes at least one coordinate.
+  static let displayDistanceLimitNM =
+    Double(routeGeometryLimit / smallestCoordinateBytes) * displaySegmentMeters
+    / metersPerNauticalMile
 
   let database: any Database
 
@@ -45,9 +54,8 @@ struct GeometryTools: Sendable {
     var value = try await measure(json)
     var result = ToolResult(results: [])
     if includeGeometry {
-      let geometry = try await displayGeometry(json)
-      if geometry.utf8.count <= Self.routeGeometryLimit {
-        value["geometry"] = try JSONDecoder().decode(Value.self, from: Data(geometry.utf8))
+      if let geometry = try await fittingDisplayGeometry(json, distanceNM: value["distance_nm"]) {
+        value["geometry"] = geometry
       } else {
         result.completeness = "partial"
         result.warnings = ["Route geometry exceeds the payload limit; distance remains available."]
@@ -55,6 +63,16 @@ struct GeometryTools: Sendable {
     }
     result.results = [.object(value)]
     return result
+  }
+
+  /// The display geometry, or `nil` when it cannot fit the payload limit. Routes too long to fit
+  /// are rejected before they are densified.
+  private func fittingDisplayGeometry(_ line: String?, distanceNM: Value?) async throws -> Value? {
+    guard let distanceNM = distanceNM?.doubleValue, distanceNM <= Self.displayDistanceLimitNM
+    else { return nil }
+    let geometry = try await displayGeometry(line)
+    guard geometry.utf8.count <= Self.routeGeometryLimit else { return nil }
+    return try JSONDecoder().decode(Value.self, from: Data(geometry.utf8))
   }
 
   private func measure(_ line: String?) async throws -> [String: Value] {
