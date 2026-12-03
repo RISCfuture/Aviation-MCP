@@ -57,7 +57,7 @@ extension `Transactional publication` {
   }
 
   @Test
-  func `returns candidates, accepts a selection and reads CIFP only for a procedure`()
+  func `returns candidates and accepts a selection`()
     async throws
   {
     try await withDatabase { store in
@@ -99,7 +99,14 @@ extension `Transactional publication` {
       let unsupported = try await catalog.call(
         .init(name: "resolve_route", arguments: ["route_string": "SNS V25 PRB", "limit": 5]))
       #expect(unsupported.isError == true)
+    }
+  }
 
+  @Test
+  func `flies a departure from CIFP and stamps both sources`() async throws {
+    try await withDatabase { store in
+      let catalog = Self.routeCatalog(store)
+      try await Self.publishRoute(store)
       let departure = try await catalog.call(
         .init(
           name: "resolve_route",
@@ -145,15 +152,18 @@ extension `Transactional publication` {
     airport.data["faa_lid"] = "OAK"
     var airway = AviationRecord(
       versionID: nasr.id, kind: "airway", id: "V25", identifier: "V25", name: "V25")
-    airway.data["segments"] = .array(
-      [("SNS", 36.66, -121.6, 30), ("MID", 36.2, -121.1, 25), ("PRB", 35.67, -120.63, 0)]
-        .enumerated().map { sequence, fix in
-          .object([
-            "identifier": .string(fix.0), "sequence": .int(sequence * 10),
-            "position": Normalization.point(latitude: fix.1, longitude: fix.2),
-            "distance_to_next_nm": .int(fix.3)
-          ])
-        })
+    airway.data["segments"] = .array(`Route assembly`.v25Segments.map(Value.object))
+    try await store.publish(
+      [nasr, cifp],
+      records: [
+        airport, airway, routeAirspace(nasr), point("navaid", "SNS", "SNS", 36.66, -121.6),
+        point("navaid", "PRB", "PRB", 35.67, -120.63),
+        point("fix", "DUPE/near", "DUPE", 36.5, -121.5),
+        point("fix", "DUPE/far", "DUPE", 45, -100)
+      ] + routeDeparture(cifp))
+  }
+
+  private static func routeAirspace(_ nasr: SourceVersion) -> AviationRecord {
     var airspace = AviationRecord(
       versionID: nasr.id, kind: "airspace", id: "TESTAREA", identifier: "TESTAREA",
       name: "Test area")
@@ -163,12 +173,17 @@ extension `Transactional publication` {
         [[-121.2, 36.1], [-121.0, 36.1], [-121.0, 36.3], [-121.2, 36.3], [-121.2, 36.1]]
       ]
     ])
-    let parts: [(transition: String?, fixes: [(String, Double, Double)])] = [
-      ("RW28R", [("RW28R", 37.71, -122.23)]),
-      (nil, [("RW28R", 37.71, -122.23), ("JOIN", 37.3, -122)]),
-      ("SNS", [("JOIN", 37.3, -122), ("SNS", 36.66, -121.6)])
+    return airspace
+  }
+
+  /// TEST1 from KOAK: a runway 28R transition, a common route to JOIN and a transition to SNS.
+  private static func routeDeparture(_ cifp: SourceVersion) -> [AviationRecord] {
+    let parts: [(transition: String?, fixes: [RouteFix])] = [
+      ("RW28R", [.fix("RW28R", 37.71, -122.23)]),
+      (nil, [.fix("RW28R", 37.71, -122.23), .fix("JOIN", 37.3, -122)]),
+      ("SNS", [.fix("JOIN", 37.3, -122), .fix("SNS", 36.66, -121.6)])
     ]
-    let procedures = parts.map { transition, fixes in
+    return parts.map { transition, fixes in
       var record = AviationRecord(
         versionID: cifp.id, kind: "procedure", id: "KOAK/TEST1/\(transition ?? "")",
         identifier: "TEST1", name: "KOAK TEST1", airport: "KOAK")
@@ -177,22 +192,13 @@ extension `Transactional publication` {
         "legs": .array(
           fixes.enumerated().map { sequence, fix in
             .object([
-              "sequence": .int(sequence), "fix": .string(fix.0),
-              "path_terminator": sequence == 0 ? "IF" : "TF",
-              "position": Normalization.point(latitude: fix.1, longitude: fix.2)
+              "sequence": .int(sequence), "fix": .string(fix.identifier),
+              "path_terminator": sequence == 0 ? "IF" : "TF", "position": fix.position
             ])
           })
       ]
       record.data["transition"] = transition.map(Value.string)
       return record
     }
-    try await store.publish(
-      [nasr, cifp],
-      records: [
-        airport, airway, airspace, point("navaid", "SNS", "SNS", 36.66, -121.6),
-        point("navaid", "PRB", "PRB", 35.67, -120.63),
-        point("fix", "DUPE/near", "DUPE", 36.5, -121.5),
-        point("fix", "DUPE/far", "DUPE", 45, -100)
-      ] + procedures)
   }
 }

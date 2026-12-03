@@ -304,13 +304,15 @@ from the same NASR and CIFP versions.
 - `Tools/RouteGrammar.swift`: splits and classifies elements by form. Pure,
   with no database access.
 - `Tools/RouteAssembly.swift`: resolves elements against the records that could
-  match them and assembles points, gaps and warnings. Pure, so its rules are
-  tested without a database.
+  match them and assembles points, gaps and warnings, with its points, airways
+  and procedures in `RoutePoints.swift`, `RouteAirways.swift` and
+  `RouteProcedures.swift`, and the records it reads in `RouteRecord.swift`.
+  Pure, so its rules are tested without a database.
 - `Tools/RouteResolver.swift`: the database side. It issues at most four
   queries per call: one for every airport, fix, navaid and airway identifier in
   the route, one for the origin and destination procedures, one PostGIS query
   measuring all legs, and one for `include_geometry`.
-- `ToolDefinition.swift`, `ToolSchemas.swift` and `ToolCatalog.swift`: the
+- `ToolDefinition.swift`, `RouteSchemas.swift` and `ToolCatalog.swift`: the
   tool's definition, parameters and dispatch.
 - It follows `AirwayExpansion`'s endpoint logic and `ProcedureExpansion`'s
   transition ordering, and uses `RunwayName` and `Geodesy` directly.
@@ -323,8 +325,9 @@ the first candidate to use the tool.
 
 ## Tests
 
-Grammar and assembly tests are in `RouteTests.swift` and need no database;
-catalog tests are in `RouteToolTests.swift` and need PostGIS.
+Grammar and assembly tests are in `RouteTests.swift` and
+`RouteProcedureTests.swift` and need no database; catalog tests are in
+`RouteToolTests.swift` and need PostGIS.
 
 `RouteResolutionTests.swift` runs every route in
 `Tests/AviationMCPTestData/RouteResolutionTests.txt` through the catalog

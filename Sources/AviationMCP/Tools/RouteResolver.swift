@@ -24,53 +24,67 @@ struct RouteResolver: Sendable {
     let arrivalRunway = try arguments.string("arrival_runway")
     let includeGeometry = try arguments.boolean("include_geometry") ?? false
     return try await store.withSnapshot { sql, snapshot in
-      let nasr = try snapshot.require(.nasr)
       var assembly = try RouteAssembly(
         words: words,
-        navigation: try await Self.navigation(Self.names(words), version: nasr, on: sql),
+        navigation: try await Self.navigation(
+          Self.names(words), version: try snapshot.require(.nasr), on: sql),
         selections: selections, departureRunway: departureRunway, arrivalRunway: arrivalRunway)
-      let requests = assembly.procedureRequests
-      let cifp = snapshot.versions[.cifp]
-      if let cifp, !requests.isEmpty {
-        let procedures = try await Self.procedures(requests, version: cifp, on: sql)
-        assembly.departures = procedures.filter { $0.data["procedure_type"] == "departure" }
-        assembly.arrivals = procedures.filter { $0.data["procedure_type"] == "arrival" }
-      } else if !requests.isEmpty {
-        assembly.procedureUnavailability =
-          snapshot.unavailability(of: .cifp) ?? "No effective CIFP cycle is published."
-      }
+      try await Self.loadProcedures(into: &assembly, snapshot: snapshot, on: sql)
       try assembly.assemble()
-      let measures = try await Self.measure(assembly.runs, on: sql)
-      var record = Self.record(words: words, assembly: assembly, measures: measures)
-      var versions = [nasr]
-      var warnings = assembly.warnings + nasr.omissionWarnings(for: Self.navigationKinds)
-      if let cifp, assembly.usedProcedures {
-        versions.append(cifp)
-        warnings += cifp.omissionWarnings(for: ["procedure"])
-      }
-      if !assembly.gaps.isEmpty {
-        warnings.append(
-          "The route has \(assembly.gaps.count) geometry gap(s); the path is split there. "
-            + "Consult geometry_gaps.")
-      }
-      if includeGeometry {
-        if let geometry = try await Self.displayGeometry(assembly.runs, on: sql) {
-          record["geometry"] = geometry
-        } else if assembly.runs.contains(where: { $0.count > 1 }) {
-          warnings.append("Route geometry exceeds the payload limit; paths remain available.")
-        }
-      }
-      var result = ToolResult(results: [.object(record)], sources: versions.map(SourceStamp.init))
-      result.completeness = warnings.isEmpty ? "complete" : "partial"
-      result.warnings = warnings
-      // A long path is complete; it only has to be split before another tool takes it.
-      if assembly.runs.contains(where: { $0.count > Self.pathPointLimit }) {
-        result.warnings.append(
-          "A path has more than \(Self.pathPointLimit) points, the most query_airspace and "
-            + "query_obstacles accept; split it by leg using path_index and start_point_index.")
-      }
-      return result
+      return try await Self.result(
+        assembly, snapshot: snapshot, includeGeometry: includeGeometry, on: sql)
     }
+  }
+
+  /// Looks up the departure and arrival the route names, or records why they cannot be.
+  private static func loadProcedures(
+    into assembly: inout RouteAssembly, snapshot: SourceSnapshot, on sql: any SQLDatabase
+  ) async throws {
+    let requests = assembly.procedureRequests
+    guard !requests.isEmpty else { return }
+    guard let cifp = snapshot.versions[.cifp] else {
+      assembly.procedureUnavailability =
+        snapshot.unavailability(of: .cifp) ?? "No effective CIFP cycle is published."
+      return
+    }
+    let procedures = try await Self.procedures(requests, version: cifp, on: sql)
+    assembly.departures = procedures.filter { $0.data["procedure_type"] == "departure" }
+    assembly.arrivals = procedures.filter { $0.data["procedure_type"] == "arrival" }
+  }
+
+  private static func result(
+    _ assembly: RouteAssembly, snapshot: SourceSnapshot, includeGeometry: Bool,
+    on sql: any SQLDatabase
+  ) async throws -> ToolResult {
+    let nasr = try snapshot.require(.nasr)
+    let cifp = assembly.usedProcedures ? snapshot.versions[.cifp] : nil
+    var record = Self.record(assembly, measures: try await Self.measure(assembly.runs, on: sql))
+    var warnings =
+      assembly.warnings + nasr.omissionWarnings(for: Self.navigationKinds)
+      + (cifp?.omissionWarnings(for: ["procedure"]) ?? [])
+    if !assembly.gaps.isEmpty {
+      warnings.append(
+        "The route has \(assembly.gaps.count) geometry gap(s); the path is split there. "
+          + "Consult geometry_gaps.")
+    }
+    if includeGeometry {
+      if let geometry = try await Self.displayGeometry(assembly.runs, on: sql) {
+        record["geometry"] = geometry
+      } else if assembly.runs.contains(where: { $0.count > 1 }) {
+        warnings.append("Route geometry exceeds the payload limit; paths remain available.")
+      }
+    }
+    var result = ToolResult(
+      results: [.object(record)], sources: [nasr, cifp].compactMap(\.self).map(SourceStamp.init))
+    result.completeness = warnings.isEmpty ? "complete" : "partial"
+    result.warnings = warnings
+    // A long path is complete; it only has to be split before another tool takes it.
+    if assembly.runs.contains(where: { $0.count > Self.pathPointLimit }) {
+      result.warnings.append(
+        "A path has more than \(Self.pathPointLimit) points, the most query_airspace and "
+          + "query_obstacles accept; split it by leg using path_index and start_point_index.")
+    }
+    return result
   }
 
   // MARK: Arguments
@@ -226,27 +240,25 @@ struct RouteResolver: Sendable {
 
   // MARK: Result
 
-  private static func record(
-    words: [RouteWord], assembly: RouteAssembly, measures: [LegMeasure]
-  ) -> [String: Value] {
+  private static func record(_ assembly: RouteAssembly, measures: [LegMeasure]) -> [String: Value] {
     var legs: [Value] = []
     var total = 0.0
     for (pathIndex, run) in assembly.runs.enumerated() {
-      for (start, (from, to)) in zip(run, run.dropFirst()).enumerated() {
+      for (start, (origin, point)) in zip(run, run.dropFirst()).enumerated() {
         let measure = measures[legs.count]
         total += measure.distance
         var leg: [String: Value] = [
-          "sequence": .int(legs.count + 1), "via": .string(to.via),
-          "via_kind": .string(to.viaKind), "from": .string(from.identifier),
-          "to": .string(to.identifier), "distance_nm": rounded(measure.distance, places: 2),
+          "sequence": .int(legs.count + 1), "via": .string(point.via),
+          "via_kind": .string(point.viaKind), "from": .string(origin.identifier),
+          "to": .string(point.identifier), "distance_nm": rounded(measure.distance, places: 2),
           "path_index": .int(pathIndex), "start_point_index": .int(start)
         ]
         leg["initial_course_true_deg"] = measure.course.map { rounded($0, places: 1) }
-        legs.append(.object(leg.merging(to.published) { current, _ in current }))
+        legs.append(.object(leg.merging(point.published) { current, _ in current }))
       }
     }
     return [
-      "route_string": .string(words.map(\.text).joined(separator: " ")),
+      "route_string": .string(assembly.words.map(\.text).joined(separator: " ")),
       "elements": .array(assembly.elements.map(Value.object)), "legs": .array(legs),
       "paths": .array(assembly.runs.map { .array($0.map(\.position.position)) }),
       "total_distance_nm": rounded(total, places: 2),
