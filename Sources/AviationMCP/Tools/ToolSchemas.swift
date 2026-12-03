@@ -95,6 +95,7 @@ extension ToolDefinition {
     switch self {
     case .getAirport, .getAirway, .getProcedure, .getAircraft: ["identifier"]
     case .parseWeather: ["type", "report"]
+    case .resolveRoute: ["route_string"]
     case .queryNOTAMs: ["start", "end"]
     case .computeGeometry: ["operation"]
     case .queryTerrain: ["route", "half_width_nm"]
@@ -109,6 +110,7 @@ extension ToolDefinition {
     case .findNavigation: Navigation.search
     case .getAirway: Navigation.airway
     case .findRoutes: Navigation.routes
+    case .resolveRoute: RouteSchemas.resolution(geometry: Common.geometry)
     case .queryAirspace: Airspace.search
     case .findProcedures: Procedures.search
     case .getProcedure: Procedures.detail

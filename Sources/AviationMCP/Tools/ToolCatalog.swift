@@ -83,13 +83,10 @@ struct ToolCatalog: Sendable {
     case .convertCoordinates: return try GeometryTools.convert(arguments)
     case .computeGeometry:
       return try await GeometryTools(database: store.database).compute(arguments)
+    case .resolveRoute: return try await RouteResolver(store: store).resolve(arguments)
     case .parseWeather: return try await WeatherParsing.parse(arguments)
     case .getWeather: return try await weather.weather(WeatherQuery(arguments: arguments))
-    case .queryNOTAMs:
-      guard let notams else {
-        throw StorageError.invalidImport("The NOTAM database is not configured.")
-      }
-      return try await notams.search(arguments, area: NOTAMArea.resolve(arguments, store: store))
+    case .queryNOTAMs: return try await queryNOTAMs(arguments)
     case .takeoffPerformance, .landingPerformance, .climbProfile, .takeoffLimits,
       .sf50TakeoffPerformance, .sf50LandingPerformance, .sf50ClimbProfile, .sf50TakeoffLimits:
       return try await PerformanceTools(store: store, weather: weather).call(tool, arguments)
@@ -102,6 +99,13 @@ struct ToolCatalog: Sendable {
   private func queryTerrain(_ arguments: ToolArguments) async throws -> ToolResult {
     guard let terrain else { throw TerrainFailure(reason: "Terrain is not configured.") }
     return try await terrain.query(arguments)
+  }
+
+  private func queryNOTAMs(_ arguments: ToolArguments) async throws -> ToolResult {
+    guard let notams else {
+      throw StorageError.invalidImport("The NOTAM database is not configured.")
+    }
+    return try await notams.search(arguments, area: NOTAMArea.resolve(arguments, store: store))
   }
 
   private func periodic(
