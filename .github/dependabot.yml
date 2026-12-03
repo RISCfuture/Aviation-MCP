@@ -7,3 +7,10 @@ updates:
     groups:
       actions:
         patterns: ['*']
+  - package-ecosystem: pip
+    directory: /terrain
+    schedule:
+      interval: weekly
+    groups:
+      terrain:
+        patterns: ['*']
