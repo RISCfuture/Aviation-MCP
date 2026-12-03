@@ -126,6 +126,7 @@ jobs:
           docker tag "aviation-mcp:$GITHUB_SHA" "$REPOSITORY:$GITHUB_SHA"
           docker push --quiet "$REPOSITORY:$GITHUB_SHA"
           reference=$(docker image inspect --format '{{index .RepoDigests 0}}' "$REPOSITORY:$GITHUB_SHA")
+          docker logout registry.fly.io
           echo "reference=$reference" >> "$GITHUB_OUTPUT"
       - name: Install sentry-cli
         if: env.DEPLOYS == 'true'
