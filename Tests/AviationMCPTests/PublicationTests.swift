@@ -220,6 +220,13 @@ struct `Transactional publication` {
       let distance = try #require(route["distance_nm"]?.doubleValue)
       #expect((120...121).contains(distance))
       #expect(route["geometry"]?.objectValue?["type"] == "MultiLineString")
+      let swapped: [String: Value] = [
+        "operation": "distance", "coordinates": [[37.46, -122.11], [36.58, -121.84]]
+      ]
+      let error = await #expect(throws: MCPError.self) {
+        try await geometry.compute(ToolArguments(swapped))
+      }
+      #expect("\(try #require(error))".contains("looks like [latitude, longitude]"))
     }
   }
 

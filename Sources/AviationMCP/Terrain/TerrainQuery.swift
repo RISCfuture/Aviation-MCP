@@ -8,18 +8,9 @@ struct TerrainQuery: Sendable {
   let climb: [String: Value]?
 
   init(_ arguments: ToolArguments) throws {
-    guard let coordinates = arguments.values["route"]?.arrayValue,
-      (2...20).contains(coordinates.count),
-      let width = try arguments.number("half_width_nm", range: 0.05...2)
-    else {
-      throw MCPError.invalidParams(
-        "Terrain requires 2–20 route points and half_width_nm from 0.05 to 2")
-    }
-    for point in coordinates {
-      guard let pair = point.arrayValue, pair.count == 2 else {
-        throw MCPError.invalidParams("Terrain coordinates must be [longitude, latitude] pairs")
-      }
-      _ = try ToolArguments(["longitude": pair[0], "latitude": pair[1]]).coordinate()
+    let coordinates = try arguments.coordinatePairs("route", count: 2...20)
+    guard let width = try arguments.number("half_width_nm", range: 0.05...2) else {
+      throw MCPError.invalidParams("half_width_nm is required (0.05 to 2)")
     }
     route = .object(["type": "LineString", "coordinates": .array(coordinates)])
     start = coordinates[0]

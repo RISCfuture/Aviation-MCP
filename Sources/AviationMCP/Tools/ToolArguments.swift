@@ -23,11 +23,60 @@ struct ToolArguments: Sendable {
     -> Double?
   {
     guard let value = values[name] else { return fallback }
-    let number = value.doubleValue ?? value.intValue.map(Double.init)
-    guard let number, number.isFinite, range.contains(number) else {
-      throw MCPError.invalidParams("\(name) is outside its supported range")
+    let number = Self.number(value)
+    guard let number, number.isFinite else {
+      throw MCPError.invalidParams("\(name) must be a finite number")
+    }
+    guard range.contains(number) else {
+      throw MCPError.invalidParams(
+        "\(name) must be between \(Self.format(range.lowerBound)) and "
+          + "\(Self.format(range.upperBound)); got \(Self.format(number))")
     }
     return number
+  }
+
+  /// Parses the argument `name` as an array of `[longitude, latitude]` pairs.
+  ///
+  /// - Parameters:
+  ///   - name: The argument holding the pairs.
+  ///   - count: The allowed number of pairs.
+  /// - Returns: The validated pairs, unchanged.
+  /// - Throws: `MCPError.invalidParams` naming the argument when the count is out of bounds, an
+  ///   element is not a pair, or a coordinate is out of range. A pair that looks like
+  ///   `[latitude, longitude]` gets a message saying so.
+  func coordinatePairs(_ name: String, count: ClosedRange<Int>) throws -> [Value] {
+    guard let points = values[name]?.arrayValue, count.contains(points.count) else {
+      throw MCPError.invalidParams(
+        "\(name) must contain \(count.lowerBound) to \(count.upperBound) "
+          + "[longitude, latitude] pairs")
+    }
+    for point in points {
+      guard let pair = point.arrayValue, pair.count == 2 else {
+        throw MCPError.invalidParams("\(name) must contain only [longitude, latitude] pairs")
+      }
+      try Self.rejectSwappedPair(pair, in: name)
+      _ = try ToolArguments(["longitude": pair[0], "latitude": pair[1]]).coordinate()
+    }
+    return points
+  }
+
+  private static func rejectSwappedPair(_ pair: [Value], in name: String) throws {
+    guard let first = number(pair[0]), let second = number(pair[1]), abs(first) <= 90,
+      abs(second) > 90
+    else { return }
+    throw MCPError.invalidParams(
+      "\(name) pair [\(format(first)), \(format(second))] looks like [latitude, longitude]; "
+        + "pairs must be [longitude, latitude]")
+  }
+
+  private static func number(_ value: Value) -> Double? {
+    value.doubleValue ?? value.intValue.map(Double.init)
+  }
+
+  private static func format(_ number: Double) -> String {
+    number.formatted(
+      .number.grouping(.never).precision(.fractionLength(0...6)).locale(
+        Locale(identifier: "en_US_POSIX")))
   }
 
   func instant(_ name: String, default fallback: Date? = nil) throws -> Date? {
