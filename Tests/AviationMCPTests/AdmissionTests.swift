@@ -102,7 +102,7 @@ struct `Admission and edge controls` {
         } afterResponse: { response in
           #expect(response.status == expected)
           if expected == .tooManyRequests {
-            #expect(response.body.string.contains(#""budget":"public""#))
+            #expect(!response.body.string.contains("budget"))
           }
         }
       }
@@ -119,8 +119,8 @@ struct `Admission and edge controls` {
       reason(#"{"jsonrpc":"2.0","error":{"code":-32600,"message":"Bad version"},"id":null}"#)
         == "Bad version")
     #expect(
-      reason(#"{"error":"server_rate_limit","budget":"connector","retry_after_seconds":3}"#)
-        == "server_rate_limit connector")
+      reason(#"{"error":"server_rate_limit","retry_after_seconds":3}"#) == "server_rate_limit")
+    #expect(reason(#"{"error":{"message":"bad\nversion\u0007 2099"}}"#) == "badversion 2099")
     #expect(reason("not json") == nil)
   }
 

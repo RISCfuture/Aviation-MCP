@@ -18,6 +18,7 @@ struct ErrorReportingMiddleware: AsyncMiddleware {
         "status": "\(response.status.code)", "path": "\(request.url.path)"
       ]
       if let reason = Self.rejectionReason(of: response) { metadata["reason"] = "\(reason)" }
+      request.admissionBudget.map { metadata["budget"] = "\($0.rawValue)" }
       call.logger.notice("request rejected", metadata: metadata)
     }
     return response
@@ -27,7 +28,7 @@ struct ErrorReportingMiddleware: AsyncMiddleware {
   private static let reasonLimit = 200
 
   /// Why a returned response rejected the request: its JSON-RPC `error.message`, or an admission
-  /// body's `error` followed by its `budget`. Nil when the body is neither.
+  /// body's `error`, without control characters. Nil when the body is neither.
   static func rejectionReason(of response: Response) -> String? {
     guard
       let data = response.body.data,
@@ -35,10 +36,8 @@ struct ErrorReportingMiddleware: AsyncMiddleware {
     else { return nil }
     let reason =
       (body["error"] as? [String: Any])?["message"] as? String
-      ?? (body["error"] as? String).map {
-        [$0, body["budget"] as? String].compactMap { $0 }.joined(separator: " ")
-      }
-    return reason.map { ToolCallLog.truncated($0, toBytes: reasonLimit) }
+      ?? body["error"] as? String
+    return reason.flatMap { ToolCallContext.printable($0, limit: reasonLimit) }
   }
 
   private func handle(_ error: any Error, for request: Request, call: ToolCallContext) {

@@ -78,8 +78,8 @@ structured tool errors; public admission failures return HTTP 429. Every `/mcp`
 POST holds a concurrency slot while it runs, and each `tools/call` in it draws a
 token. A JSON-RPC batch holds at most 10 messages; a request needing more tokens
 than a full bucket holds is refused with HTTP 400 `too_many_tool_calls`. Admission
-refusals carry `budget` (`public`, `connector` or `global`) naming the budget
-that was exhausted.
+refusals log `budget` (`public`, `connector` or `global`) naming the budget
+that was exhausted; it is never sent to the client.
 
 ## Staging and publication
 
@@ -269,7 +269,8 @@ and `arguments`. Arguments omit the cursor and are limited to 1024 bytes; a
 reported tool failure carries the same arguments and request IDs. HTTP
 rejections log `request rejected` at `notice` with `status`, `path`,
 `fly_request_id` and `reason`: the error's reason, the JSON-RPC `error.message`,
-or an admission body's `error` followed by its `budget`, limited to 200 bytes. Find a call with:
+or an admission body's `error`, without control characters and limited to 200
+bytes. Admission refusals also log `budget`. Find a call with:
 
 ```text
 fly logs -a aviation-mcp-server | grep <fly_request_id>

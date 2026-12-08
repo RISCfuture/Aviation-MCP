@@ -31,7 +31,9 @@ extension ToolCallContext {
   /// This context for the single JSON-RPC message `body`.
   func handling(_ body: Data?) -> ToolCallContext {
     var context = self
-    context.jsonrpcID = body.flatMap(Self.messageID).flatMap(Self.printable)
+    context.jsonrpcID = body.flatMap(Self.messageID).flatMap {
+      Self.printable($0, limit: Self.jsonrpcIDLimit)
+    }
     return context
   }
 
@@ -43,10 +45,12 @@ extension ToolCallContext {
     }
   }
 
-  private static func printable(_ id: String) -> String? {
-    let visible = id.filter { !$0.isNewline && !$0.unicodeScalars.contains(where: isControl) }
+  /// `text` without newlines or control characters, cut to `limit` UTF-8 bytes; `nil` if nothing
+  /// printable remains.
+  static func printable(_ text: String, limit: Int) -> String? {
+    let visible = text.filter { !$0.isNewline && !$0.unicodeScalars.contains(where: isControl) }
     guard !visible.isEmpty else { return nil }
-    return ToolCallLog.truncated(visible, toBytes: jsonrpcIDLimit)
+    return ToolCallLog.truncated(visible, toBytes: limit)
   }
 
   private static func isControl(_ scalar: Unicode.Scalar) -> Bool {

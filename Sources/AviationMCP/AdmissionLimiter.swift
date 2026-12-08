@@ -42,6 +42,18 @@ enum AdmissionBudget: String, Sendable {
   case global
 }
 
+private struct AdmissionBudgetKey: StorageKey {
+  typealias Value = AdmissionBudget
+}
+
+extension Vapor.Request {
+  /// The budget that refused this request, recorded for logging and never sent to the client.
+  var admissionBudget: AdmissionBudget? {
+    get { storage[AdmissionBudgetKey.self] }
+    set { storage[AdmissionBudgetKey.self] = newValue }
+  }
+}
+
 enum AdmissionDecision: Sendable {
   case admitted(AdmissionTicket)
   case rateLimited(retryAfterSeconds: Int, budget: AdmissionBudget)
@@ -186,25 +198,23 @@ struct AdmissionMiddleware: AsyncMiddleware {
         throw error
       }
     case .rateLimited(let seconds, let budget):
-      return Self.tooManyRequests(
-        error: "server_rate_limit", budget: budget, retryAfterSeconds: seconds)
+      request.admissionBudget = budget
+      return Self.tooManyRequests(error: "server_rate_limit", retryAfterSeconds: seconds)
     case .concurrencyLimited(let budget):
-      return Self.tooManyRequests(
-        error: "client_concurrency_limit", budget: budget, retryAfterSeconds: 1)
+      request.admissionBudget = budget
+      return Self.tooManyRequests(error: "client_concurrency_limit", retryAfterSeconds: 1)
     case .exceedsCapacity(let maximumCost, let budget):
-      let error = "\"error\":\"too_many_tool_calls\",\"budget\":\"\(budget.rawValue)\""
+      request.admissionBudget = budget
       return Self.json(
-        status: .badRequest, body: "{\(error),\"maximum_tool_calls\":\(maximumCost)}")
+        status: .badRequest,
+        body: "{\"error\":\"too_many_tool_calls\",\"maximum_tool_calls\":\(maximumCost)}")
     }
   }
 
-  private static func tooManyRequests(
-    error: String, budget: AdmissionBudget, retryAfterSeconds: Int
-  ) -> Vapor.Response {
-    let fields = "\"error\":\"\(error)\",\"budget\":\"\(budget.rawValue)\""
+  private static func tooManyRequests(error: String, retryAfterSeconds: Int) -> Vapor.Response {
     let response = json(
       status: .tooManyRequests,
-      body: "{\(fields),\"retry_after_seconds\":\(retryAfterSeconds)}")
+      body: "{\"error\":\"\(error)\",\"retry_after_seconds\":\(retryAfterSeconds)}")
     response.headers.replaceOrAdd(name: "Retry-After", value: String(retryAfterSeconds))
     return response
   }
