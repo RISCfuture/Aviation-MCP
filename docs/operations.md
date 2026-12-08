@@ -81,6 +81,14 @@ than a full bucket holds is refused with HTTP 400 `too_many_tool_calls`. Admissi
 refusals log `budget` (`public`, `connector` or `global`) naming the budget
 that was exhausted; it is never sent to the client.
 
+A non-initialize `/mcp` POST whose `MCP-Protocol-Version` header names a version
+the server does not implement gets HTTP 400 with JSON-RPC error `-32022`
+(`Unsupported protocol version`) and `data.supported` (newest first) and
+`data.requested`; the `id` echoes a single request and is `null` for a batch.
+`initialize` requests and requests without the header are not checked. The
+`Accept` header must list `application/json`, `application/*` or `*/*` without
+`q=0`; otherwise the response is HTTP 406.
+
 ## Staging and publication
 
 The executable is `aviation-mcp`; the container uses it as its entry point.

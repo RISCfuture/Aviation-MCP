@@ -12,6 +12,8 @@ struct MCPGateway: Sendable {
   /// 2025-03-26.
   private static let batchingProtocolVersions: Set<String> = ["2024-11-05", "2025-03-26"]
   private static let defaultProtocolVersion = "2025-03-26"
+  /// The JSON-RPC error code of an `UnsupportedProtocolVersionError`.
+  private static let unsupportedProtocolVersionCode = -32022
   /// Guidance sent to clients at initialization.
   private static let instructions = """
     U.S. aviation data from FAA sources. Airports take an FAA location identifier or ICAO code \
@@ -48,6 +50,7 @@ struct MCPGateway: Sendable {
     let envelope = Envelope(request)
     let deadline = ContinuousClock.now + timeout
     let body = request.body.data.map { Data($0.readableBytesView) }
+    if let rejection = unsupportedVersionRejection(body, envelope: envelope) { return rejection }
     let response = try await ToolCallContext.$current.withValue(ToolCallContext(request)) {
       if let body, let batch = try? JSONDecoder().decode([Value].self, from: body) {
         try await exchange(batch: batch, envelope: envelope, deadline: deadline)
@@ -60,6 +63,34 @@ struct MCPGateway: Sendable {
       headers: HTTPHeaders(response.headers.map { ($0.key, $0.value) }),
       body: .init(data: response.bodyData ?? Data())
     )
+  }
+
+  /// The 400 response with an `UnsupportedProtocolVersionError` when the `MCP-Protocol-Version`
+  /// header names a version this server does not implement; initialize requests are exempt.
+  private func unsupportedVersionRejection(_ body: Data?, envelope: Envelope) -> Vapor.Response? {
+    guard isAllowedOrigin(envelope), let requested = envelope.headers["mcp-protocol-version"],
+      !Version.supported.contains(requested)
+    else { return nil }
+    let message = body.flatMap { try? JSONDecoder().decode(Value.self, from: $0) }
+    guard message?.objectValue?["method"] != "initialize" else { return nil }
+    let error: Value = [
+      "jsonrpc": "2.0", "id": message?.objectValue?["id"] ?? .null,
+      "error": [
+        "code": .int(Self.unsupportedProtocolVersionCode),
+        "message": "Unsupported protocol version",
+        "data": [
+          "supported": .array(Version.supported.sorted(by: >).map { .string($0) }),
+          "requested": .string(requested)
+        ]
+      ]
+    ]
+    return Vapor.Response(
+      status: .badRequest, headers: ["Content-Type": "application/json"],
+      body: .init(data: (try? JSONEncoder().encode(error)) ?? Data()))
+  }
+
+  private func isAllowedOrigin(_ envelope: Envelope) -> Bool {
+    envelope.headers["origin"].map(origins.contains) ?? true
   }
 
   private func exchange(batch items: [Value], envelope: Envelope, deadline: ContinuousClock.Instant)
@@ -112,7 +143,7 @@ struct MCPGateway: Sendable {
     let transport = StatelessHTTPServerTransport(
       validationPipeline: StandardValidationPipeline(validators: [
         ExactOriginValidator(origins: origins),
-        AcceptHeaderValidator(mode: .jsonOnly), ContentTypeValidator(), ProtocolVersionValidator()
+        JSONAcceptValidator(), ContentTypeValidator(), ProtocolVersionValidator()
       ])
     )
     let server = Server(
@@ -220,6 +251,37 @@ private struct ExactOriginValidator: HTTPRequestValidator {
   func validate(_ request: MCP.HTTPRequest, context: HTTPValidationContext) -> MCP.HTTPResponse? {
     guard let origin = request.header("Origin"), !origins.contains(origin) else { return nil }
     return .error(statusCode: 403, .invalidRequest("Origin is not allowed"))
+  }
+}
+
+/// Requires POST requests to accept `application/json`, directly or through `application/*` or
+/// `*/*`; a range with `q=0` is excluded.
+private struct JSONAcceptValidator: HTTPRequestValidator {
+  private static let acceptable: Set<String> = ["application/json", "application/*", "*/*"]
+
+  func validate(_ request: MCP.HTTPRequest, context: HTTPValidationContext) -> MCP.HTTPResponse? {
+    guard context.httpMethod == "POST", !acceptsJSON(request.header(HTTPHeaderName.accept) ?? "")
+    else { return nil }
+    return .error(
+      statusCode: 406, .invalidRequest("Not Acceptable: Client must accept application/json"),
+      sessionID: context.sessionID)
+  }
+
+  private static func excludesRange(_ parameter: String) -> Bool {
+    let pair = parameter.split(separator: "=", maxSplits: 1).map {
+      $0.trimmingCharacters(in: .whitespaces)
+    }
+    return pair.count == 2 && pair[0].lowercased() == "q" && Double(pair[1]) == 0
+  }
+
+  private func acceptsJSON(_ header: String) -> Bool {
+    header.split(separator: ",").contains { range in
+      let parts = range.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }
+      guard let type = parts.first?.lowercased(), Self.acceptable.contains(type) else {
+        return false
+      }
+      return !parts.dropFirst().contains(where: Self.excludesRange)
+    }
   }
 }
 
