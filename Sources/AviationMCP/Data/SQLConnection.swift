@@ -20,23 +20,21 @@ extension Database {
   }
 
   /// Runs `operation` in a read-only transaction. Postgres rejects any write in it, so a
-  /// transaction that loses its connection at any point is replayed on a fresh connection.
-  /// `operation` must have no effects outside the transaction.
+  /// transaction that loses its connection at any point is replayed on a fresh connection until
+  /// the database wait window elapses. `operation` must have no effects outside the transaction.
   func withReadOnlySQLTransaction<Value: Sendable>(
     _ operation: @escaping @Sendable (any Database) async throws -> Value
   ) async throws -> Value {
     try await runSQLTransaction(
-      beginning: "BEGIN READ ONLY", replayingAfter: SQLConnectionAcquisition.isTransient,
-      retryDelays: SQLConnectionAcquisition.restartRetryDelays, operation)
+      beginning: "BEGIN READ ONLY", replayingAfter: SQLConnectionAcquisition.isTransient, operation)
   }
 
   private func runSQLTransaction<Value: Sendable>(
     beginning statement: SQLQueryString,
     replayingAfter isReplayable: @escaping @Sendable (any Error) -> Bool,
-    retryDelays: [Duration] = SQLConnectionAcquisition.defaultRetryDelays,
     _ operation: @escaping @Sendable (any Database) async throws -> Value
   ) async throws -> Value {
-    try await SQLConnectionAcquisition.run(retryDelays: retryDelays) {
+    try await SQLConnectionAcquisition.run {
       try await withConnection { database -> Result<Value, any Error> in
         let sql = try await database.beginSQLTransaction(statement)
         do {

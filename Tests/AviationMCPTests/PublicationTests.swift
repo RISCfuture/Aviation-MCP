@@ -355,13 +355,13 @@ extension `Transactional publication` {
     }
   }
 
-  @Test(arguments: [true, false])
+  @Test(arguments: [(true, 1), (false, 1), (true, 4)])
   func `replays only a read-only transaction that loses its connection midway`(
-    readOnly: Bool
+    readOnly: Bool, terminations: Int
   ) async throws {
     try await withDatabase { store in
       let attempts = ConnectionAttempts()
-      let operation = Self.terminatingFirstAttempt(counting: attempts)
+      let operation = Self.terminatingAttempts(terminations, counting: attempts)
       do {
         _ =
           try await
@@ -372,7 +372,7 @@ extension `Transactional publication` {
       } catch {
         #expect(!readOnly && SQLConnectionAcquisition.isTransient(error))
       }
-      #expect(await attempts.count == (readOnly ? 2 : 1))
+      #expect(await attempts.count == (readOnly ? terminations + 1 : 1))
     }
   }
 

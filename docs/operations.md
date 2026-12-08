@@ -49,7 +49,7 @@ The dedicated `aviation_mcp_notams` role can read only `notams` and
 | `GLOBAL_RATE_PER_MINUTE` | `1200` tool calls across all clients |
 | `GLOBAL_RATE_BURST` | `200` |
 | `WEATHER_CACHE_SECONDS` | `900` |
-| `DATABASE_WAIT_SECONDS` | `15`, bounded database cold-start acquisition wait |
+| `DATABASE_WAIT_SECONDS` | `15`, bounded database cold-start wait: the aviation pool's acquisition timeout and the window in which transient connection failures are retried. A retry started near the end of the window can still wait for a pooled connection, so keep it at most half of `MCP_TIMEOUT_SECONDS` |
 | `OPEN_METEO_ENDPOINT` | `https://api.open-meteo.com/v1/forecast` |
 | `OPEN_METEO_API_KEY` | Optional; configure only for the selected endpoint |
 | `OPEN_METEO_MINUTE_LIMIT` | `600` locally tracked weighted units |
@@ -259,9 +259,20 @@ expired cursors, weather and terrain failures, cancellation, gateway timeouts an
 overload, an incomplete release, database connectivity failures, and source or
 download problems (`StorageError.sourceRejected`). Events never carry
 `EDGE_PROXY_SECRET`, client headers, database URLs, cursors or client addresses.
-A transaction whose connection died is retried on a fresh connection when
-`BEGIN` fails, since nothing has run by then. A read-only transaction, begun as
-`BEGIN READ ONLY`, is replayed after a connection loss at any point.
+A failed connection attempt is retried, and so is a transaction whose
+connection died before `BEGIN` completed, since nothing has run by then. A
+read-only transaction, begun as `BEGIN READ ONLY`, is also replayed after a
+connection loss at any point. A transaction that can write is never replayed
+once it has begun. Retries back off from half a second to a steady two seconds
+and start for up to `DATABASE_WAIT_SECONDS`, which outlasts the aviation
+database waking from autostop: it refuses connections, then drops the first
+ones it accepts.
+
+A tool call that still cannot reach a database (a pool acquisition timeout, a
+connection the server closed or refused, or a server shutting down or starting
+up) returns `temporarily_unavailable` with a `retryAt` a few seconds ahead,
+and is not reported. Its tool call log line has outcome
+`temporarily_unavailable`, so database wake-ups are visible in the logs.
 
 Crash reporting uses sentry-native's `inproc` backend, built into the Docker
 image only through the `Sentry` package trait, so macOS and CI test builds do

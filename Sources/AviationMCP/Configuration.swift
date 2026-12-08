@@ -15,6 +15,7 @@ public func configure(_ app: Application) throws {
     return
   }
   let settings = try ServerSettings()
+  SQLConnectionAcquisition.waitWindow = .seconds(settings.databaseWaitSeconds)
   app.databases.use(
     try settings.postgres(connectionsPerEventLoop: settings.databaseConnectionsPerEventLoop),
     as: .psql)
@@ -191,7 +192,7 @@ private struct IngestionDatabaseReadiness: LifecycleHandler {
 
   func willBootAsync(_ application: Application) async throws {
     let sql = try database.sqlDatabase()
-    try await SQLConnectionAcquisition.run(retryDelays: Array(repeating: .seconds(1), count: 14)) {
+    try await SQLConnectionAcquisition.run {
       try await sql.raw("SELECT 1").run()
       return .success(())
     }

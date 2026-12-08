@@ -1,16 +1,32 @@
 import PostgresKit
+import Synchronization
 
+/// Retries database work whose connection failed transiently, such as while a database proxy
+/// restarts or an on-demand database wakes, refusing connections and then dropping the first
+/// ones it accepts.
 enum SQLConnectionAcquisition {
-  static let defaultRetryDelays: [Duration] = [.milliseconds(500), .seconds(1)]
-  /// Delays that outlast a database proxy restart, which refuses connections for about a second.
-  static let restartRetryDelays: [Duration] = [.milliseconds(500), .seconds(1), .seconds(2)]
-  private static let retryWindow: Duration = .seconds(15)
+  private static let backoffRamp: [Duration] = [.milliseconds(500), .seconds(1)]
+  private static let steadyRetryDelay: Duration = .seconds(2)
+  private static let configuredWaitWindow = Mutex<Duration>(.seconds(15))
+
+  /// How long retries may start after the first attempt, from `DATABASE_WAIT_SECONDS`.
+  static var waitWindow: Duration {
+    get { configuredWaitWindow.withLock { $0 } }
+    set { configuredWaitWindow.withLock { $0 = newValue } }
+  }
+
+  /// Delays that back off to a steady interval and continue throughout ``waitWindow``.
+  static var backoffDelays: [Duration] {
+    let remaining = waitWindow - backoffRamp.reduce(.zero, +)
+    let steadyCount = max(0, Int((remaining / steadyRetryDelay).rounded(.up)))
+    return backoffRamp + Array(repeating: steadyRetryDelay, count: steadyCount)
+  }
 
   static func run<Value: Sendable>(
-    retryDelays: [Duration] = defaultRetryDelays,
+    retryDelays: [Duration] = backoffDelays,
     _ acquire: @Sendable () async throws -> Result<Value, any Error>
   ) async throws -> Value {
-    let deadline = ContinuousClock.now.advanced(by: retryWindow)
+    let deadline = ContinuousClock.now.advanced(by: waitWindow)
     var failures = 0
     while true {
       try Task.checkCancellation()

@@ -169,13 +169,14 @@ extension `Transactional publication` {
     return try await resumed.value
   }
 
-  /// Terminates its connection's backend after the first statement of its first run.
-  static func terminatingFirstAttempt(
-    counting attempts: ConnectionAttempts
+  /// Terminates its connection's backend after the first statement of each of its first
+  /// `terminations` runs, as a database waking from autostop drops its first connections.
+  static func terminatingAttempts(
+    _ terminations: Int, counting attempts: ConnectionAttempts
   ) -> @Sendable (any Database) async throws -> Int32 {
     { database in
       let backend = try await backendID(database)
-      if await attempts.advance() == 1 {
+      if await attempts.advance() <= terminations {
         try await terminate(backend, avoiding: database.eventLoop)
       }
       return try await backendID(database)
