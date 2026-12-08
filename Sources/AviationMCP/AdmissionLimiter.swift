@@ -32,12 +32,34 @@ struct AdmissionTicket: Sendable {
   fileprivate let key: IPNetwork?
 }
 
+/// The budget that refused a request.
+enum AdmissionBudget: String, Sendable {
+  /// An individual client's own budget.
+  case `public`
+  /// A hosted connector's shared egress-range budget.
+  case connector
+  /// The whole server's budget.
+  case global
+}
+
+private struct AdmissionBudgetKey: StorageKey {
+  typealias Value = AdmissionBudget
+}
+
+extension Vapor.Request {
+  /// The budget that refused this request, recorded for logging and never sent to the client.
+  var admissionBudget: AdmissionBudget? {
+    get { storage[AdmissionBudgetKey.self] }
+    set { storage[AdmissionBudgetKey.self] = newValue }
+  }
+}
+
 enum AdmissionDecision: Sendable {
   case admitted(AdmissionTicket)
-  case rateLimited(retryAfterSeconds: Int)
-  case concurrencyLimited
+  case rateLimited(retryAfterSeconds: Int, budget: AdmissionBudget)
+  case concurrencyLimited(budget: AdmissionBudget)
   /// The request costs more than a full bucket holds, so no wait admits it.
-  case exceedsCapacity(maximumCost: Int)
+  case exceedsCapacity(maximumCost: Int, budget: AdmissionBudget)
 }
 
 /**
@@ -74,14 +96,22 @@ actor AdmissionLimiter {
     buckets[key] = bucket
     defer { prune(at: now) }
     let demand = Double(cost)
+    let ownBudget = ownBudget(for: key)
     let capacity = min(policy.rate.burst, settings.global.burst)
-    guard demand <= capacity else { return .exceedsCapacity(maximumCost: Int(capacity)) }
-    guard inFlight[key, default: 0] < policy.concurrency else { return .concurrencyLimited }
+    guard demand <= capacity else {
+      let limiting = policy.rate.burst <= settings.global.burst ? ownBudget : .global
+      return .exceedsCapacity(maximumCost: Int(capacity), budget: limiting)
+    }
+    guard inFlight[key, default: 0] < policy.concurrency else {
+      return .concurrencyLimited(budget: ownBudget)
+    }
     guard bucket.tokens >= demand else {
-      return .rateLimited(retryAfterSeconds: bucket.secondsUntil(demand, rate: policy.rate))
+      return .rateLimited(
+        retryAfterSeconds: bucket.secondsUntil(demand, rate: policy.rate), budget: ownBudget)
     }
     guard global.tokens >= demand else {
-      return .rateLimited(retryAfterSeconds: global.secondsUntil(demand, rate: settings.global))
+      return .rateLimited(
+        retryAfterSeconds: global.secondsUntil(demand, rate: settings.global), budget: .global)
     }
     buckets[key]?.tokens -= demand
     global.tokens -= demand
@@ -97,6 +127,11 @@ actor AdmissionLimiter {
   private func budgetKey(for address: IPAddress?) -> IPNetwork? {
     guard let address else { return nil }
     return settings.connectorNetworks.first { $0.contains(address) } ?? IPNetwork(client: address)
+  }
+
+  private func ownBudget(for key: IPNetwork?) -> AdmissionBudget {
+    guard let key, settings.connectorNetworks.contains(key) else { return .public }
+    return .connector
   }
 
   private func policy(for key: IPNetwork?) -> AdmissionPolicy {
@@ -162,11 +197,14 @@ struct AdmissionMiddleware: AsyncMiddleware {
         await limiter.release(ticket)
         throw error
       }
-    case .rateLimited(let seconds):
+    case .rateLimited(let seconds, let budget):
+      request.admissionBudget = budget
       return Self.tooManyRequests(error: "server_rate_limit", retryAfterSeconds: seconds)
-    case .concurrencyLimited:
+    case .concurrencyLimited(let budget):
+      request.admissionBudget = budget
       return Self.tooManyRequests(error: "client_concurrency_limit", retryAfterSeconds: 1)
-    case .exceedsCapacity(let maximumCost):
+    case .exceedsCapacity(let maximumCost, let budget):
+      request.admissionBudget = budget
       return Self.json(
         status: .badRequest,
         body: "{\"error\":\"too_many_tool_calls\",\"maximum_tool_calls\":\(maximumCost)}")
