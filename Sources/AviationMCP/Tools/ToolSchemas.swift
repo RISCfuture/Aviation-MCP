@@ -34,19 +34,6 @@ enum ToolSchemas {
     ])
   }
 
-  static func validate(_ arguments: ToolArguments, for tool: ToolDefinition) throws {
-    let accepted = tool.parameters
-    let unknown = arguments.values.keys.filter { accepted[$0] == nil }.sorted()
-    guard unknown.isEmpty else {
-      throw MCPError.invalidParams(
-        "\(tool.rawValue) does not accept \(unknown.joined(separator: ", ")); "
-          + "it accepts \(accepted.keys.sorted().joined(separator: ", ")).")
-    }
-    for key in tool.requiredParameters where arguments.values[key] == nil {
-      throw MCPError.invalidParams("\(tool.rawValue) requires \(key).")
-    }
-  }
-
   static func described(_ schema: [String: Value], _ description: String) -> Value {
     .object(schema.merging(["description": .string(description)]) { $1 })
   }
@@ -91,7 +78,7 @@ enum ToolSchemas {
 }
 
 extension ToolDefinition {
-  fileprivate var requiredParameters: [String] {
+  var requiredParameters: [String] {
     switch self {
     case .getAirport, .getAirway, .getProcedure, .getAircraft: ["identifier"]
     case .parseWeather: ["type", "report"]
@@ -103,7 +90,7 @@ extension ToolDefinition {
     }
   }
 
-  fileprivate var parameters: [String: Value] {
+  var parameters: [String: Value] {
     switch self {
     case .findAirports: Airports.search
     case .getAirport: ["identifier": Airports.identifier, "record_id": Common.recordID]
@@ -150,7 +137,7 @@ private enum Common {
   ]
   static let query = textSearch("Case-insensitive substring of the record identifier or name.")
   static let recordID = ToolSchemas.text(
-    "The id of one record from an earlier result, to select a single candidate.")
+    "To select one record from an earlier result, pass that result's id as record_id.")
   static let geometry = ToolSchemas.described(
     ["type": "boolean", "default": false],
     "Include line and polygon GeoJSON geometry, which can be large. "

@@ -43,6 +43,34 @@ extension `Transactional publication` {
     }
   }
 
+  @Test
+  func `accepts the aliases agents guess and rejects ambiguous or misnamed ones`() async throws {
+    try await withDatabase { store in
+      let catalog = ToolCatalog(
+        store: store, groups: [.procedures],
+        weather: WeatherService(awc: nil, openMeteo: nil), notams: nil)
+      try await Self.publishApproach(store)
+      let byID = try await catalog.call(
+        .init(name: "get_procedure", arguments: ["id": "KBOS/I04R/GOSHI"]))
+      #expect(Self.results(byID).first?.objectValue?["id"] == "KBOS/I04R/GOSHI")
+      let both = try await catalog.call(
+        .init(name: "get_procedure", arguments: ["id": "a", "record_id": "a"]))
+      #expect(
+        both.structuredContent?.objectValue?["error"]?.objectValue?["code"] == "invalid_argument")
+      let guessed = try await catalog.call(
+        .init(name: "get_procedure", arguments: ["procedure_id": "KBOS/I04R/GOSHI"]))
+      let message = try #require(
+        guessed.structuredContent?.objectValue?["error"]?.objectValue?["message"]?.stringValue)
+      #expect(message.contains("pass that result's id as record_id"))
+    }
+    let airport = try ToolSchemas.validated(ToolArguments(["airport": "KPAO"]), for: .getAirport)
+    #expect(airport.values == ["identifier": "KPAO"])
+    #expect(throws: MCPError.self) {
+      try ToolSchemas.validated(
+        ToolArguments(["airport": "KPAO", "identifier": "KPAO"]), for: .getAirport)
+    }
+  }
+
   static func publishApproach(_ store: AviationStore) async throws {
     let nasr = Self.version(.nasr)
     let cifp = Self.version(.cifp)

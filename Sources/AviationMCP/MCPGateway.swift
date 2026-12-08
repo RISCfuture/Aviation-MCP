@@ -17,7 +17,7 @@ struct MCPGateway: Sendable {
     U.S. aviation data from FAA sources. Airports take an FAA location identifier or ICAO code \
     (SFO or KSFO). Approaches use CIFP identifiers: I04R is ILS RWY 4R and R30-Y is RNAV (GPS) \
     Y RWY 30. Use find_* tools to list records and get_* tools for detail; when an identifier \
-    is ambiguous, pass the record_id of one candidate. Every result names its source cycles \
+    is ambiguous, pass the id of one candidate as record_id. Every result names its source cycles \
     and completeness, and expired data is never returned: a source without an effective \
     release is reported as unavailable with the reason. Error text begins with the error code. \
     The takeoff, landing, climb and takeoff-limit tools are pre-flight planning aids for the \
