@@ -14,11 +14,31 @@ struct ErrorReportingMiddleware: AsyncMiddleware {
       throw error
     }
     if response.status.code >= 400 {
-      call.logger.notice(
-        "request rejected",
-        metadata: ["status": "\(response.status.code)", "path": "\(request.url.path)"])
+      var metadata: Logger.Metadata = [
+        "status": "\(response.status.code)", "path": "\(request.url.path)"
+      ]
+      if let reason = Self.rejectionReason(of: response) { metadata["reason"] = "\(reason)" }
+      call.logger.notice("request rejected", metadata: metadata)
     }
     return response
+  }
+
+  /// The longest `reason` logged for a returned rejection, in UTF-8 bytes.
+  private static let reasonLimit = 200
+
+  /// Why a returned response rejected the request: its JSON-RPC `error.message`, or an admission
+  /// body's `error` followed by its `budget`. Nil when the body is neither.
+  static func rejectionReason(of response: Response) -> String? {
+    guard
+      let data = response.body.data,
+      let body = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+    else { return nil }
+    let reason =
+      (body["error"] as? [String: Any])?["message"] as? String
+      ?? (body["error"] as? String).map {
+        [$0, body["budget"] as? String].compactMap { $0 }.joined(separator: " ")
+      }
+    return reason.map { ToolCallLog.truncated($0, toBytes: reasonLimit) }
   }
 
   private func handle(_ error: any Error, for request: Request, call: ToolCallContext) {

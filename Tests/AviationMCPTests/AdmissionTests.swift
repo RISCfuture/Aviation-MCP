@@ -101,9 +101,27 @@ struct `Admission and edge controls` {
           request.body = ByteBuffer(string: body)
         } afterResponse: { response in
           #expect(response.status == expected)
+          if expected == .tooManyRequests {
+            #expect(response.body.string.contains(#""budget":"public""#))
+          }
         }
       }
     }
+  }
+
+  @Test
+  func `explains a returned rejection from its JSON body`() {
+    func reason(_ body: String) -> String? {
+      ErrorReportingMiddleware.rejectionReason(
+        of: Response(status: .badRequest, body: .init(string: body)))
+    }
+    #expect(
+      reason(#"{"jsonrpc":"2.0","error":{"code":-32600,"message":"Bad version"},"id":null}"#)
+        == "Bad version")
+    #expect(
+      reason(#"{"error":"server_rate_limit","budget":"connector","retry_after_seconds":3}"#)
+        == "server_rate_limit connector")
+    #expect(reason("not json") == nil)
   }
 
   @Test
@@ -182,12 +200,12 @@ extension AdmissionDecision {
   }
 
   fileprivate var maximumCost: Int? {
-    guard case .exceedsCapacity(let cost) = self else { return nil }
+    guard case .exceedsCapacity(let cost, _) = self else { return nil }
     return cost
   }
 
   fileprivate var retryAfterSeconds: Int? {
-    guard case .rateLimited(let seconds) = self else { return nil }
+    guard case .rateLimited(let seconds, _) = self else { return nil }
     return seconds
   }
 }
