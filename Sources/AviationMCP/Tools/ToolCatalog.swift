@@ -16,8 +16,7 @@ struct ToolCatalog: Sendable {
       throw MCPError.invalidParams("Unknown or disabled tool")
     }
     do {
-      let arguments = ToolArguments(parameters.arguments)
-      try ToolSchemas.validate(arguments, for: tool)
+      let arguments = try ToolSchemas.validated(ToolArguments(parameters.arguments), for: tool)
       return try await execute(tool, arguments: arguments).response()
     } catch let error as TerrainFailure {
       return try Self.failure("terrain_unavailable", message: error.reason)
