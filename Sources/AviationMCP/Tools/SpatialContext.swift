@@ -38,7 +38,7 @@ struct SpatialContext {
         geometry: Normalization.point(
           latitude: coordinate.latitude, longitude: coordinate.longitude))
     }
-    if let route { return Self(geometry: try routeGeometry(route)) }
+    if route != nil { return Self(geometry: try routeGeometry(from: arguments)) }
     if let runway {
       return try await departure(runway, arguments: arguments, on: sql, snapshot: snapshot)
     }
@@ -171,17 +171,9 @@ struct SpatialContext {
       geometry: try JSONDecoder().decode(Value.self, from: Data(geometry.utf8)), warnings: warnings)
   }
 
-  private static func routeGeometry(_ value: Value) throws -> Value {
-    guard let coordinates = value.arrayValue, (2...200).contains(coordinates.count) else {
-      throw MCPError.invalidParams("route requires 2 to 200 longitude/latitude pairs")
-    }
-    for coordinate in coordinates {
-      guard let pair = coordinate.arrayValue, pair.count == 2 else {
-        throw MCPError.invalidParams("route coordinates must be longitude/latitude pairs")
-      }
-      _ = try ToolArguments(["longitude": pair[0], "latitude": pair[1]]).coordinate()
-    }
-    return .object(["type": "LineString", "coordinates": value])
+  private static func routeGeometry(from arguments: ToolArguments) throws -> Value {
+    let coordinates = try arguments.coordinatePairs("route", count: 2...200)
+    return .object(["type": "LineString", "coordinates": .array(coordinates)])
   }
 
   private static func payload(_ row: any SQLRow) throws -> [String: Value] {

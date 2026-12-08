@@ -12,6 +12,11 @@ struct `Bounded terrain requests` {
     let route: Value = .array([.array([-122.4, 37.6]), .array([-122.15, 37.15])])
     let base: [String: Value] = ["route": route, "half_width_nm": 1]
     #expect(try TerrainQuery(ToolArguments(base)).climb == nil)
+    var narrow = base
+    narrow["half_width_nm"] = 0.01
+    #expect(throws: MCPError.invalidParams("half_width_nm must be between 0.05 and 2; got 0.01")) {
+      try TerrainQuery(ToolArguments(narrow))
+    }
     var values = base
     values["starting_altitude_ft"] = 1000
     #expect(throws: MCPError.self) { try TerrainQuery(ToolArguments(values)) }

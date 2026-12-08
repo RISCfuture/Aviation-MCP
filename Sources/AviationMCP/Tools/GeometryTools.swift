@@ -139,17 +139,7 @@ struct GeometryTools: Sendable {
   }
 
   private static func coordinates(_ arguments: ToolArguments) throws -> [Value] {
-    guard let points = arguments.values["coordinates"]?.arrayValue, (2...200).contains(points.count)
-    else {
-      throw MCPError.invalidParams("A route requires 2–200 [longitude, latitude] pairs")
-    }
-    for point in points {
-      guard let pair = point.arrayValue, pair.count == 2 else {
-        throw MCPError.invalidParams("Coordinates must be [longitude, latitude] pairs")
-      }
-      _ = try ToolArguments(["longitude": pair[0], "latitude": pair[1]]).coordinate()
-    }
-    return points
+    try arguments.coordinatePairs("coordinates", count: 2...200)
   }
 
   private static func geographic(_ arguments: ToolArguments) throws -> GeographicCoordinate {
