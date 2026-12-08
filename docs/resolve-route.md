@@ -292,6 +292,7 @@ because simplification would move it.
 | Unresolved or ambiguous element, geometry gap, skipped runway transition, or source parse-coverage warnings | `partial`, with a warning per cause |
 | Route names a departure or arrival and CIFP is unavailable | `partial`; the rest of the route resolves, and the procedure element is unresolved with the source's unavailability reason |
 | NASR unavailable | `data_unavailable` error |
+| A database cannot be reached in time, for example while it wakes | `temporarily_unavailable` error with `retryAt` |
 | Empty route, more than 60 elements, a `selections` index out of range, or a `record_id` that is not a candidate for its element | `invalid_argument` error naming the element |
 
 `sources` lists `nasr`, and `cifp` only when a procedure was read.

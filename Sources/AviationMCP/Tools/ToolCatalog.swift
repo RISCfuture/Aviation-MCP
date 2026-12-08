@@ -1,7 +1,10 @@
+import AsyncKit
 import Foundation
 import MCP
 
 struct ToolCatalog: Sendable {
+  private static let unreachableRetrySeconds: TimeInterval = 5
+
   let store: AviationStore
   let groups: Set<DomainGroup>
   let weather: WeatherService
@@ -48,14 +51,25 @@ struct ToolCatalog: Sendable {
     }
   }
 
-  /// Reports `error` when it is a defect and returns the generic failure shown to clients.
+  /// Returns the failure shown to clients for an error no specific clause handles: a retryable
+  /// `temporarily_unavailable` while a database is unreachable, otherwise a generic
+  /// `service_failure`, reporting `error` when it is a defect.
   static func unexpectedFailure(
     _ error: any Error, tool: String, arguments: [String: Value]?, reporter: any ErrorReporter
   ) throws -> CallTool.Result {
+    if isDatabaseUnreachable(error) {
+      return try failure(
+        "temporarily_unavailable", message: "The database is temporarily unavailable.",
+        retryAt: .now.addingTimeInterval(unreachableRetrySeconds))
+    }
     if DefectClassification.isDefect(error) {
       reporter.report(error, tags: ["tool": tool], context: reportContext(arguments: arguments))
     }
     return try failure("service_failure", message: "The request could not be completed.")
+  }
+
+  private static func isDatabaseUnreachable(_ error: any Error) -> Bool {
+    error is ConnectionPoolTimeoutError || SQLConnectionAcquisition.isTransient(error)
   }
 
   private static func reportContext(arguments: [String: Value]?) -> [String: String] {
@@ -67,11 +81,13 @@ struct ToolCatalog: Sendable {
     return fields.compactMapValues(\.self)
   }
 
-  private static func failure(_ code: String, message: String) throws -> CallTool.Result {
-    try ToolResult(
-      results: [], completeness: "unavailable",
-      error: .object(["code": .string(code), "message": .string(message)])
-    ).response()
+  private static func failure(
+    _ code: String, message: String, retryAt: Date? = nil
+  ) throws -> CallTool.Result {
+    var error: [String: Value] = ["code": .string(code), "message": .string(message)]
+    error["retryAt"] = retryAt.map { .string($0.ISO8601Format()) }
+    return try ToolResult(results: [], completeness: "unavailable", error: .object(error))
+      .response()
   }
 
   private func execute(

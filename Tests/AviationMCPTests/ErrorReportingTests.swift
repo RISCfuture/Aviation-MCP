@@ -72,12 +72,20 @@ extension `Defect classification` {
       Self.text(of: result).hasPrefix("Error service_failure: The request could not be completed."))
   }
 
-  @Test func `does not report expected tool failures`() throws {
+  @Test(arguments: [
+    (ChannelError.ioOnClosedChannel as any Error, "temporarily_unavailable"),
+    (ConnectionPoolTimeoutError.connectionRequestTimeout, "temporarily_unavailable"),
+    (Abort(.serviceUnavailable), "service_failure")
+  ])
+  func `does not report expected tool failures`(error: any Error, code: String) throws {
     let recorder = RecordingErrorReporter()
     let result = try ToolCatalog.unexpectedFailure(
-      ChannelError.ioOnClosedChannel, tool: "get_airport", arguments: nil, reporter: recorder)
+      error, tool: "get_airport", arguments: nil, reporter: recorder)
     #expect(recorder.reports.isEmpty)
     #expect(result.isError == true)
+    let failure = result.structuredContent?.objectValue?["error"]?.objectValue
+    #expect(failure?["code"]?.stringValue == code)
+    #expect((failure?["retryAt"] != nil) == (code == "temporarily_unavailable"))
   }
 
   private static func text(of result: CallTool.Result) -> String {
