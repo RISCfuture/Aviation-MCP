@@ -232,6 +232,12 @@ Weather responses expose `parsing_gaps` and partial completeness. A batch with
 no usable reports remains unavailable. The workflow purges expired data even
 after ingestion failure.
 
+The server retries an upstream weather request up to twice, after about 1 s and
+2 s, when it gets a 5xx without `Retry-After`, a timeout or a connection error.
+Retries do not consume more provider budget. A failure that remains after the
+retries is shared for about 10 s; a 429 or any response with `Retry-After` is
+not retried and keeps its provider cooldown.
+
 ## Error reporting and logs
 
 Defects are reported to Sentry (organization `timcodes`, project `aviation-mcp`):

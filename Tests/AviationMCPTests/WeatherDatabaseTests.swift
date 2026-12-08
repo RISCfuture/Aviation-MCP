@@ -204,12 +204,36 @@ extension `Transactional publication` {
   }
 
   @Test
+  func `retries transient upstream failures without reserving the budget again`() async throws {
+    try await withDatabase { store in
+      let counter = FetchCounter()
+      let http = WeatherHTTP(
+        cache: WeatherCache(database: store.database),
+        budgets: ProviderBudgets(database: store.database), retryDelays: [.zero, .zero]
+      ) { _ in
+        let attempt = await counter.increment()
+        if attempt == 1 { return ClientResponse(status: .badGateway) }
+        if attempt == 2 { throw URLError(.timedOut) }
+        return ClientResponse(status: .ok, body: ByteBuffer(string: "{\"temperature_c\": 18}"))
+      }
+      let weather = try await http.get(
+        provider: "awc", url: "https://example.invalid/retry", units: 1,
+        limits: [.init(period: .minute, units: 5)])
+      #expect(weather.payload.objectValue?["temperature_c"] == 18)
+      #expect(await counter.count == 3)
+      let report = try await ProviderBudgets(database: store.database).reserve(
+        provider: "awc", units: 1, limits: [.init(period: .minute, units: 5)])
+      #expect(report.limits.first?.remaining == 3)
+    }
+  }
+
+  @Test
   func `retains reserved weather budget metadata when upstream data cannot be used`() async throws {
     try await withDatabase { store in
       for transportFailure in [false, true] {
         let http = WeatherHTTP(
           cache: WeatherCache(database: store.database),
-          budgets: ProviderBudgets(database: store.database)
+          budgets: ProviderBudgets(database: store.database), retryDelays: []
         ) { _ in
           if transportFailure { throw URLError(.timedOut) }
           return ClientResponse(status: .ok, body: ByteBuffer(string: "invalid JSON"))
@@ -331,5 +355,9 @@ extension `Transactional publication` {
 
 private actor FetchCounter {
   var count = 0
-  func increment() { count += 1 }
+  @discardableResult
+  func increment() -> Int {
+    count += 1
+    return count
+  }
 }

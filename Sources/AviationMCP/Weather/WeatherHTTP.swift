@@ -7,7 +7,14 @@ struct WeatherHTTP: Sendable {
   let cache: WeatherCache
   let budgets: ProviderBudgets
   var allowance = ClientAllowance()
+  /// Pauses before each retry of a transient failure. Three attempts of `attemptTimeoutSeconds` plus
+  /// these pauses stay under the cache's 25-second waiter limit and 30-second lease.
+  var retryDelays: [Duration] = [.seconds(1), .seconds(2)]
   let send: @Sendable (ClientRequest) async throws -> ClientResponse
+
+  private static let attemptTimeoutSeconds: Int64 = 6
+  private static let transientRetryInterval: TimeInterval = 10
+  private static let defaultRetryInterval: TimeInterval = 30
 
   func get(provider: String, url: String, units: Double, limits: [BudgetLimit]) async throws
     -> CachedWeather
@@ -58,12 +65,28 @@ struct WeatherHTTP: Sendable {
       retryAt: retry, clientSpecific: true)
   }
 
+  /// Fetches once and retries transient failures after each of `retryDelays`.
   private func fetch(provider: String, url: String, report: BudgetReport) async throws -> Value {
+    for delay in retryDelays {
+      do {
+        return try await attempt(provider: provider, url: url, report: report)
+      } catch is TransientFailure {
+        try await Task.sleep(for: delay)
+      }
+    }
+    do {
+      return try await attempt(provider: provider, url: url, report: report)
+    } catch let error as TransientFailure {
+      throw error.failure
+    }
+  }
+
+  private func attempt(provider: String, url: String, report: BudgetReport) async throws -> Value {
     let request = ClientRequest(
       method: .GET, url: URI(string: url),
       headers: ["User-Agent": "aviation-mcp.org/0.1", "Accept": "application/json"],
-      timeout: .seconds(10))
-    let response = try await send(request)
+      timeout: .seconds(Self.attemptTimeoutSeconds))
+    let response = try await transmit(request, provider: provider, report: report)
     guard (200..<300).contains(response.status.code) else {
       throw try await upstreamFailure(response, provider: provider, report: report)
     }
@@ -75,18 +98,37 @@ struct WeatherHTTP: Sendable {
     return try JSONDecoder().decode(Value.self, from: Data(body.readableBytesView))
   }
 
+  private func transmit(_ request: ClientRequest, provider: String, report: BudgetReport)
+    async throws -> ClientResponse
+  {
+    do {
+      return try await send(request)
+    } catch {
+      try Task.checkCancellation()
+      throw TransientFailure(
+        failure: WeatherFailure(
+          provider: provider, reason: "Upstream request failed or timed out.",
+          retryAt: .now.addingTimeInterval(Self.transientRetryInterval), rateLimits: report))
+    }
+  }
+
   private func upstreamFailure(_ response: ClientResponse, provider: String, report: BudgetReport)
-    async throws -> WeatherFailure
+    async throws -> any Error
   {
     let supplied = Self.retryDate(response.headers.first(name: "Retry-After"), now: .now)
-    let retry = supplied ?? .now.addingTimeInterval(30)
+    let isTransient = supplied == nil && response.status.code >= 500
+    let retry =
+      supplied
+      ?? .now.addingTimeInterval(
+        isTransient ? Self.transientRetryInterval : Self.defaultRetryInterval)
     let source = supplied == nil ? "local_estimate" : "upstream"
     if response.status == .tooManyRequests || supplied != nil {
       try await budgets.coolDown(provider: provider, until: retry, source: source)
     }
-    return WeatherFailure(
+    let failure = WeatherFailure(
       provider: provider, reason: "Upstream returned HTTP \(response.status.code).", retryAt: retry,
       retrySource: source, rateLimits: report)
+    return isTransient ? TransientFailure(failure: failure) : failure
   }
 
   static func retryDate(_ text: String?, now: Date) -> Date? {
@@ -99,5 +141,10 @@ struct WeatherHTTP: Sendable {
     formatter.timeZone = .gmt
     formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss z"
     return formatter.date(from: text).map { max(now, $0) }
+  }
+
+  /// A failure worth retrying: a 5xx without `Retry-After`, a timeout, or a connection error.
+  private struct TransientFailure: Error {
+    let failure: WeatherFailure
   }
 }
