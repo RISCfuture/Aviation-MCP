@@ -155,7 +155,9 @@ struct PeriodicQueries: Sendable {
     query += airports.predicate
     query += try context.filter(radiusNM: radius(arguments, kinds: kinds))
     if let altitude { query += " AND \(altitude) <> 'outside'" }
-    query += try ordering(order(arguments, kinds: kinds, context: context), context: context)
+    query += try ordering(
+      order(arguments, kinds: kinds, context: context), context: context,
+      searchText: arguments.string("query"))
     return query
   }
 
@@ -184,15 +186,13 @@ struct PeriodicQueries: Sendable {
   }
 
   /// The requested ordering; by default the highest obstacles, otherwise the nearest records to
-  /// a spatial context, otherwise identifiers.
+  /// a spatial context, otherwise the best text matches, otherwise identifiers.
   private static func order(_ arguments: ToolArguments, kinds: [String], context: SpatialContext)
     throws -> String
   {
-    let order =
-      try arguments.string("order")
-      ?? (kinds.contains("obstacle")
-        ? "highest" : context.geometry != nil ? "nearest" : "identifier")
-    guard ["identifier", "highest", "nearest"].contains(order) else {
+    let requested = try arguments.string("order")
+    let order = try requested ?? defaultOrder(arguments, kinds: kinds, context: context)
+    guard ["identifier", "highest", "nearest"].contains(requested ?? "identifier") else {
       throw MCPError.invalidParams("Unsupported ordering")
     }
     guard order != "nearest" || context.geometry != nil else {
@@ -201,13 +201,27 @@ struct PeriodicQueries: Sendable {
     return order
   }
 
-  /// The ORDER BY clause; identifier ordering follows the `aviation_identifier` index so that a
-  /// broad text match can stop scanning once a page is filled.
-  private static func ordering(_ order: String, context: SpatialContext) throws -> SQLQueryString {
+  private static func defaultOrder(
+    _ arguments: ToolArguments, kinds: [String], context: SpatialContext
+  ) throws -> String {
+    if kinds.contains("obstacle") { return "highest" }
+    if context.geometry != nil { return "nearest" }
+    return try arguments.string("query") == nil ? "identifier" : "relevance"
+  }
+
+  /// The ORDER BY clause. Identifier ordering follows the `aviation_identifier` index so that a
+  /// broad match can stop scanning once a page is filled. Without an explicit order, a text
+  /// search ranks its matches by relevance, which sorts only the rows the text filter selects.
+  private static func ordering(
+    _ order: String, context: SpatialContext, searchText: String?
+  ) throws -> SQLQueryString {
     if order == "highest" {
       return " ORDER BY elevation_msl_ft DESC NULLS LAST, id, kind, version_id"
     }
     if order == "nearest", let nearest = try context.nearestOrdering() { return nearest }
+    if order == "relevance", let searchText {
+      return try SearchIndexes.relevanceOrdering(matching: searchText)
+    }
     return " ORDER BY upper(identifier), sequence NULLS LAST, id, kind, version_id"
   }
 

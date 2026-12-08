@@ -53,6 +53,37 @@ extension `Transactional publication` {
   }
 
   @Test
+  func `ranks exact and prefix text matches before other substring matches`() async throws {
+    try await withDatabase { store in
+      let nasr = Self.version(.nasr)
+      try await store.publish(
+        [nasr],
+        records: [
+          Self.airport(
+            nasr, icao: "IA79", lid: "IA79", name: "PALO ALTO COUNTY HOSPITAL",
+            at: GeoPoint(latitude: 43.1, longitude: -94.7)),
+          Self.airport(
+            nasr, icao: "KPAO", lid: "PAO", name: "PALO ALTO",
+            at: GeoPoint(latitude: 37.46, longitude: -122.11)),
+          Self.airport(
+            nasr, icao: "KXYZ", lid: "XYZ", name: "EAST OF PALO ALTO",
+            at: GeoPoint(latitude: 37.5, longitude: -122.0))
+        ])
+      let queries = PeriodicQueries(store: store)
+      func identifiers(_ values: [String: Value]) async throws -> [String] {
+        try await queries.search(
+          kinds: ["airport"], sources: [.nasr], arguments: ToolArguments(values)
+        ).results.compactMap { $0.objectValue?["identifier"]?.stringValue }
+      }
+      #expect(try await identifiers(["query": "palo alto"]) == ["KPAO", "IA79", "KXYZ"])
+      #expect(try await identifiers(["query": "pao"]) == ["KPAO"])
+      #expect(
+        try await identifiers(["query": "palo alto", "order": "identifier"])
+          == ["IA79", "KPAO", "KXYZ"])
+    }
+  }
+
+  @Test
   func `finds airspace containing a position or crossed by a route at an altitude`() async throws {
     try await withDatabase { store in
       try await Self.publishRiversideAirspace(store)

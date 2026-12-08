@@ -29,14 +29,33 @@ struct SearchIndexes: AsyncMigration {
   /// A case-insensitive substring match against the trigram-indexed identifier and name, which
   /// needs at least three characters.
   static func predicate(matching text: String) throws -> SQLQueryString {
+    let escaped = try escapedPattern(text)
+    return " AND (identifier || ' ' || name) ILIKE \(bind: "%" + escaped + "%")"
+  }
+
+  /// An ORDER BY prefix ranking exact identifier, FAA location identifier and name matches
+  /// first, then identifiers and names beginning with the text, then the remaining matches. The
+  /// ranking applies to the rows the trigram predicate has already selected.
+  static func relevanceOrdering(matching text: String) throws -> SQLQueryString {
+    let escaped = try escapedPattern(text)
+    return """
+       ORDER BY CASE
+        WHEN identifier ILIKE \(bind: escaped) OR data->>'faa_lid' ILIKE \(bind: escaped)
+          OR name ILIKE \(bind: escaped) THEN 0
+        WHEN identifier ILIKE \(bind: escaped + "%") OR name ILIKE \(bind: escaped + "%") THEN 1
+        ELSE 2 END,
+        upper(identifier), sequence NULLS LAST, id, kind, version_id
+      """
+  }
+
+  private static func escapedPattern(_ text: String) throws -> String {
     let trimmed = text.trimmingCharacters(in: .whitespaces)
     guard trimmed.count >= minimumSearchLength else {
       throw MCPError.invalidParams("query requires at least \(minimumSearchLength) characters")
     }
-    let escaped = ["\\", "%", "_"].reduce(trimmed) {
+    return ["\\", "%", "_"].reduce(trimmed) {
       $0.replacingOccurrences(of: $1, with: "\\" + $1)
     }
-    return " AND (identifier || ' ' || name) ILIKE \(bind: "%" + escaped + "%")"
   }
 
   func prepare(on database: any Database) async throws {

@@ -160,7 +160,7 @@ private enum Common {
   static let nearestOrder = ToolSchemas.choice(
     ["identifier", "nearest"],
     "nearest sorts by distance from latitude/longitude, which it requires, and is the default "
-      + "when they are given; identifier sorts alphabetically and is the default otherwise.")
+      + "with them. Text queries default to exact and prefix matches first; else identifier.")
   static let route = ToolSchemas.positions(
     2...200, "Route as [longitude, latitude] pairs; searches within radius_nm of it.")
 
