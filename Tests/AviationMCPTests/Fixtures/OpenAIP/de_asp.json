@@ -1,0 +1,264 @@
+[
+ {
+  "_id": "69bb951a51e402d2a077d7ab",
+  "createdBy": "eBT9qSrxquPVguazo7MwJzzaf2p1",
+  "createdAt": "2026-03-19T06:18:02.980Z",
+  "updatedBy": "eBT9qSrxquPVguazo7MwJzzaf2p1",
+  "updatedAt": "2026-11-08T09:24:56.700Z",
+  "name": "TMA DUEBENDORF 1",
+  "dataIngestion": true,
+  "type": 7,
+  "icaoClass": 3,
+  "activity": 0,
+  "onDemand": false,
+  "onRequest": false,
+  "byNotam": false,
+  "specialAgreement": false,
+  "requestCompliance": false,
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      8.83306,
+      47.38528
+     ],
+     [
+      8.80889,
+      47.33472
+     ],
+     [
+      8.87528,
+      47.31083
+     ],
+     [
+      8.90667,
+      47.37972
+     ],
+     [
+      8.83306,
+      47.38528
+     ]
+    ]
+   ]
+  },
+  "country": "CH",
+  "upperLimit": {
+   "value": 100,
+   "unit": 6,
+   "referenceDatum": 2
+  },
+  "lowerLimit": {
+   "value": 3500,
+   "unit": 1,
+   "referenceDatum": 1
+  },
+  "frequencies": [
+   {
+    "value": "118.975",
+    "primary": false,
+    "unit": 2,
+    "name": "DUEBENDORF TOWER",
+    "_id": "6af037e18a6c329483127c79"
+   }
+  ],
+  "hoursOfOperation": {
+   "operatingHours": [
+    {
+     "dayOfWeek": 0,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 1,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 2,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 3,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 4,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 5,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 6,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    }
+   ]
+  },
+  "deletable": true,
+  "lowerLimitMin": {
+   "value": 700,
+   "unit": 1,
+   "referenceDatum": 0
+  }
+ },
+ {
+  "_id": "6ad9db7895a8a4ade418af81",
+  "name": "LOS GILES",
+  "dataIngestion": false,
+  "type": 28,
+  "icaoClass": 8,
+  "activity": 5,
+  "onDemand": false,
+  "onRequest": false,
+  "byNotam": false,
+  "specialAgreement": false,
+  "requestCompliance": false,
+  "geometry": {
+   "type": "Polygon",
+   "coordinates": [
+    [
+     [
+      -15.51028,
+      28.14333
+     ],
+     [
+      -15.47528,
+      28.11889
+     ],
+     [
+      -15.44917,
+      28.13083
+     ],
+     [
+      -15.51028,
+      28.14333
+     ]
+    ]
+   ]
+  },
+  "country": "ES",
+  "upperLimit": {
+   "value": 1000,
+   "unit": 1,
+   "referenceDatum": 0
+  },
+  "lowerLimit": {
+   "value": 0,
+   "unit": 1,
+   "referenceDatum": 0
+  },
+  "upperLimitMax": {
+   "value": 1650,
+   "unit": 1,
+   "referenceDatum": 1
+  },
+  "hoursOfOperation": {
+   "operatingHours": [
+    {
+     "dayOfWeek": 0,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 1,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 2,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 3,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 4,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 5,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 6,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    }
+   ],
+   "remarks": "Zona ENR 5.5 GCCCGLD001 \"Los Giles\" (AIP Espana, aip.enaire.es, LE_ENR_5_5_en). Actividad deportiva de parapente y ala delta. Limites verticales oficiales SFC-1000 ft AGL / 1650 ft AMSL (lo que resulte mayor). HR oficial SR-SS (sunrise-sunset); el formulario no admite este valor, por lo que se deja 24H y se documenta aqui. Operador: FECDA (fecda@fecda.org, +34-611 189 228 / +34-696 860 216)."
+  },
+  "deletable": true,
+  "createdAt": "2026-10-22T20:32:47.776Z",
+  "updatedAt": "2026-10-22T20:32:47.777Z",
+  "createdBy": "eBT9qSrxquPVguazo7MwJzzaf2p1",
+  "updatedBy": "eBT9qSrxquPVguazo7MwJzzaf2p1"
+ }
+]

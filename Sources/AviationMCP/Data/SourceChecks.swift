@@ -26,6 +26,8 @@ enum SourceChecks {
         throw SourceDiscoveryError("FAA DOF schedule is not UTF-8.")
       }
       candidates = try SourceDiscovery.obstacles(html, at: instant)
+    case "openaip":
+      return [try await openAIP()]
     case "aircraft":
       let (_, response) = try await request(SourceDiscovery.aircraftWorkbook, method: "HEAD")
       guard let modified = response.value(forHTTPHeaderField: "Last-Modified") else {
@@ -47,6 +49,27 @@ enum SourceChecks {
       available.append(candidate)
     }
     return available
+  }
+
+  /// Walks the paged listing of OpenAIP's export bucket. A listing that repeats a continuation
+  /// token is rejected rather than followed forever.
+  private static func openAIP() async throws -> SourceDownload {
+    var pages: [String] = []
+    var seenTokens: Set<String> = []
+    var token: String?
+    repeat {
+      let (data, _) = try await request(
+        SourceDiscovery.openAIPListing(continuationToken: token), method: "GET")
+      guard let page = String(data: data, encoding: .utf8) else {
+        throw SourceDiscoveryError("OpenAIP export listing is not UTF-8.")
+      }
+      pages.append(page)
+      token = try SourceDiscovery.openAIPContinuation(page)
+      if let token, !seenTokens.insert(token).inserted {
+        throw SourceDiscoveryError("OpenAIP export listing repeated a continuation token.")
+      }
+    } while token != nil
+    return try SourceDiscovery.openAIP(listingPages: pages)
   }
 
   /// Requests `address`, retrying timeouts, dropped connections and server errors.

@@ -1,5 +1,5 @@
 {
-  "originHash" : "f2cd2e153418d7fe718734fb6305c60d2b9cc21b822324a6a58e348cdbe10725",
+  "originHash" : "0d0aa6a8bbf3937b589d77bb8d9e02ef230d28e1ec0a8b08005af98c7c721276",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -303,8 +303,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-nio.git",
       "state" : {
-        "revision" : "7b21dca05cdb80b9806b3000ccc375d3306544e5",
-        "version" : "2.105.3"
+        "revision" : "7934ad32eaff7925ae07ec4eb1b06e7cfaabd0c8",
+        "version" : "2.106.0"
       }
     },
     {
@@ -458,6 +458,15 @@
       "state" : {
         "revision" : "974fa36df8f34adc65f43f5267cfde5b8517d3dc",
         "version" : "5.0.1"
+      }
+    },
+    {
+      "identity" : "swiftopenaip",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RISCfuture/SwiftOpenAIP.git",
+      "state" : {
+        "revision" : "2246b1e33c1d37a64381647884a60374bf4911c3",
+        "version" : "1.0.0"
       }
     },
     {

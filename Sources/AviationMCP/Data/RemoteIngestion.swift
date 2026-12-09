@@ -65,7 +65,9 @@ struct RemoteIngestionCommand: AsyncCommand {
 enum RemoteIngestion {
   static func validate(_ downloads: [SourceDownload]) throws {
     let sources = Set(downloads.map(\.source))
-    let allowed: [Set<String>] = [["nasr", "cifp"], ["nasr"], ["cifp"], ["dof"], ["aircraft"]]
+    let allowed: [Set<String>] = [
+      ["nasr", "cifp"], ["nasr"], ["cifp"], ["dof"], ["aircraft"], ["openaip"]
+    ]
     guard allowed.contains(sources),
       sources.count == downloads.count
     else { throw StorageError.invalidImport("Publish one source or a NASR/CIFP cycle.") }
@@ -75,7 +77,7 @@ enum RemoteIngestion {
         allowedURL(download.url, source: download.source),
         ISO8601DateFormatter().date(from: download.effectiveFrom) != nil,
         download.effectiveUntil.map({ $0 > Date.now.ISO8601Format() }) != false,
-        download.source == "aircraft" || download.effectiveUntil != nil
+        ["aircraft", "openaip"].contains(download.source) || download.effectiveUntil != nil
       else { throw StorageError.sourceRejected("Invalid or expired source download metadata.") }
     }
   }
@@ -182,6 +184,7 @@ enum RemoteIngestion {
     case "nasr": NASRImporter.revision
     case "cifp": CIFPImporter.revision
     case "dof": DOFImporter.revision
+    case "openaip": OpenAIPImporter.revision
     default: AircraftImporter.revision
     }
   }
@@ -194,6 +197,7 @@ enum RemoteIngestion {
         #"^https://nfdc\.faa\.gov/webContent/28DaySub/extra/\d{2}_[A-Z][a-z]{2}_\d{4}_CSV\.zip$"#
     case "cifp": pattern = #"^https://aeronav\.faa\.gov/Upload_313-d/cifp/CIFP_\d{6}\.zip$"#
     case "dof": pattern = #"^https://aeronav\.faa\.gov/Obst_Data/DOF_\d{6}\.zip$"#
+    case "openaip": return url == SourceDiscovery.openAIPExports
     default: return url == SourceDiscovery.aircraftWorkbook && source == "aircraft"
     }
     return url.range(of: pattern, options: .regularExpression) != nil

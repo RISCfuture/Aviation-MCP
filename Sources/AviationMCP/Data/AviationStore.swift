@@ -14,6 +14,10 @@ struct AviationRecord: Codable, Sendable {
   var elevationMSLFeet: Double?
   var heightAGLFeet: Double?
   var geometry: Value?
+  /// Keys such as `icao:KSQL` that name the real-world entity across sources.
+  var identityKeys: [String] = []
+  /// The ISO territory the record belongs to.
+  var country: String?
   var data: [String: Value] = [:]
 }
 

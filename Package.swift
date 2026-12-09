@@ -25,6 +25,7 @@ let package = Package(
     .package(
       url: "https://github.com/RISCfuture/SwiftDOF.git",
       from: "3.0.0"),
+    .package(url: "https://github.com/RISCfuture/SwiftOpenAIP.git", from: "1.0.0"),
     .package(
       url: "https://github.com/RISCfuture/SwiftACD.git",
       from: "0.4.0"),
@@ -54,6 +55,7 @@ let package = Package(
         .product(name: "ZIPFoundation", package: "ZIPFoundation"),
         .product(name: "SwiftCIFP", package: "SwiftCIFP"),
         .product(name: "SwiftDOF", package: "SwiftDOF"),
+        .product(name: "SwiftOpenAIP", package: "SwiftOpenAIP"),
         .product(name: "SwiftACD", package: "SwiftACD"),
         .product(name: "SwiftMETAR", package: "SwiftMETAR"),
         .product(name: "SwiftGeographic", package: "SwiftGeographic"),

@@ -2,7 +2,7 @@ import Foundation
 import MCP
 
 enum SourceName: String, Codable, CaseIterable, Sendable {
-  case nasr, cifp, dof, aircraft
+  case nasr, cifp, dof, aircraft, openaip
 }
 
 struct SourceVersion: Codable, Sendable {
@@ -11,6 +11,8 @@ struct SourceVersion: Codable, Sendable {
   let cycle: String
   let effectiveFrom: Date
   let effectiveUntil: Date?
+  /// The partition of the source the version holds, such as an OpenAIP country.
+  var dataset: String?
   let checksum: String
   let parserRevision: String
   var validated: Bool
