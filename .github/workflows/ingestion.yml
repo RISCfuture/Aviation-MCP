@@ -45,6 +45,8 @@ jobs:
       ingest: ${{ steps.decide.outputs.ingest }}
       maintenance: ${{ steps.schedule.outputs.maintenance }}
       dofWindow: ${{ steps.schedule.outputs.dofWindow }}
+      checkSources: ${{ steps.schedule.outputs.checkSources }}
+      ingestSources: ${{ steps.schedule.outputs.ingestSources }}
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Plan this run
@@ -101,7 +103,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        source: [nasr, cifp, dof, aircraft]
+        source: ${{ fromJSON(needs.plan.outputs.checkSources) }}
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Compile source checker
@@ -147,7 +149,7 @@ jobs:
       fail-fast: false
       max-parallel: 1
       matrix:
-        source: [navigation, dof, aircraft]
+        source: ${{ fromJSON(needs.plan.outputs.ingestSources) }}
     env:
       AVIATION_INGEST_IMAGE: ${{ needs.image.outputs.reference }}
       SOURCE: ${{ matrix.source }}
@@ -333,6 +335,7 @@ jobs:
           CHECK_RESULT: ${{ needs.check.result }}
           IMAGE_RESULT: ${{ needs.image.result }}
           INGEST_RESULT: ${{ needs.ingest.result }}
+          DUE_SOURCES: ${{ needs.plan.outputs.checkSources }}
           TERRAIN_RESULT: ${{ needs.terrain.result }}
           PURGE_RESULT: ${{ needs.purge.result }}
         with:

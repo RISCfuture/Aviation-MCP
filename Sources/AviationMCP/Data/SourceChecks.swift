@@ -15,8 +15,16 @@ enum SourceChecks {
       .dnsLookupFailed, .notConnectedToInternet
     ].map(\.rawValue))
 
-  /// Checks the downloads of a source, named `ofm/<region>` for an open flightmaps region.
+  /// Checks the downloads of a source, named `ofm/<region>` for one open flightmaps region or
+  /// `ofm` for all of them.
   static func check(_ source: String, at instant: Date = .now) async throws -> [SourceDownload] {
+    if source == "ofm" {
+      var downloads: [SourceDownload] = []
+      for region in SourceDiscovery.openFlightmapsRegions {
+        downloads += try await check("ofm/\(region)", at: instant)
+      }
+      return downloads
+    }
     let candidates: [SourceDownload]
     switch source {
     case "nasr", "cifp":
