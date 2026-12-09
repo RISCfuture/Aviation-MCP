@@ -40,7 +40,8 @@ struct `Effective source cycles` {
     let reason = try #require(snapshot.unavailability(of: .cifp))
     #expect(reason.contains("release old expired at \(boundary.ISO8601Format())"))
     #expect(reason.contains("has not been published yet"))
-    #expect(throws: StorageError.self) { try snapshot.require(.cifp) }
+    #expect(try snapshot.requireBest(.cifp).cycle == "old")
+    #expect(throws: StorageError.self) { try snapshot.requireBest(.aircraft) }
   }
 
   @Test

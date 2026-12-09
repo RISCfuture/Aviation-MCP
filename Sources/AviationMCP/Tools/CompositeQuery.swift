@@ -43,6 +43,16 @@ enum EntityMatch {
   private static let pointRadiusNM = 10.0
   private static let obstacleRadiusMeters = 100.0
 
+  /// How airport records are matched.
+  static let airport = Self(kind: "airport")
+
+  /// The distance within which records describe one entity.
+  var radiusMeters: Double {
+    switch self {
+    case .identity(let radius), .proximity(let radius): radius
+    }
+  }
+
   init(kind: String) {
     switch kind {
     case "airport":

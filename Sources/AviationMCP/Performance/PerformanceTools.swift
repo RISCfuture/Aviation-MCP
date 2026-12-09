@@ -216,15 +216,16 @@ struct PerformanceTools: Sendable {
 
 extension PerformanceTools {
 
-  /// The airport the arguments name, if any, with the NASR cycle it came from.
+  /// The airport the arguments name, if any, with the NASR cycle it came from, which is the best
+  /// published cycle even when it has expired.
   func site(_ arguments: ToolArguments) async throws -> PerformanceSite {
     guard let identifier = try arguments.string("airport") else { return PerformanceSite() }
     let found = try await PeriodicQueries(store: store).search(
-      kinds: ["airport"], sources: [.nasr],
+      kinds: ["airport"], sources: [], only: [.nasr],
       arguments: ToolArguments(["identifier": .string(identifier), "limit": 10]))
     let records = found.results.compactMap(\.objectValue)
     guard let record = records.first else {
-      throw ToolInputError(reason: "No airport \(identifier) is in the current NASR cycle.")
+      throw ToolInputError(reason: "No airport \(identifier) is in the published NASR data.")
     }
     guard records.count == 1 else {
       throw ToolInputError(
@@ -232,7 +233,11 @@ extension PerformanceTools {
           + records.compactMap { $0["id"]?.stringValue }.joined(separator: ", ") + ".")
     }
     return PerformanceSite(
-      airport: PerformanceAirport(record), sources: found.sources, warnings: found.warnings)
+      airport: PerformanceAirport(record), sources: found.sources,
+      warnings: found.warnings
+        + found.sources.filter { $0.status == "expired" }.map {
+          "\($0.source) release \($0.cycle) has expired; its runway data may be out of date."
+        })
   }
 
   /// Surface weather at the airport, fetched only for the fields the caller did not override.

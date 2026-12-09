@@ -149,6 +149,12 @@ extension `Transactional publication` {
           == ("ourairports", "community", "current"))
       #expect(community.license == SourceName.ourairports.license)
       #expect(try await search(["identifier": "KSQL", "facility_type": "HELIPORT"]).results.isEmpty)
+      let zurich = try await search(["identifier": "ZRH"])
+      #expect(zurich.results.compactMap { $0.objectValue?["identifier"]?.stringValue } == ["LSZH"])
+      let codes = try await store.withSnapshot { sql, snapshot in
+        try await AirportCodes.resolve("sql", on: sql, snapshot: snapshot).codes
+      }
+      #expect(codes == ["SQL", "KSQL"])
       let everything = try await search([:])
       #expect(
         everything.results.compactMap { $0.objectValue?["identifier"] } == [

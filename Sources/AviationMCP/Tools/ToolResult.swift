@@ -112,6 +112,29 @@ extension SourceSnapshot {
     let ranked = ranked[version.partition].flatMap { $0.version.id == version.id ? $0 : nil }
     return SourceStamp(version, status: ranked?.status ?? .next)
   }
+
+  /// The ranked version with `id`, if the snapshot ranks it.
+  func rankedVersion(_ id: UUID) -> RankedVersion? {
+    ranked.values.first { $0.version.id == id }
+  }
+
+  /// A warning for each of `versions` that answers although it is expired or stale.
+  func notices(for versions: [SourceVersion]) -> [String] {
+    versions.compactMap { version in
+      let name = [version.source.rawValue, version.dataset].filter { !$0.isEmpty }.joined(
+        separator: " ")
+      switch stamp(version).status {
+      case VersionStatus.expired.rawValue:
+        return "\(name) release \(version.cycle) expired"
+          + (version.effectiveUntil.map { " at \($0.ISO8601Format())" } ?? "")
+          + "; no current release is published, so it answers and may be out of date."
+      case VersionStatus.stale.rawValue:
+        return "\(name) release \(version.cycle) is community data that has not been refreshed "
+          + "since \(version.staleSince?.ISO8601Format() ?? "its freshness interval ended")."
+      default: return nil
+      }
+    }
+  }
 }
 
 /// A source version's full provenance and validation detail.

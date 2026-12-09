@@ -28,7 +28,7 @@ enum OpenAIPRecords {
     record.data = NASRNormalization.fields([
       "source_record_id": .string(airport.id),
       "icao_identifier": airport.ICAOCode.map(Value.string),
-      "iata_identifier": airport.IATACode.map(Value.string),
+      "iata_code": airport.IATACode.map(Value.string),
       "alternate_identifier": airport.alternateIdentifier.map(Value.string),
       "facility_type": airport.type.map(label),
       "public_use": .bool(!airport.isPrivate), "requires_ppr": .bool(airport.requiresPPR),

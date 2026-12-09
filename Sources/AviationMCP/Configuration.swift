@@ -162,19 +162,21 @@ func registerOperations(
 private func readinessReport(store: AviationStore, groups: Set<DomainGroup>) async throws
   -> [String: String]
 {
-  let required = Set(
-    ToolDefinition.allCases.filter { groups.contains($0.group) }.flatMap(\.periodicSources))
+  let tools = ToolDefinition.allCases.filter { groups.contains($0.group) && !$0.kinds.isEmpty }
   let snapshot = try await store.snapshot()
-  var unavailable = required.subtracting(snapshot.versions.keys).map(\.rawValue)
+  let standings = tools.map { snapshot.standing(of: $0.kinds) }
+  var degraded = standings.contains { $0 != .current }
   if groups.contains(.terrain) {
     let terrain = try await TerrainCatalog(database: store.database).status()
-    if terrain.objectValue?["status"] != "available" {
-      unavailable.append("terrain")
-    }
+    degraded = degraded || terrain.objectValue?["status"] != "available"
   }
+  let statuses = Set(tools.flatMap { $0.periodicSources(in: snapshot) }).sorted {
+    $0.rawValue < $1.rawValue
+  }
+  .map { "\($0.rawValue)=\(snapshot.status(of: $0))" }
   return [
-    "status": "ready", "data_status": unavailable.isEmpty ? "available" : "degraded",
-    "unavailable_sources": unavailable.sorted().joined(separator: ",")
+    "status": "ready", "data_status": degraded ? "degraded" : "available",
+    "source_status": statuses.joined(separator: ",")
   ]
 }
 
@@ -183,7 +185,7 @@ private func databaseMetricsReport(store: AviationStore) async throws -> String 
   var body = try await DatabaseMetrics(database: store.database).render()
   for source in SourceName.allCases {
     body +=
-      "aviation_source_available{source=\"\(source.rawValue)\"} \(snapshot.versions[source] == nil ? 0 : 1)\n"
+      "aviation_source_status{source=\"\(source.rawValue)\",status=\"\(snapshot.status(of: source))\"} 1\n"
   }
   return body
 }

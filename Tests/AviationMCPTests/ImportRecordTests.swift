@@ -77,7 +77,7 @@ extension `Normalized source imports` {
     let airports = batch.records.filter { $0.kind == "airport" }
     #expect(Set(airports.map(\.identifier)) == ["LJPZ", "LJLJ"])
     #expect(airports.allSatisfy { $0.data["country"] == "SI" })
-    #expect(airports.first { $0.identifier == "LJLJ" }?.data["iata_identifier"] == "LJU")
+    #expect(airports.first { $0.identifier == "LJLJ" }?.data["iata_code"] == "LJU")
     let obstacle = try #require(batch.records.first { $0.kind == "obstacle" })
     #expect(obstacle.data["country"] == nil)
     #expect(batch.versions.first?.dataset == "ljla")

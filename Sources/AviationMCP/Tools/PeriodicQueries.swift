@@ -15,19 +15,25 @@ struct PeriodicQueries: Sendable {
   /// Searches the best data of every source holding `kinds`, one record per entity. `sources`
   /// names the sources the search depends on, each of which must have been published; the result
   /// lists them even when they hold none of the kinds.
-  func search(kinds: [String], sources: [SourceName], arguments: ToolArguments) async throws
-    -> ToolResult
-  {
+  ///
+  /// - Parameter only: Restricts the search to the data of these sources, for a caller that
+  ///   depends on fields only they publish.
+  func search(
+    kinds: [String], sources: [SourceName], only: Set<SourceName>? = nil,
+    arguments: ToolArguments
+  ) async throws -> ToolResult {
     let limit = try arguments.limit()
     let includeGeometry = try arguments.boolean("include_geometry") ?? false
     let cursor = try arguments.string("cursor").map(QueryCursor.decode)
     let signature = try QueryCursor.signature(arguments.values)
     let presenter = presenter
-    return try await store.withSnapshot { sql, snapshot in
+    return try await store.withSnapshot { sql, published in
+      let snapshot = only.map(published.limited(to:)) ?? published
       let composite = try CompositeQuery(kinds: kinds, sources: sources, snapshot: snapshot)
       if let cursor, cursor.versionToken != composite.versionToken || cursor.query != signature {
         throw StorageError.expiredCursor
       }
+      guard !composite.versions.isEmpty else { throw StorageError.noRecords(kinds) }
       let context = try await SpatialContext.resolve(
         Self.spatialArguments(arguments, kinds: kinds), on: sql, snapshot: snapshot)
       if !context.candidates.isEmpty {
@@ -47,7 +53,8 @@ struct PeriodicQueries: Sendable {
       let entities = try await composite.merge(
         try rows.prefix(limit).map { try Self.entity($0, includeGeometry: includeGeometry) },
         on: sql)
-      let sources = composite.sources(for: entities)
+      var sources = composite.sources(for: entities)
+      for version in context.versions { sources.include(version) }
       var result = ToolResult(
         results: entities.map { presenter.present($0, sources: sources) }, sources: sources.stamps)
       result.warnings = warnings + context.warnings
@@ -178,8 +185,7 @@ struct PeriodicQueries: Sendable {
   {
     var query: SQLQueryString = ""
     if let identifier = try arguments.string("identifier")?.uppercased() {
-      query +=
-        " AND (upper(identifier) = \(bind: identifier) OR upper(data->>'faa_lid') = \(bind: identifier))"
+      query += " AND \(AirportCodes.matching(identifier))"
     }
     if let id = try arguments.string("record_id") { query += " AND id = \(bind: id)" }
     if let text = try arguments.string("query") {

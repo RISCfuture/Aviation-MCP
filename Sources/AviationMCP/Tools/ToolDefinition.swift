@@ -208,14 +208,10 @@ enum ToolDefinition: String, CaseIterable, Sendable {
       outputSchema: ToolSchemas.output(sources: presenter.sourcesSchema))
   }
 
-  var periodicSources: [SourceName] {
-    switch group {
-    case .airports, .navigation, .performance: [.nasr]
-    case .airspace: [.nasr, .cifp]
-    case .procedures: [.cifp]
-    case .obstacles: [.dof]
-    case .aircraft: [.aircraft]
-    default: []
+  /// The sources whose published data holds records of the tool's kinds, best first.
+  func periodicSources(in snapshot: SourceSnapshot) -> [SourceName] {
+    snapshot.ranking(kinds: kinds).map(\.version.source).reduce(into: []) {
+      if !$0.contains($1) { $0.append($1) }
     }
   }
 

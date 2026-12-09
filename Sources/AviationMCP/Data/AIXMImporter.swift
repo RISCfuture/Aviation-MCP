@@ -91,7 +91,7 @@ extension AIXMImporter {
     record.data = NASRNormalization.fields([
       "source_record_id": .string(airport.id), "local_identifier": .string(airport.designator),
       "icao_identifier": airport.ICAOIdentifier.map(Value.string),
-      "iata_identifier": airport.IATAIdentifier.map(Value.string),
+      "iata_code": airport.IATAIdentifier.map(Value.string),
       "city": airport.city.map(Value.string),
       "facility_type": airport.type.map { .string($0.rawValue) },
       "magnetic_variation_deg": airport.magneticVariation.map(degrees),

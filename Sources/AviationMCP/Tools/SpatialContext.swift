@@ -13,6 +13,8 @@ struct SpatialContext {
   var area: Value?
   var warnings: [String] = []
   var candidates: [Value] = []
+  /// The versions the reference was taken from.
+  var versions: [RankedVersion] = []
 
   /// Whether the reference is a single position, so bearings toward records are meaningful.
   var hasPointReference: Bool { geometry?.objectValue?["type"] == "Point" }
@@ -49,18 +51,11 @@ struct SpatialContext {
   private static func departure(
     _ runway: String, arguments: ToolArguments, on sql: any SQLDatabase, snapshot: SourceSnapshot
   ) async throws -> Self {
-    guard let airport = try arguments.string("airport", required: true)?.uppercased(),
-      let version = snapshot.versions[.nasr]
-    else { throw StorageError.unavailable(.nasr, reason: snapshot.unavailability(of: .nasr)) }
-    let rows = try await sql.raw(
-      """
-      SELECT id, identifier, name, data::text AS payload FROM aviation_records
-      WHERE version_id = \(bind: version.id) AND kind = 'airport'
-        AND (upper(identifier) = \(bind: airport) OR upper(data->>'faa_lid') = \(bind: airport)
-          OR upper(id) = \(bind: airport))
-      ORDER BY id LIMIT 200
-      """
-    ).all()
+    let airport = try arguments.string("airport", required: true)?.uppercased() ?? ""
+    let rows = try await AirportCodes.records(
+      matching: airport,
+      columns: "id, identifier, name, data::text AS payload", limit: 200, on: sql,
+      snapshot: snapshot)
     guard !rows.isEmpty else {
       throw StorageError.invalidImport("The requested airport was not found.")
     }
@@ -75,6 +70,8 @@ struct SpatialContext {
           ])
         })
     }
+    let versions = [try rows[0].decode(column: "version_id", as: UUID.self)].compactMap(
+      snapshot.rankedVersion)
     let data = try payload(rows[0])
     let ends =
       data["runways"]?.arrayValue?.flatMap { $0.objectValue?["ends"]?.arrayValue ?? [] } ?? []
@@ -88,12 +85,16 @@ struct SpatialContext {
       throw StorageError.invalidImport(
         "The requested runway departure end has no published position.")
     }
+    var context: Self
     switch try arguments.string("departure_area") ?? "sector" {
-    case "circle": return Self(geometry: geometry)
+    case "circle": context = Self(geometry: geometry)
     case "sector":
-      return try departureSector(from: end, departureEnd: geometry, arguments: arguments)
+      context = try departureSector(from: end, departureEnd: geometry, arguments: arguments)
     default: throw MCPError.invalidParams("departure_area must be sector or circle")
     }
+    context.versions = versions
+    context.warnings += snapshot.notices(for: versions.map(\.version))
+    return context
   }
 
   private static func departureSector(
@@ -143,7 +144,7 @@ struct SpatialContext {
   private static func procedureGeometry(
     _ identifier: String, on sql: any SQLDatabase, snapshot: SourceSnapshot
   ) async throws -> Self {
-    let version = try snapshot.require(.cifp)
+    let version = try snapshot.requireBest(.cifp)
     guard
       let row = try await sql.raw(
         """
@@ -168,7 +169,9 @@ struct SpatialContext {
     warnings.append(
       "Missed approach legs require a separate analysis and are excluded from this search.")
     return Self(
-      geometry: try JSONDecoder().decode(Value.self, from: Data(geometry.utf8)), warnings: warnings)
+      geometry: try JSONDecoder().decode(Value.self, from: Data(geometry.utf8)),
+      warnings: warnings + snapshot.notices(for: [version]),
+      versions: [snapshot.best(.cifp)].compactMap(\.self))
   }
 
   private static func routeGeometry(from arguments: ToolArguments) throws -> Value {

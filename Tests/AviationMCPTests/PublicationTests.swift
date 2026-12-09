@@ -26,7 +26,7 @@ struct `Transactional publication` {
   }
 
   @Test
-  func `keeps the service ready while individual datasets are unavailable`() async throws {
+  func `keeps the service ready and reports the status of each source`() async throws {
     try await withDatabase { store in
       try await withApp { app in
         registerOperations(
@@ -37,16 +37,26 @@ struct `Transactional publication` {
           let body = try response.content.decode([String: String].self)
           #expect(body["status"] == "ready")
           #expect(body["data_status"] == "degraded")
-          #expect(body["unavailable_sources"] == "nasr")
+          #expect(body["source_status"] == "")
         }
         let nasr = Self.version(.nasr)
-        let cifp = Self.version(.cifp)
-        try await store.publish([nasr, cifp], records: [.fixture(nasr), .fixture(cifp)])
+        try await store.publish(
+          [nasr],
+          records: [
+            AviationRecord(
+              versionID: nasr.id, kind: "airport", id: "OAK", identifier: "KOAK", name: "Oakland")
+          ])
         try await app.testing().test(.GET, "/ready") { response in
           #expect(response.status == .ok)
           let body = try response.content.decode([String: String].self)
           #expect(body["data_status"] == "available")
-          #expect(body["unavailable_sources"] == "")
+          #expect(body["source_status"] == "nasr=current")
+        }
+        try await Self.expire(.nasr, in: store)
+        try await app.testing().test(.GET, "/ready") { response in
+          let body = try response.content.decode([String: String].self)
+          #expect(body["data_status"] == "degraded")
+          #expect(body["source_status"] == "nasr=expired")
         }
       }
     }
@@ -237,39 +247,6 @@ struct `Transactional publication` {
 
 extension `Transactional publication` {
   @Test
-  func `resolves station coordinates from the active cycle without guessing ambiguous airports`()
-    async throws
-  {
-    try await withDatabase { store in
-      let nasr = Self.version(.nasr)
-      let cifp = Self.version(.cifp)
-      var airport = AviationRecord(
-        versionID: nasr.id, kind: "airport", id: "OAK", identifier: "KOAK", name: "Oakland")
-      airport.geometry = Normalization.point(latitude: 37.7, longitude: -122.2)
-      try await store.publish([nasr, cifp], records: [airport, .fixture(cifp)])
-      let query = try WeatherQuery(arguments: ToolArguments(["station": "KOAK"]))
-      let resolved = try await WeatherLocation(store: store).resolve(query)
-      #expect(resolved.latitude == 37.7)
-      #expect(resolved.longitude == -122.2)
-      #expect(resolved.locationSource?.cycle == nasr.cycle)
-      let sql = try store.database.sqlDatabase()
-      try await sql.raw(
-        """
-        INSERT INTO aviation_records (version_id, kind, id, identifier, name, data, geometry)
-        SELECT version_id, kind, 'ambiguous', identifier, name, data,
-          ST_SetSRID(ST_MakePoint(-123,38),4326)::geography
-        FROM aviation_records WHERE id = 'OAK'
-        """
-      ).run()
-      let ambiguous = try await WeatherLocation(store: store).resolve(query)
-      #expect(ambiguous.latitude == nil)
-      #expect(ambiguous.locationProblem != nil)
-    }
-  }
-}
-
-extension `Transactional publication` {
-  @Test
   func `omits disabled domains and returns structured source availability errors`() async throws {
     try await withDatabase { store in
       let catalog = ToolCatalog(
@@ -280,6 +257,8 @@ extension `Transactional publication` {
         .init(name: "get_airport", arguments: ["identifier": "KOAK"]))
       #expect(result.isError == true)
       #expect(result.structuredContent?.objectValue?["completeness"] == "unavailable")
+      let failure = try #require(result.structuredContent?.objectValue?["error"]?.objectValue)
+      #expect(failure["message"]?.stringValue == "No published source holds airport records.")
       await #expect(throws: MCPError.self) {
         try await catalog.call(.init(name: "get_weather", arguments: ["station": "KOAK"]))
       }

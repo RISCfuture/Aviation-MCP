@@ -208,9 +208,34 @@ struct SourceSnapshot: Sendable {
         ).utf8))
   }
 
-  /// Returns the effective version of a source, or throws an error explaining its absence.
-  func require(_ source: SourceName) throws -> SourceVersion {
-    guard let version = versions[source] else {
+  /// The ranked partitions of `source`, best first.
+  func partitions(of source: SourceName) -> [RankedVersion] {
+    ranked.values.filter { $0.version.source == source }
+      .sorted { ($0.tier, $0.version.dataset) < ($1.tier, $1.version.dataset) }
+  }
+
+  /// The status of the best partition of `source`, or `unavailable` when it has none.
+  func status(of source: SourceName) -> String {
+    partitions(of: source).first?.status.rawValue ?? "unavailable"
+  }
+
+  /// The status of the best version holding any of `kinds`, or nil when none holds them.
+  func standing(of kinds: [String]) -> VersionStatus? {
+    ranking(kinds: kinds).min { $0.rank < $1.rank }
+      .flatMap { rankedVersion($0.version.id)?.status }
+  }
+
+  /// The snapshot restricted to the versions of `sources`.
+  func limited(to sources: Set<SourceName>) -> Self {
+    Self(
+      ranked: ranked.filter { sources.contains($0.key.source) },
+      next: next.filter { sources.contains($0.key.source) })
+  }
+
+  /// The best version of a source, current or else its latest expired one, or throws an error
+  /// explaining its absence.
+  func requireBest(_ source: SourceName) throws -> SourceVersion {
+    guard let version = best(source)?.version else {
       throw StorageError.unavailable(source, reason: unavailability(of: source))
     }
     return version
