@@ -12,6 +12,12 @@ protocol ResultPresenter: Sendable {
 
   /// The record of `entity`, marked with its provenance among `sources`.
   func present(_ entity: CompositeEntity, sources: ResultSources) -> Value
+  /// The finished result, after the presenter reshapes its envelope (sources, notices, text).
+  func finish(_ result: ToolResult) -> ToolResult
+}
+
+extension ResultPresenter {
+  func finish(_ result: ToolResult) -> ToolResult { result }
 }
 
 /// The stamps of the versions a result drew on, in the order the result lists them.
@@ -32,8 +38,12 @@ struct ResultSources: Sendable {
 
 /// The presenters `RESULT_PRESENTER` chooses between.
 enum ResultPresenters {
-  static let standard: any ResultPresenter = IndexedSourcesPresenter()
-  private static let all: [any ResultPresenter] = [standard]
+  static let standard: any ResultPresenter = IndexedSourcesPresenter(
+    name: "indexed", relativeAges: false)
+  private static let all: [any ResultPresenter] = [
+    standard, IndexedSourcesPresenter(name: "indexed-age", relativeAges: true),
+    InlineProvenancePresenter(), KeyedSourcesPresenter(), KeyedMarkdownPresenter()
+  ]
 
   /// The presenter named `name`, or nil when none is.
   static func named(_ name: String) -> (any ResultPresenter)? {
@@ -68,12 +78,16 @@ struct IndexedSourcesPresenter: ResultPresenter {
             + "published effective period, served only because nothing better covers the record.")
       ]),
       "staleSince": .object(["type": "string", "format": "date-time"]),
+      "timing": .object([
+        "type": "string", "description": "How long ago the version took effect, and when it lapses."
+      ]),
       "license": .object(["type": "string"]),
       "attribution": .object(["type": "string"])
     ])
   ])
 
-  let name = "indexed"
+  let name: String
+  let relativeAges: Bool
 
   var sourcesSchema: Value {
     .object([
@@ -85,6 +99,13 @@ struct IndexedSourcesPresenter: ResultPresenter {
   }
 
   var provenanceFields: [String] { [Self.sourceIndex, Self.fieldSourceIndexes] }
+
+  func finish(_ result: ToolResult) -> ToolResult {
+    guard relativeAges else { return result }
+    var aged = result
+    aged.sources = result.sources.map { $0.withTiming() }
+    return aged
+  }
 
   func present(_ entity: CompositeEntity, sources: ResultSources) -> Value {
     var record = entity.record

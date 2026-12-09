@@ -25,7 +25,7 @@ struct ToolCatalog: Sendable {
     }
     do {
       let arguments = try ToolSchemas.validated(ToolArguments(parameters.arguments), for: tool)
-      return try await execute(tool, arguments: arguments).response()
+      return try presenter.finish(try await execute(tool, arguments: arguments)).response()
     } catch let error as TerrainFailure {
       return try Self.failure("terrain_unavailable", message: error.reason)
     } catch let error as WeatherFailure {

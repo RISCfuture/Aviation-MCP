@@ -21,6 +21,7 @@ enum ToolSchemas {
     ]),
     "completeness": enumeration(["complete", "partial", "unavailable"]),
     "warnings": .object(["type": "array", "items": textSchema]),
+    "notices": .object(["type": "array", "items": textSchema]),
     "nextCursor": textSchema, "retrievedAt": .object(["type": "string", "format": "date-time"]),
     "rateLimits": .object(["type": ["array", "object"]]), "error": .object(["type": "object"])
   ]

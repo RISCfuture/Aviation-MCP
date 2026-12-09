@@ -11,6 +11,15 @@ struct ToolResult: Codable, Sendable {
   var rateLimits: Value?
   var liveSources: [LiveSourceStamp] = []
   var error: Value?
+  /// Plain-language statements about the standing of the data, which a presenter may add.
+  var notices: [String]?
+  /// A compact text rendering that replaces the JSON text content when a presenter supplies one.
+  var markdown: String?
+
+  private enum CodingKeys: String, CodingKey {
+    case results, sources, completeness, warnings, nextCursor, retrievedAt, rateLimits
+    case liveSources, error, notices
+  }
 
   func response() throws -> CallTool.Result {
     var bounded = self
@@ -31,7 +40,7 @@ struct ToolResult: Codable, Sendable {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     encoder.dateEncodingStrategy = .iso8601
-    let json = String(bytes: try encoder.encode(self), encoding: .utf8)
+    let json = try markdown ?? String(bytes: encoder.encode(self), encoding: .utf8)
     let summary = error.map(ToolErrorSummary.text)
     return [summary, json].compactMap { $0 }.map { .text(text: $0, annotations: nil, _meta: nil) }
   }
@@ -86,6 +95,10 @@ struct SourceStamp: Codable, Sendable {
   let staleSince: String?
   let license: String
   let attribution: String
+  /// A short unique name a record can cite.
+  var ref: String?
+  /// The version's effective period relative to now.
+  var timing: String?
 
   init(_ ranked: RankedVersion) {
     self.init(ranked.version, status: ranked.status)
