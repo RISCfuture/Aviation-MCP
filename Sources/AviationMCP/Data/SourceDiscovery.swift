@@ -27,6 +27,10 @@ enum SourceDiscovery {
   static let aircraftWorkbook =
     "https://www.faa.gov/airports/engineering/aircraft_char_database/aircraft_data"
 
+  /// The directory of the OurAirports CSV files; its `airports.csv` identifies a release.
+  static let ourAirportsDirectory = "https://davidmegginson.github.io/ourairports-data/"
+  static let ourAirportsAirports = ourAirportsDirectory + "airports.csv"
+
   static func navigation(_ source: String, at instant: Date) throws -> [SourceDownload] {
     guard ["nasr", "cifp"].contains(source) else {
       throw SourceDiscoveryError("Unknown navigation source: \(source).")
@@ -72,6 +76,16 @@ enum SourceDiscovery {
       source: "aircraft", cycle: "FAA-ACD-" + String(modified.ISO8601Format().prefix(10)),
       url: aircraftWorkbook, effectiveFrom: modified.ISO8601Format(), effectiveUntil: nil,
       dateBasis: "HTTP Last-Modified snapshot timestamp; publication time not supplied",
+      lastModified: lastModified)
+  }
+
+  /// The OurAirports data, which is republished nightly with no effective period.
+  static func ourAirports(lastModified: String) throws -> SourceDownload {
+    let modified = try date(lastModified, format: "EEE, dd MMM yyyy HH:mm:ss zzz")
+    return SourceDownload(
+      source: "ourairports", cycle: "OURAIRPORTS-" + String(modified.ISO8601Format().prefix(10)),
+      url: ourAirportsAirports, effectiveFrom: modified.ISO8601Format(), effectiveUntil: nil,
+      dateBasis: "HTTP Last-Modified of airports.csv; the files are republished together",
       lastModified: lastModified)
   }
 

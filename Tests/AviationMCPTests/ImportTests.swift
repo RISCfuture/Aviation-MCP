@@ -60,6 +60,16 @@ struct `Normalized source imports` {
   }
 
   @Test
+  func `discovers an OurAirports release without an effective period`() throws {
+    let ourAirports = try SourceDiscovery.ourAirports(lastModified: "Tue, 08 Dec 2026 04:30:12 GMT")
+    #expect(ourAirports.cycle == "OURAIRPORTS-2026-12-08")
+    #expect(ourAirports.effectiveUntil == nil)
+    try RemoteIngestion.validate([ourAirports])
+    let nasr = try SourceDiscovery.navigation("nasr", at: .now)
+    #expect(throws: StorageError.self) { try RemoteIngestion.validate([ourAirports, nasr[0]]) }
+  }
+
+  @Test
   func `recognizes a reimport of published content`() {
     let version = { (checksum: String) in
       SourceVersion(

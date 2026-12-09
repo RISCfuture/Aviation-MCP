@@ -63,9 +63,14 @@ struct RemoteIngestionCommand: AsyncCommand {
 }
 
 enum RemoteIngestion {
+  /// Sources whose releases have no effective period.
+  private static let openEnded: Set = ["aircraft", "ourairports"]
+
   static func validate(_ downloads: [SourceDownload]) throws {
     let sources = Set(downloads.map(\.source))
-    let allowed: [Set<String>] = [["nasr", "cifp"], ["nasr"], ["cifp"], ["dof"], ["aircraft"]]
+    let allowed: [Set<String>] = [
+      ["nasr", "cifp"], ["nasr"], ["cifp"], ["dof"], ["aircraft"], ["ourairports"]
+    ]
     guard allowed.contains(sources),
       sources.count == downloads.count
     else { throw StorageError.invalidImport("Publish one source or a NASR/CIFP cycle.") }
@@ -75,7 +80,7 @@ enum RemoteIngestion {
         allowedURL(download.url, source: download.source),
         ISO8601DateFormatter().date(from: download.effectiveFrom) != nil,
         download.effectiveUntil.map({ $0 > Date.now.ISO8601Format() }) != false,
-        download.source == "aircraft" || download.effectiveUntil != nil
+        Self.openEnded.contains(download.source) || download.effectiveUntil != nil
       else { throw StorageError.sourceRejected("Invalid or expired source download metadata.") }
     }
   }
@@ -114,6 +119,12 @@ enum RemoteIngestion {
       }
       batch = try await AircraftImporter.parse(
         directory: directory, release: download.cycle, publishedAt: start)
+    case "ourairports":
+      guard let start = ISO8601DateFormatter().date(from: download.effectiveFrom) else {
+        throw StorageError.sourceRejected("OurAirports release date is invalid.")
+      }
+      batch = try await OurAirportsImporter.parse(
+        directory: directory, release: download.cycle, publishedAt: start)
     default: throw StorageError.invalidImport("Unknown source.")
     }
     let versions = try batch.versions.map { version in
@@ -140,6 +151,34 @@ enum RemoteIngestion {
     guard let url = URL(string: download.url) else {
       throw StorageError.invalidImport("Invalid URL.")
     }
+    let (destination, response) = try await retrieve(url, to: directory, named: fileName(download))
+    var received = download
+    received.etag = response.value(forHTTPHeaderField: "ETag")
+    received.lastModified = response.value(forHTTPHeaderField: "Last-Modified")
+    guard !openEnded.contains(download.source) || received.lastModified == download.lastModified
+    else {
+      throw StorageError.sourceRejected("The \(download.source) snapshot changed; check it again.")
+    }
+    if download.source == "ourairports" {
+      for name in OurAirportsImporter.files where name != destination.lastPathComponent {
+        let sibling = URL(string: SourceDiscovery.ourAirportsDirectory + name)
+        _ = try await retrieve(sibling ?? url, to: directory, named: name)
+      }
+    }
+    return (destination, received)
+  }
+
+  private static func fileName(_ download: SourceDownload) -> String {
+    switch download.source {
+    case "aircraft": "FAA.xlsx"
+    case "ourairports": "airports.csv"
+    default: "source.zip"
+    }
+  }
+
+  private static func retrieve(
+    _ url: URL, to directory: URL, named name: String
+  ) async throws -> (URL, HTTPURLResponse) {
     let (temporary, response) = try await StorageError.rejectingSource(
       "The source download failed"
     ) { try await URLSession.shared.download(for: URLRequest(url: url, timeoutInterval: 240)) }
@@ -147,16 +186,9 @@ enum RemoteIngestion {
     guard let response = response as? HTTPURLResponse, response.statusCode == 200 else {
       throw StorageError.sourceRejected("The source download failed; check it again.")
     }
-    var received = download
-    received.etag = response.value(forHTTPHeaderField: "ETag")
-    received.lastModified = response.value(forHTTPHeaderField: "Last-Modified")
-    guard download.source != "aircraft" || received.lastModified == download.lastModified else {
-      throw StorageError.sourceRejected("The aircraft snapshot changed; check it again.")
-    }
-    let destination = directory.appendingPathComponent(
-      download.source == "aircraft" ? "FAA.xlsx" : "source.zip")
+    let destination = directory.appendingPathComponent(name)
     try FileManager.default.moveItem(at: temporary, to: destination)
-    return (destination, received)
+    return (destination, response)
   }
 
   private static func extract(
@@ -182,6 +214,7 @@ enum RemoteIngestion {
     case "nasr": NASRImporter.revision
     case "cifp": CIFPImporter.revision
     case "dof": DOFImporter.revision
+    case "ourairports": OurAirportsImporter.revision
     default: AircraftImporter.revision
     }
   }
@@ -194,7 +227,9 @@ enum RemoteIngestion {
         #"^https://nfdc\.faa\.gov/webContent/28DaySub/extra/\d{2}_[A-Z][a-z]{2}_\d{4}_CSV\.zip$"#
     case "cifp": pattern = #"^https://aeronav\.faa\.gov/Upload_313-d/cifp/CIFP_\d{6}\.zip$"#
     case "dof": pattern = #"^https://aeronav\.faa\.gov/Obst_Data/DOF_\d{6}\.zip$"#
-    default: return url == SourceDiscovery.aircraftWorkbook && source == "aircraft"
+    case "ourairports": return url == SourceDiscovery.ourAirportsAirports
+    case "aircraft": return url == SourceDiscovery.aircraftWorkbook
+    default: return false
     }
     return url.range(of: pattern, options: .regularExpression) != nil
   }

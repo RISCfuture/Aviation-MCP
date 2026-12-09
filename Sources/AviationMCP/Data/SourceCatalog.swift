@@ -2,7 +2,7 @@ import Foundation
 import MCP
 
 enum SourceName: String, Codable, CaseIterable, Sendable {
-  case nasr, cifp, dof, aircraft
+  case nasr, cifp, dof, aircraft, ourairports
 }
 
 struct SourceVersion: Codable, Sendable {
