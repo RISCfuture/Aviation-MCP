@@ -3,7 +3,7 @@ import MCP
 import SwiftCIFP
 
 enum CIFPImporter {
-  static let revision = "cifp-adapter-5/d57301f98db1b850b9c57d823c7f7dcf996fc730"
+  static let revision = "cifp-adapter-6/d57301f98db1b850b9c57d823c7f7dcf996fc730"
 
   static func parse(_ bytes: Data) async throws -> StagedImport {
     var diagnostics = CIFPDiagnostics()
@@ -118,6 +118,7 @@ private struct ProcedureDefinition {
     var record = AviationRecord(
       versionID: versionID, kind: "procedure", id: identity, identifier: identifier,
       name: "\(airport) \(identifier) \(transition ?? "")", airport: airport)
+    record.country = Territory.fromICAO(airport)
     let main = await Self.normalizedPath(legs)
     let missedPath = await Self.normalizedPath(missed)
     record.data = [

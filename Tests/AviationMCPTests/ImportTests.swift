@@ -194,7 +194,14 @@ struct `Normalized source imports` {
     #expect(obstacle.elevationMSLFeet == 241)
     #expect(obstacle.heightAGLFeet == 240)
     #expect(obstacle.geometry?.objectValue?["type"] == "Point")
+    #expect(obstacle.identityKeys == ["oas:01-001459"])
     #expect(batch.versions.first?.checksum.count == 64)
+    for (state, country) in [("US AL", "US"), ("US PR", "PR"), ("CA   ", "CA")] {
+      let other = try DOFImporter.parse(
+        Data(source.replacingOccurrences(of: "US AL", with: state).utf8),
+        effectiveFrom: start, effectiveUntil: end)
+      #expect(other.records.first?.country == country)
+    }
     let partial = try DOFImporter.parse(
       Data((source + "\nmalformed obstacle record").utf8), effectiveFrom: start,
       effectiveUntil: end)
@@ -217,6 +224,8 @@ struct `Normalized source imports` {
     #expect(
       airspaces.allSatisfy { $0.airport == "KRIV" && $0.data["geometry_status"] == "polygon" })
     let completeProcedure = try #require(complete.records.first { $0.kind == "procedure" })
+    #expect(completeProcedure.country == (airport == "KHAF" ? "US" : nil))
+    #expect(airspaces.allSatisfy { $0.country == "US" })
     #expect(completeProcedure.geometry != nil)
     #expect(completeProcedure.data["approach_name"] == "RNAV (GPS) RWY 30")
     let corrupted = source.split(separator: "\n").map { line in

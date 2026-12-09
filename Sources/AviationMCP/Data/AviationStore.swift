@@ -15,6 +15,8 @@ struct AviationRecord: Codable, Sendable {
   var heightAGLFeet: Double?
   var geometry: Value?
   var data: [String: Value] = [:]
+  var identityKeys: [String] = []
+  var country: String?
 }
 
 struct AviationStore: Sendable {

@@ -67,6 +67,7 @@ private struct AirspaceDefinition {
         }),
       "geometry_status": "boundary_definition_only"
     ]
+    record.country = Territory.fromICAO(region)
     if let polygon = AirspacePolygon.geometry(boundaries) {
       record.geometry = polygon
       record.data["geometry_status"] = "polygon"
