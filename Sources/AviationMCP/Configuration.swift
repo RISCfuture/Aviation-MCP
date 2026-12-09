@@ -29,6 +29,7 @@ public func configure(_ app: Application) throws {
     app.asyncCommands.use(RemoteIngestionCommand(), as: "ingest-sources")
     app.asyncCommands.use(PublishCommand(), as: "publish-bundle")
     app.asyncCommands.use(PurgeCommand(), as: "purge")
+    app.asyncCommands.use(OpenAIPIngestionCommand(), as: "ingest-openaip")
     app.asyncCommands.use(ImportTerrainCommand(), as: "import-terrain")
     app.asyncCommands.use(SentryCheckCommand(), as: "sentry-check")
     return

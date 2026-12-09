@@ -4,7 +4,7 @@ import SwiftAIXM
 
 /// Normalizes the airports and obstacles of an AIXM 5.1 or OFMX data set into one source version.
 enum AIXMImporter {
-  static let revision = "aixm-adapter-1/swiftaixm-1.0.0"
+  static let revision = "aixm-adapter-2/swiftaixm-1.0.0"
 
   private static let polygonMinimumPositions = 4
 
@@ -114,8 +114,8 @@ extension AIXMImporter {
   private static func assignIdentity(
     _ record: inout AviationRecord, keys: [String], country: String?
   ) {
-    record.data["identity_keys"] = .array(keys.map(Value.string))
-    record.data["country"] = country.map(Value.string)
+    record.identityKeys = keys
+    record.country = country
   }
 
   private static func runway(_ runway: SwiftAIXM.Runway) -> Value {

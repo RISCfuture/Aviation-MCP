@@ -48,8 +48,8 @@ extension `Normalized source imports` {
       fixtureURL("uk-aip-egmc", "xml"), release: release(.ukAIP))
     let airport = try #require(batch.records.first { $0.kind == "airport" })
     #expect(airport.identifier == "EGMC")
-    #expect(airport.data["identity_keys"] == ["icao:EGMC"])
-    #expect(airport.data["country"] == "GB")
+    #expect(airport.identityKeys == ["icao:EGMC"])
+    #expect(airport.country == "GB")
     #expect(airport.geometry != nil)
     #expect(try #require(airport.data["runways"]?.arrayValue).isEmpty == false)
     let validation = try #require(batch.versions.first?.validation)
@@ -67,7 +67,7 @@ extension `Normalized source imports` {
     #expect(obstacle.identifier == "UK0229G149F")
     #expect(obstacle.elevationMSLFeet == 977)
     #expect(obstacle.heightAGLFeet == 351)
-    #expect(obstacle.data["country"] == "GB")
+    #expect(obstacle.country == "GB")
   }
 
   @Test
@@ -76,10 +76,10 @@ extension `Normalized source imports` {
       fixtureURL("ofm-ljla", "ofmx"), release: release(.ofm, dataset: "ljla"))
     let airports = batch.records.filter { $0.kind == "airport" }
     #expect(Set(airports.map(\.identifier)) == ["LJPZ", "LJLJ"])
-    #expect(airports.allSatisfy { $0.data["country"] == "SI" })
+    #expect(airports.allSatisfy { $0.country == "SI" })
     #expect(airports.first { $0.identifier == "LJLJ" }?.data["iata_code"] == "LJU")
     let obstacle = try #require(batch.records.first { $0.kind == "obstacle" })
-    #expect(obstacle.data["country"] == nil)
+    #expect(obstacle.country == nil)
     #expect(batch.versions.first?.dataset == "ljla")
   }
 

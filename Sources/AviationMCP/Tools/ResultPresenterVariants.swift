@@ -138,7 +138,6 @@ struct KeyedSourcesPresenter: ResultPresenter {
 /// The keyed presentation, with the text content rendered as compact markdown instead of JSON.
 struct KeyedMarkdownPresenter: ResultPresenter {
   private static let keyed = KeyedSourcesPresenter()
-  private static let maximumValueLength = 160
 
   var name: String { "keyed-markdown" }
   var sourcesSchema: Value { Self.keyed.sourcesSchema }
@@ -175,24 +174,18 @@ struct KeyedMarkdownPresenter: ResultPresenter {
   }
 
   private static func describe(_ record: Value) -> String {
-    guard let fields = record.objectValue else { return render(record) ?? "" }
-    return fields.sorted { $0.key < $1.key }.compactMap { key, value in
-      render(value).map { "\(key)=\($0)" }
-    }.joined(separator: "; ")
+    guard let fields = record.objectValue else { return json(record) }
+    return fields.sorted { $0.key < $1.key }.map { "\($0.key): \(render($0.value))" }
+      .joined(separator: "; ")
   }
 
-  private static func render(_ value: Value) -> String? {
-    switch value {
-    case .string(let text): String(text.prefix(maximumValueLength))
-    case .int, .double, .bool: "\(value)"
-    case .array(let items) where items.count <= 8 && items.allSatisfy { $0.objectValue == nil }:
-      "[" + items.compactMap(render).joined(separator: ",") + "]"
-    case .object(let fields) where value.objectValue?.count ?? 0 <= 6:
-      "{"
-        + fields.sorted { $0.key < $1.key }.compactMap { key, inner in
-          render(inner).map { "\(key)=\($0)" }
-        }.joined(separator: ",") + "}"
-    default: nil
-    }
+  private static func render(_ value: Value) -> String {
+    value.stringValue ?? json(value)
+  }
+
+  private static func json(_ value: Value) -> String {
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+    return (try? encoder.encode(value)).flatMap { String(bytes: $0, encoding: .utf8) } ?? ""
   }
 }
