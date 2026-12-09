@@ -5,11 +5,24 @@ set -euo pipefail
 : "${AVIATION_INGEST_IMAGE:?Set a verified immutable image reference}"
 command_name=${1:?Supply an ingestion command}
 shift
+# The source an ingest-sources plan publishes, which sizes its machine.
+plan_source() {
+  jq -rn --arg plan "${1:-}" '$plan | @base64d | fromjson | .[0].source' 2> /dev/null || true
+}
 # Each command's machine size and in-machine time limit in seconds. The GitHub job timeouts
 # in .github/workflows/ingestion.yml and server.yml (migrate) allow each machine its limit plus
-# poll_margin.
+# poll_margin. A worldwide OpenAIP publication takes the largest machine and the longest limit;
+# an ingestion job allows 240 minutes in all.
 case "$command_name" in
-  ingest-sources) cpus=4 memory_mb=8192 machine_timeout=3000 ;;
+  ingest-sources)
+    case "$(plan_source "${1:-}")" in
+      openaip) cpus=8 memory_mb=16384 machine_timeout=7200 ;;
+      uk_aip | uk_obstacles) cpus=4 memory_mb=8192 machine_timeout=3000 ;;
+      ofm) cpus=4 memory_mb=8192 machine_timeout=1800 ;;
+      ourairports) cpus=2 memory_mb=4096 machine_timeout=1800 ;;
+      *) cpus=4 memory_mb=8192 machine_timeout=3000 ;;
+    esac
+    ;;
   migrate) cpus=1 memory_mb=2048 machine_timeout=1800 ;;
   purge) cpus=1 memory_mb=2048 machine_timeout=1200 ;;
   import-terrain) cpus=1 memory_mb=2048 machine_timeout=600 ;;

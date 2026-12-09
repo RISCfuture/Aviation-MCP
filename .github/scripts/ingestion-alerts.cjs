@@ -1,21 +1,33 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { latestDofRelease } = require("./ingestion-plan.cjs");
+const {
+  latestDofRelease,
+  FAA_SOURCES,
+  DAILY_SOURCES,
+  WEEKLY_SOURCES,
+} = require("./ingestion-plan.cjs");
 
 const marker = "<!-- aviation-ingestion-alert -->";
 const HOUR = 3_600_000;
 /**
  * How long before a published version expires its successor must be staged. DOF has none:
- * the FAA links each DOF only once it is released.
+ * the FAA links each DOF only once it is released. Open flightmaps has none either: it posts
+ * a cycle's snapshot only around its effective date, so a lapsed cycle is reported as expired.
  */
 const SUCCESSOR_LEAD = {
   nasr: 7 * 24 * HOUR,
   cifp: 7 * 24 * HOUR,
+  uk_aip: 7 * 24 * HOUR,
+  uk_obstacles: 7 * 24 * HOUR,
 };
+/** The most datasets a coverage problem names before summarizing the rest. */
+const LISTED_DATASETS = 5;
 /** How long after a scheduled DOF release its absence is expected rather than a problem. */
 const DOF_POSTING_GRACE = 24 * HOUR;
 /** Sources whose discovery runs as its own check job. */
-const CHECKED_SOURCES = ["nasr", "cifp", "dof", "aircraft"];
+const CHECKED_SOURCES = [...FAA_SOURCES, ...DAILY_SOURCES, ...WEEKLY_SOURCES];
+/** Statuses of data that is still served but needs the owner's attention. */
+const LAPSED_STATUSES = new Set(["stale", "expired"]);
 /** Release results that need the owner's attention, rather than informational gaps. */
 const FAILED_RELEASE_STATUSES = new Set([
   "failure",
@@ -68,12 +80,11 @@ function summarizeReleases(releases, reports, now, published = []) {
 }
 
 /** Summarize the published versions of sources whose discovery produced no results. */
-function undiscoveredReleases(published, checked, now) {
+function undiscoveredReleases(published, checked, now, due = CHECKED_SOURCES) {
   return published
     .filter(
       (version) =>
-        CHECKED_SOURCES.includes(version.source) &&
-        !checked.includes(version.source),
+        due.includes(version.source) && !checked.includes(version.source),
     )
     .map((version) => ({
       source: version.source,
@@ -91,7 +102,31 @@ function awaitingDofPosting(now) {
   return now - latestDofRelease(now) < DOF_POSTING_GRACE;
 }
 
-/** Find sources that are unavailable, or that expire soon with no successor staged. */
+/** The datasets of a partitioned source whose data has lapsed, or none for other sources. */
+function lapsedDatasets(status) {
+  return (status.datasets ?? []).filter((dataset) =>
+    LAPSED_STATUSES.has(dataset.status),
+  );
+}
+
+/** Describe lapsed data that is still being served, naming the first few lapsed datasets. */
+function lapsedDetail(status) {
+  const datasets = lapsedDatasets(status);
+  const listed = datasets
+    .slice(0, LISTED_DATASETS)
+    .map((dataset) => `${dataset.dataset} (${dataset.status})`);
+  const more = datasets.length - listed.length;
+  const scope = datasets.length
+    ? `${datasets.length} dataset(s) lapsed: ${listed.join(", ")}${more > 0 ? `, and ${more} more` : ""}.`
+    : `Release ${status.version?.cycle} is ${status.status}.`;
+  const cause =
+    status.status === "stale"
+      ? "Community data was not refreshed within its freshness interval"
+      : "The published cycle has lapsed and no replacement has been published";
+  return `${cause}; it is still served, labelled ${status.status}. ${scope}`;
+}
+
+/** Find sources that are unavailable or lapsed, or that expire soon with no successor staged. */
 function coverageProblems(statuses, now) {
   return statuses.flatMap((status) => {
     if (status.source === "dof" && awaitingDofPosting(now)) return [];
@@ -101,6 +136,14 @@ function coverageProblems(statuses, now) {
           key: `${status.source}/coverage`,
           status: "unavailable",
           detail: status.reason ?? "No effective validated data is published.",
+        },
+      ];
+    if (LAPSED_STATUSES.has(status.status) || lapsedDatasets(status).length)
+      return [
+        {
+          key: `${status.source}/coverage`,
+          status: `serving ${LAPSED_STATUSES.has(status.status) ? status.status : lapsedDatasets(status)[0].status} data`,
+          detail: lapsedDetail(status),
         },
       ];
     const until = Date.parse(status.version?.effectiveUntil);
@@ -116,15 +159,15 @@ function coverageProblems(statuses, now) {
       {
         key: `${status.source}/coverage`,
         status: "expiring without successor",
-        detail: `Release ${status.version.cycle} expires at ${status.version.effectiveUntil} and no replacement is staged; the source becomes unavailable then.`,
+        detail: `Release ${status.version.cycle} expires at ${status.version.effectiveUntil} and no replacement is staged; the source is served as expired data from then.`,
       },
     ];
   });
 }
 
 /** Whether discovery failed only for a DOF the FAA has not yet posted. */
-function awaitingDofDiscovery(checked, now) {
-  const missing = CHECKED_SOURCES.filter((source) => !checked.includes(source));
+function awaitingDofDiscovery(checked, now, due = CHECKED_SOURCES) {
+  const missing = due.filter((source) => !checked.includes(source));
   return awaitingDofPosting(now) && missing.join() === "dof";
 }
 
@@ -152,7 +195,14 @@ function jobProblems(environment, excused = new Set()) {
 }
 
 /** List everything that needs the owner's attention; parsing gaps alone are informational. */
-function problems({ releases, checked = [], statuses, environment, now }) {
+function problems({
+  releases,
+  checked = [],
+  due = CHECKED_SOURCES,
+  statuses,
+  environment,
+  now,
+}) {
   const releaseProblems = releases
     .filter((release) => FAILED_RELEASE_STATUSES.has(release.status))
     .filter(
@@ -182,7 +232,9 @@ function problems({ releases, checked = [], statuses, environment, now }) {
           detail: "Published source status could not be read.",
         },
       ];
-  const excused = new Set(awaitingDofDiscovery(checked, now) ? ["check"] : []);
+  const excused = new Set(
+    awaitingDofDiscovery(checked, now, due) ? ["check"] : [],
+  );
   return [
     ...jobProblems(environment, excused),
     ...discovery,
@@ -211,6 +263,13 @@ function checkedSources(directory) {
     .map((name) => path.basename(name, ".json"));
 }
 
+/** Name the sources this run was due to check, from the run's plan; all of them when unset. */
+function dueSources(environment) {
+  return environment.DUE_SOURCES
+    ? JSON.parse(environment.DUE_SOURCES)
+    : CHECKED_SOURCES;
+}
+
 /** Read the per-source results of get_data_status, or undefined when they are unavailable. */
 function readStatuses(core) {
   try {
@@ -236,7 +295,7 @@ function issueBody({ problems: found, releases, run, environment }) {
   return [
     marker,
     "@RISCfuture Aviation data needs attention: an ingestion step failed, a release was withheld, or a source is unavailable or about to expire without a replacement.",
-    "The service never serves expired data. A source without an effective release is reported as unavailable until its replacement is published.",
+    "The service serves the best data it has: current official data first, then current community data, then expired data, each answer labelled with its source's status. A source with no data at all is reported as unavailable; a stale or expired source keeps serving, labelled, until its replacement is published.",
     `[Inspect the workflow run](${run}) · [Fly ingestion logs](https://fly.io/apps/aviation-mcp-ingest/monitoring)`,
     `Source discovery: **${environment.CHECK_RESULT}**. Serving image: **${environment.IMAGE_RESULT}**. Ingestion: **${environment.INGEST_RESULT}**. Terrain: **${environment.TERRAIN_RESULT}**. Purge: **${environment.PURGE_RESULT}**.`,
     [
@@ -249,7 +308,7 @@ function issueBody({ problems: found, releases, run, environment }) {
       "| --- | --- | --- | --- | --- | --- | --- |",
       ...releaseRows,
     ].join("\n"),
-    "A withheld release was incomplete compared with the published release (a failed record family or a large drop in records) and was not published; the published release keeps serving only until it expires. Parsing gaps in published releases are informational and do not keep this issue open; inspect get_data_status for parser diagnostics.",
+    "A withheld release was incomplete compared with the published release (a failed record family or a large drop in records) and was not published; the published release keeps serving, and is labelled expired once its cycle lapses. Parsing gaps in published releases are informational and do not keep this issue open; inspect get_data_status for parser diagnostics.",
     "This issue updates on each run, notifies when a new problem appears or an existing one changes, and closes when no problems remain.",
     `<!-- problems:${JSON.stringify(fingerprint)} -->`,
   ].join("\n\n");
@@ -272,7 +331,15 @@ async function notify(
     published,
   );
   const checked = checkedSources("checked");
-  const found = problems({ releases, checked, statuses, environment, now });
+  const due = dueSources(environment);
+  const found = problems({
+    releases,
+    checked,
+    due,
+    statuses,
+    environment,
+    now,
+  });
   const repository = context.repo;
   const issues = await github.paginate(github.rest.issues.listForRepo, {
     ...repository,
@@ -300,7 +367,10 @@ async function notify(
   const run = `${context.serverUrl}/${repository.owner}/${repository.repo}/actions/runs/${context.runId}`;
   const body = issueBody({
     problems: found,
-    releases: [...releases, ...undiscoveredReleases(published, checked, now)],
+    releases: [
+      ...releases,
+      ...undiscoveredReleases(published, checked, now, due),
+    ],
     run,
     environment,
   });
