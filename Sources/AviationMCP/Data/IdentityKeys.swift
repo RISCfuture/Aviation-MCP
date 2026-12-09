@@ -1,0 +1,92 @@
+import Foundation
+
+/// The kind of radio navaid an identity key names; combined facilities collapse to the
+/// component a pilot tunes, so a VORTAC and a VOR/DME with one identifier share a key.
+enum NavaidFamily: String, Sendable {
+  case VOR, NDB, DME
+}
+
+/// Source-independent keys that identify one real-world entity across sources. A key is a
+/// colon-separated string such as `icao:KSQL`, `lid:US:SQL` or `navaid:VOR:US:SFO`.
+enum IdentityKeys {
+  private static let icaoLength = 4
+
+  static func icao(_ code: String?) -> String? {
+    guard let code = code?.uppercased(), code.count == icaoLength,
+      code.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) })
+    else { return nil }
+    return "icao:" + code
+  }
+
+  static func lid(country: String?, _ code: String?) -> String? {
+    guard let country, let code = code?.uppercased(), !code.isEmpty else { return nil }
+    return "lid:\(country):\(code)"
+  }
+
+  static func navaid(_ family: NavaidFamily?, country: String?, _ identifier: String?) -> String? {
+    guard let family, let country, let identifier = identifier?.uppercased(), !identifier.isEmpty
+    else { return nil }
+    return "navaid:\(family.rawValue):\(country):\(identifier)"
+  }
+
+  static func obstacle(_ oasNumber: String) -> String { "oas:" + oasNumber }
+}
+
+/// ISO 3166-1 alpha-2 countries and territories. U.S. territories are reported under their own
+/// codes, never as `US`.
+enum Territory {
+  static let unitedStates = "US"
+
+  private static let territoryNames = [
+    "PUERTO RICO": "PR", "GUAM": "GU", "VIRGIN ISLANDS": "VI", "U.S. VIRGIN ISLANDS": "VI",
+    "AMERICAN SAMOA": "AS", "NORTHERN MARIANA ISLANDS": "MP",
+    "COMMONWEALTH OF THE NORTHERN MARIANA ISLANDS": "MP"
+  ]
+  private static let separateCodes: Set<String> = ["PR", "GU", "VI", "AS", "MP", "FM", "MH", "PW"]
+  private static let icaoPrefixes = [
+    "TJ": "PR", "TI": "VI", "NS": "AS", "PA": "US", "PH": "US", "K": "US", "C": "CA", "MM": "MX"
+  ]
+  private static let guamPrefix = "PGU"
+  private static let marianasPrefix = "PG"
+
+  private static let regionsByName: [String: String] = {
+    let english = Locale(identifier: "en_US")
+    return Dictionary(
+      Locale.Region.isoRegions.compactMap { region in
+        english.localizedString(forRegionCode: region.identifier).map {
+          ($0.uppercased(), region.identifier)
+        }
+      }, uniquingKeysWith: { first, _ in first })
+  }()
+
+  /// The country for a NASR two-letter state post-office code; any code that is not a
+  /// territory or freely associated state is a U.S. state.
+  static func fromStateCode(_ code: String?) -> String {
+    guard let code = code?.uppercased(), separateCodes.contains(code) else { return unitedStates }
+    return code
+  }
+
+  /// The country for NASR records that name their state and, outside the U.S., their country.
+  /// A state name is never read as a country name, so only territories differ from `US`.
+  static func fromNames(stateName: String?, countryName: String?) -> String? {
+    if let countryName = countryName?.uppercased(), !countryName.isEmpty {
+      return territoryNames[countryName] ?? regionsByName[countryName]
+    }
+    return stateName.flatMap { territoryNames[$0.uppercased()] } ?? unitedStates
+  }
+
+  /// The country for a DOF record: its ISO country code, with U.S. territories as themselves.
+  static func fromDOF(country: String, state: String?) -> String {
+    let country = country.uppercased()
+    return country == unitedStates ? fromStateCode(state) : country
+  }
+
+  /// The country for an ICAO airport identifier or airspace region, where the prefix belongs to
+  /// a country the FAA publishes data for.
+  static func fromICAO(_ code: String) -> String? {
+    let code = code.uppercased()
+    if code.hasPrefix(guamPrefix) { return "GU" }
+    if code.hasPrefix(marianasPrefix) { return "MP" }
+    return icaoPrefixes[String(code.prefix(2))] ?? icaoPrefixes[String(code.prefix(1))]
+  }
+}

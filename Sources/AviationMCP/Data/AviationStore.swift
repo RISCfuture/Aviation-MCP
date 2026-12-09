@@ -19,6 +19,8 @@ struct AviationRecord: Codable, Sendable {
   /// The ISO territory of the record, which differs from the issuing country for territories.
   var country: String?
   var data: [String: Value] = [:]
+  var identityKeys: [String] = []
+  var country: String?
 }
 
 struct AviationStore: Sendable {

@@ -2,6 +2,17 @@ import Foundation
 import MCP
 import SwiftNASR
 
+extension NavaidFamily {
+  init?(_ type: Navaid.FacilityType) {
+    switch type {
+    case .VOR, .VORTAC, .VOR_DME, .VOT: self = .VOR
+    case .NDB, .NDB_DME, .UHF_NDB, .marineNDB, .marineNDB_DME: self = .NDB
+    case .DME, .TACAN: self = .DME
+    case .fanMarker, .consolan, .LFR: return nil
+    }
+  }
+}
+
 enum NASRNavigation {
   static func navaid(_ navaid: Navaid, versionID: UUID) throws -> AviationRecord {
     var record = NASRNormalization.base(
@@ -12,6 +23,10 @@ enum NASRNavigation {
         ].joined(separator: "/"),
         identifier: navaid.id, name: navaid.name),
       position: navaid.position)
+    record.country = Territory.fromNames(stateName: navaid.stateName, countryName: navaid.country)
+    record.identityKeys = [
+      IdentityKeys.navaid(NavaidFamily(navaid.type), country: record.country, navaid.id)
+    ].compactMap { $0 }
     record.data = NASRNormalization.fields([
       "source_record_id": .string(navaid.id),
       "facility_type": .string(navaid.type.rawValue),
@@ -30,6 +45,7 @@ enum NASRNavigation {
         id: [fix.id, fix.ICAORegion ?? "", fix.stateName].joined(separator: "/"),
         identifier: fix.id, name: fix.id),
       position: fix.position)
+    record.country = Territory.fromNames(stateName: fix.stateName, countryName: fix.country)
     record.data = NASRNormalization.fields([
       "source_record_id": .string(fix.id),
       "icao_region": fix.ICAORegion.map(Value.string), "state": .string(fix.stateName),
@@ -45,6 +61,8 @@ enum NASRNavigation {
       version: versionID, kind: "awos",
       identity: .init(id: station.id, identifier: station.id, name: station.city ?? station.id),
       position: station.position)
+    record.country = station.country.flatMap { Territory.fromNames(stateName: nil, countryName: $0) }
+      ?? Territory.fromStateCode(station.stateCode)
     record.data = NASRNormalization.fields([
       "station_type": .string(station.type.rawValue), "commissioned": .bool(station.isCommissioned),
       "frequency": NASRNormalization.frequency(kilohertz: station.frequencyKHz),

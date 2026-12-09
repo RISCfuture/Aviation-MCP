@@ -13,6 +13,11 @@ enum NASRAirports {
         name: airport.name),
       position: airport.referencePoint)
     record.airport = record.identifier
+    record.country = Territory.fromStateCode(airport.stateCode)
+    record.identityKeys = [
+      IdentityKeys.icao(airport.ICAOIdentifier),
+      IdentityKeys.lid(country: record.country, airport.LID)
+    ].compactMap { $0 }
     record.data = NASRNormalization.fields([
       "source_record_id": .string(airport.id),
       "faa_lid": .string(airport.LID), "icao_identifier": airport.ICAOIdentifier.map(Value.string),

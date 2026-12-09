@@ -95,6 +95,26 @@ extension `Normalized source imports` {
   }
 
   @Test
+  func `derives identity keys and ISO countries with territories kept apart from the US`() {
+    #expect(IdentityKeys.icao("ksql") == "icao:KSQL")
+    #expect(IdentityKeys.icao("SQL") == nil)
+    #expect(IdentityKeys.lid(country: "PR", "sju") == "lid:PR:SJU")
+    #expect(IdentityKeys.navaid(.VOR, country: "US", "sfo") == "navaid:VOR:US:SFO")
+    #expect(NavaidFamily(.VORTAC) == .VOR)
+    #expect(NavaidFamily(.TACAN) == .DME)
+    #expect(NavaidFamily(.marineNDB_DME) == .NDB)
+    #expect(NavaidFamily(.fanMarker) == nil)
+    #expect(["CA", "GU", "VI", "AS", "MP"].map { Territory.fromStateCode($0) } == ["US", "GU", "VI", "AS", "MP"])
+    #expect(Territory.fromNames(stateName: "PUERTO RICO", countryName: nil) == "PR")
+    #expect(Territory.fromNames(stateName: "GEORGIA", countryName: nil) == "US")
+    #expect(Territory.fromNames(stateName: nil, countryName: "Canada") == "CA")
+    #expect(Territory.fromNames(stateName: nil, countryName: "Atlantis") == nil)
+    #expect(
+      ["KHAF", "TJSJ", "TIST", "PGUM", "PGSN", "NSTU", "PHNL", "CYVR", "MMMX", "EGLL"]
+        .map(Territory.fromICAO) == ["US", "PR", "VI", "GU", "MP", "AS", "US", "CA", "MX", nil])
+  }
+
+  @Test
   func `withholds releases that lose record families or published records`() throws {
     var published = SourceVersion(
       id: UUID(), source: .nasr, cycle: "2026-10-29", effectiveFrom: .now, effectiveUntil: nil,
