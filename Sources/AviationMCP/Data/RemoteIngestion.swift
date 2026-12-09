@@ -134,7 +134,7 @@ enum RemoteIngestion {
       }
       batch = try await AircraftImporter.parse(
         directory: directory, release: download.cycle, publishedAt: start)
-    case "openaip", "uk_aip", "uk_obstacles", "ofm":
+    case "openaip":
       throw StorageError.invalidImport("The \(download.source) importer is not available.")
     case "ourairports":
       guard let start = ISO8601DateFormatter().date(from: download.effectiveFrom) else {
