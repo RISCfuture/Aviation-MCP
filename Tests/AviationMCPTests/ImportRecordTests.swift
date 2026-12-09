@@ -30,6 +30,103 @@ extension `Normalized source imports` {
     #expect(record.data["identity"] == nil)
   }
 
+  private func fixtureURL(_ name: String, _ fileExtension: String) throws -> URL {
+    try #require(
+      Bundle.module.url(forResource: name, withExtension: fileExtension, subdirectory: "Fixtures"))
+  }
+
+  private func release(_ source: SourceName, dataset: String = "") throws -> AIXMImporter.Release {
+    let start = try #require(ISO8601DateFormatter().date(from: "2026-11-26T00:00:00Z"))
+    return .init(
+      source: source, dataset: dataset, cycle: "2612", effectiveFrom: start,
+      effectiveUntil: start.addingTimeInterval(28 * 86400))
+  }
+
+  @Test
+  func `normalizes UK AIP airports with identity keys, country and terms`() throws {
+    let batch = try AIXMImporter.parse(
+      fixtureURL("uk-aip-egmc", "xml"), release: release(.ukAIP))
+    let airport = try #require(batch.records.first { $0.kind == "airport" })
+    #expect(airport.identifier == "EGMC")
+    #expect(airport.data["identity_keys"] == ["icao:EGMC"])
+    #expect(airport.data["country"] == "GB")
+    #expect(airport.geometry != nil)
+    #expect(try #require(airport.data["runways"]?.arrayValue).isEmpty == false)
+    let validation = try #require(batch.versions.first?.validation)
+    #expect(validation["terms"]?.objectValue?["attribution"] != nil)
+    #expect(batch.versions.first?.source == .ukAIP)
+  }
+
+  @Test
+  func `normalizes UK obstacles in feet with the country of the data set`() throws {
+    let batch = try AIXMImporter.parse(
+      fixtureURL("uk-obstacles", "xml"), release: release(.ukObstacles))
+    let obstacle = try #require(batch.records.first)
+    #expect(batch.records.count == 1)
+    #expect(obstacle.kind == "obstacle")
+    #expect(obstacle.identifier == "UK0229G149F")
+    #expect(obstacle.elevationMSLFeet == 977)
+    #expect(obstacle.heightAGLFeet == 351)
+    #expect(obstacle.data["country"] == "GB")
+  }
+
+  @Test
+  func `normalizes open flightmaps regions by ICAO country and dataset`() throws {
+    let batch = try AIXMImporter.parse(
+      fixtureURL("ofm-ljla", "ofmx"), release: release(.ofm, dataset: "ljla"))
+    let airports = batch.records.filter { $0.kind == "airport" }
+    #expect(Set(airports.map(\.identifier)) == ["LJPZ", "LJLJ"])
+    #expect(airports.allSatisfy { $0.data["country"] == "SI" })
+    #expect(airports.first { $0.identifier == "LJLJ" }?.data["iata_identifier"] == "LJU")
+    let obstacle = try #require(batch.records.first { $0.kind == "obstacle" })
+    #expect(obstacle.data["country"] == nil)
+    #expect(batch.versions.first?.validation?["dataset"] == "ljla")
+  }
+
+  @Test
+  func `rejects a data set that is not AIXM`() throws {
+    let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).xml")
+    try Data("<html/>".utf8).write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    #expect(throws: StorageError.self) {
+      try AIXMImporter.parse(file, release: release(.ukAIP))
+    }
+  }
+
+  @Test
+  func `discovers AIRAC cycles for NATS and open flightmaps at 00:00Z`() throws {
+    let now = try #require(ISO8601DateFormatter().date(from: "2026-11-25T23:59:00Z"))
+    let before = try SourceDiscovery.openFlightmaps(region: "lf", at: now)
+    #expect(before.map(\.cycle) == ["2611", "2612"])
+    #expect(before[1].effectiveFrom == "2026-11-26T00:00:00Z")
+    #expect(before[1].effectiveUntil == "2026-12-24T00:00:00Z")
+    #expect(before[1].dataset == "lf")
+    #expect(
+      before[1].url
+        == "https://snapshots.openflightmaps.org/live/2612/ofmx/lf/latest/isolated/ofmx_lf.ofmx")
+    let after = try #require(ISO8601DateFormatter().date(from: "2026-11-26T00:00:00Z"))
+    #expect(
+      try SourceDiscovery.openFlightmaps(region: "lf", at: after).map(\.cycle).first == "2612")
+    #expect(Set(SourceDiscovery.openFlightmapsRegions) == Set(AIXMCountries.regions.keys))
+    #expect(throws: SourceDiscoveryError.self) {
+      try SourceDiscovery.openFlightmaps(region: "xx", at: now)
+    }
+
+    let archive = "/cms-nats/opencms/system/modules/uk.nats/resources/EG_AIP_DS_20261126_XML.zip"
+    let page = """
+      <a href="\(archive)">AIP</a>
+      <a href="https://example.com/EG_AIP_DS_20261224_XML.zip">other host</a>
+      <a href="/x/EG_OBS_DS_AREA1_FULL_20261126_XML.zip">obstacles</a>
+      """
+    let aip = try SourceDiscovery.nats("uk_aip", page: page, at: after)
+    #expect(aip.map(\.cycle) == ["2612"])
+    #expect(aip[0].url == "https://nats-uk.ead-it.com" + archive)
+    #expect(try SourceDiscovery.nats("uk_obstacles", page: page, at: after).count == 1)
+    #expect(throws: SourceDiscoveryError.self) {
+      try SourceDiscovery.nats("uk_aip", page: page, at: now)
+    }
+  }
+
   @Test
   func `stores each kind in spatial clusters with unpositioned records last`() {
     func record(_ kind: String, _ id: String, _ geometry: Value?) -> AviationRecord {

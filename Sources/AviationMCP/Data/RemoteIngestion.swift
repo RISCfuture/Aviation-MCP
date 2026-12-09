@@ -81,9 +81,16 @@ enum RemoteIngestion {
         ISO8601DateFormatter().date(from: download.effectiveFrom) != nil,
         download.effectiveUntil.map({ $0 > Date.now.ISO8601Format() }) != false,
         SourceName(rawValue: download.source)?.requiresExpiry == false
-          || download.effectiveUntil != nil
+          || download.effectiveUntil != nil,
+        hasValidDataset(download)
       else { throw StorageError.sourceRejected("Invalid or expired source download metadata.") }
     }
+  }
+
+  private static func hasValidDataset(_ download: SourceDownload) -> Bool {
+    download.source == "ofm"
+      ? download.dataset.map(SourceDiscovery.openFlightmapsRegions.contains) == true
+      : download.dataset == nil
   }
 
   static func publishedVersion(of download: SourceDownload, in versions: [SourceVersion])
@@ -116,6 +123,11 @@ enum RemoteIngestion {
       batch = try await DOFImporter.parse(
         extract(archive, named: "DOF.DAT", to: directory),
         effectiveFrom: start, effectiveUntil: end)
+    case "uk_aip", "uk_obstacles":
+      let file = try await extractedFile(
+        in: archive, to: directory, matching: natsEntryPrefix(download))
+      batch = try parseAIXM(download, file: file)
+    case "ofm": batch = try parseAIXM(download, file: archive)
     case "aircraft":
       guard let start = ISO8601DateFormatter().date(from: download.effectiveFrom) else {
         throw StorageError.sourceRejected("Aircraft snapshot date is invalid.")
@@ -179,6 +191,7 @@ enum RemoteIngestion {
     switch download.source {
     case "aircraft": "FAA.xlsx"
     case "ourairports": "airports.csv"
+    case "ofm": "source.ofmx"
     default: "source.zip"
     }
   }
@@ -201,19 +214,45 @@ enum RemoteIngestion {
   private static func extract(
     _ archive: URL, named name: String, to directory: URL
   ) async throws -> Data {
+    try Data(
+      contentsOf: await extractedFile(
+        in: archive, to: directory, matching: (name, { $0.uppercased() == name })))
+  }
+
+  /// Extracts the archive and returns its one file whose name satisfies `matching.predicate`;
+  /// `matching.description` names the expected file in the error.
+  private static func extractedFile(
+    in archive: URL, to directory: URL, matching: (description: String, predicate: (String) -> Bool)
+  ) async throws -> URL {
     let contents = directory.appendingPathComponent("extracted")
     try await StorageError.rejectingSource("The distribution could not be extracted") {
       try FileManager.default.unzipItem(at: archive, to: contents)
     }
     let files = FileManager.default.enumerator(at: contents, includingPropertiesForKeys: nil)
     let matches =
-      files?.compactMap { $0 as? URL }.filter {
-        $0.lastPathComponent.uppercased() == name
-      } ?? []
+      files?.compactMap { $0 as? URL }.filter { matching.predicate($0.lastPathComponent) } ?? []
     guard matches.count == 1, let file = matches.first else {
-      throw StorageError.sourceRejected("Distribution must contain exactly one \(name) file.")
+      throw StorageError.sourceRejected(
+        "Distribution must contain exactly one \(matching.description) file.")
     }
-    return try Data(contentsOf: file)
+    return file
+  }
+
+  private static func natsEntryPrefix(_ download: SourceDownload) -> (String, (String) -> Bool) {
+    let prefix = download.source == "uk_aip" ? "EG_AIP_DS_FULL_" : "EG_OBS_DS_AREA1_FULL_"
+    return ("\(prefix)*.xml", { $0.hasPrefix(prefix) && $0.hasSuffix(".xml") })
+  }
+
+  private static func parseAIXM(_ download: SourceDownload, file: URL) throws -> StagedImport {
+    guard let source = SourceName(rawValue: download.source),
+      let start = ISO8601DateFormatter().date(from: download.effectiveFrom),
+      let endText = download.effectiveUntil, let end = ISO8601DateFormatter().date(from: endText)
+    else { throw StorageError.sourceRejected("AIXM release boundaries are invalid.") }
+    return try AIXMImporter.parse(
+      file,
+      release: .init(
+        source: source, dataset: download.dataset ?? "", cycle: download.cycle,
+        effectiveFrom: start, effectiveUntil: end))
   }
 
   private static func revision(_ source: String) -> String {
@@ -223,6 +262,7 @@ enum RemoteIngestion {
     case "dof": DOFImporter.revision
     case "ourairports": OurAirportsImporter.revision
     case "openaip": OpenAIPImporter.revision
+    case "uk_aip", "uk_obstacles", "ofm": AIXMImporter.revision
     default: AircraftImporter.revision
     }
   }
@@ -237,6 +277,13 @@ enum RemoteIngestion {
     case "dof": pattern = #"^https://aeronav\.faa\.gov/Obst_Data/DOF_\d{6}\.zip$"#
     case "ourairports": return url == SourceDiscovery.ourAirportsAirports
     case "openaip": return url == SourceDiscovery.openAIPExports
+    case "uk_aip":
+      pattern = #"^https://nats-uk\.ead-it\.com/[^?#]*/EG_AIP_DS_\d{8}_XML\.zip$"#
+    case "uk_obstacles":
+      pattern = #"^https://nats-uk\.ead-it\.com/[^?#]*/EG_OBS_DS_AREA1_FULL_\d{8}_XML\.zip$"#
+    case "ofm":
+      pattern =
+        #"^https://snapshots\.openflightmaps\.org/live/\d{4}/ofmx/[a-z]+/latest/isolated/ofmx_[a-z]{2}\.ofmx$"#
     case "aircraft": return url == SourceDiscovery.aircraftWorkbook
     default: return false
     }
