@@ -1,5 +1,5 @@
 {
-  "originHash" : "f2cd2e153418d7fe718734fb6305c60d2b9cc21b822324a6a58e348cdbe10725",
+  "originHash" : "122e9fb22c9a4ff539d8ecb092562ab802780295f5d23bc1bc70b824792cc873",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -413,6 +413,15 @@
       "state" : {
         "revision" : "2d01856fb7b78b11fe614e01b5c4c4483add09f6",
         "version" : "0.4.0"
+      }
+    },
+    {
+      "identity" : "swiftaixm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RISCfuture/SwiftAIXM.git",
+      "state" : {
+        "revision" : "3d8b8d6ccb5bdc25e99b96611ac4938b18782611",
+        "version" : "1.0.0"
       }
     },
     {

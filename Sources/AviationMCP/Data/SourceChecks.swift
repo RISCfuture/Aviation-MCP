@@ -15,6 +15,7 @@ enum SourceChecks {
       .dnsLookupFailed, .notConnectedToInternet
     ].map(\.rawValue))
 
+  /// Checks the downloads of a source, named `ofm/<region>` for an open flightmaps region.
   static func check(_ source: String, at instant: Date = .now) async throws -> [SourceDownload] {
     let candidates: [SourceDownload]
     switch source {
@@ -33,7 +34,7 @@ enum SourceChecks {
       }
       candidates = [try SourceDiscovery.aircraft(lastModified: modified)]
     default:
-      throw SourceDiscoveryError("Unknown source: \(source).")
+      candidates = try await aixmCandidates(source, at: instant)
     }
     var available: [SourceDownload] = []
     for var candidate in candidates {
@@ -47,6 +48,24 @@ enum SourceChecks {
       available.append(candidate)
     }
     return available
+  }
+
+  private static func aixmCandidates(
+    _ source: String, at instant: Date
+  ) async throws -> [SourceDownload] {
+    switch source {
+    case "uk_aip", "uk_obstacles":
+      let (data, _) = try await request(SourceDiscovery.natsDataSetsPage, method: "GET")
+      guard let html = String(data: data, encoding: .utf8) else {
+        throw SourceDiscoveryError("The NATS data sets page is not UTF-8.")
+      }
+      return try SourceDiscovery.nats(source, page: html, at: instant)
+    case _ where source.hasPrefix("ofm/"):
+      return try SourceDiscovery.openFlightmaps(
+        region: String(source.dropFirst("ofm/".count)), at: instant)
+    default:
+      throw SourceDiscoveryError("Unknown source: \(source).")
+    }
   }
 
   /// Requests `address`, retrying timeouts, dropped connections and server errors.

@@ -3,6 +3,9 @@ import MCP
 
 enum SourceName: String, Codable, CaseIterable, Sendable {
   case nasr, cifp, dof, aircraft
+  case ukAIP = "uk_aip"
+  case ukObstacles = "uk_obstacles"
+  case ofm
 }
 
 struct SourceVersion: Codable, Sendable {
