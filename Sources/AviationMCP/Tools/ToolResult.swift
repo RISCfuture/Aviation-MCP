@@ -69,18 +69,48 @@ struct LiveSourceStamp: Codable, Sendable {
   var validUntil: String?
 }
 
-/// The source cycle a result was drawn from; get_data_status reports the full provenance.
+/// The source version a result was drawn from, with the standing that let it answer;
+/// get_data_status reports the full provenance.
 struct SourceStamp: Codable, Sendable {
   let source: String
+  /// The independently published part of a partitioned source, such as an OpenAIP country.
+  let dataset: String?
   let cycle: String
   let effectiveFrom: String
   let effectiveUntil: String?
+  /// `official` for an aviation authority's data, `community` for a community project's.
+  let authority: String
+  /// `current`, `stale`, `expired` or `next`.
+  let status: String
+  /// When community data went stale, for a stale version.
+  let staleSince: String?
+  let license: String
+  let attribution: String
 
-  init(_ version: SourceVersion) {
+  init(_ ranked: RankedVersion) {
+    self.init(ranked.version, status: ranked.status)
+  }
+
+  init(_ version: SourceVersion, status: VersionStatus) {
     source = version.source.rawValue
+    dataset = version.dataset.isEmpty ? nil : version.dataset
     cycle = version.cycle
     effectiveFrom = version.effectiveFrom.ISO8601Format()
     effectiveUntil = version.effectiveUntil?.ISO8601Format()
+    authority = version.source.authority.rawValue
+    self.status = status.rawValue
+    staleSince = status == .stale ? version.staleSince?.ISO8601Format() : nil
+    license = version.source.license
+    attribution = version.source.attribution
+  }
+}
+
+extension SourceSnapshot {
+  /// The stamp of a version with its standing in this snapshot; a version the snapshot does not
+  /// rank is upcoming.
+  func stamp(_ version: SourceVersion) -> SourceStamp {
+    let ranked = ranked[version.partition].flatMap { $0.version.id == version.id ? $0 : nil }
+    return SourceStamp(version, status: ranked?.status ?? .next)
   }
 }
 

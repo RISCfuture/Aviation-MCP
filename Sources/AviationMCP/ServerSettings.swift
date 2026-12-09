@@ -22,6 +22,7 @@ struct ServerSettings: Sendable {
   let openMeteoEndpoint: String
   let openMeteoKey: String?
   let openMeteoLimits: [BudgetLimit]
+  let resultPresenter: any ResultPresenter
 
   init() throws {
     terrainPython = Environment.get("TERRAIN_PYTHON") ?? "/opt/terrain/bin/python"
@@ -68,6 +69,11 @@ struct ServerSettings: Sendable {
           "OPEN_METEO_\(limit.period.rawValue.uppercased())_LIMIT", default: limit.units,
           range: 1...1_000_000_000))
     }
+    guard
+      let presenter = ResultPresenters.named(
+        Environment.get("RESULT_PRESENTER") ?? ResultPresenters.standard.name)
+    else { throw Self.invalid("RESULT_PRESENTER") }
+    resultPresenter = presenter
   }
 
   private static func admission() throws -> AdmissionSettings {

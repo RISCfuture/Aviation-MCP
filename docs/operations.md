@@ -49,6 +49,7 @@ The dedicated `aviation_mcp_notams` role can read only `notams` and
 | `GLOBAL_RATE_PER_MINUTE` | `1200` tool calls across all clients |
 | `GLOBAL_RATE_BURST` | `200` |
 | `WEATHER_CACHE_SECONDS` | `900` |
+| `RESULT_PRESENTER` | `indexed`: `sources` lists each source version once and every record's `source_index` (and `field_source_indexes` for merged fields) points into it |
 | `DATABASE_WAIT_SECONDS` | `15`, bounded database cold-start wait: the aviation pool's acquisition timeout and the window in which transient connection failures are retried. A retry started near the end of the window can still wait for a pooled connection, so keep it at most half of `MCP_TIMEOUT_SECONDS` |
 | `OPEN_METEO_ENDPOINT` | `https://api.open-meteo.com/v1/forecast` |
 | `OPEN_METEO_API_KEY` | Optional; configure only for the selected endpoint |

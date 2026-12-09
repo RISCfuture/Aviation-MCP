@@ -163,48 +163,51 @@ struct `Transactional publication` {
     try await withDatabase { store in
       try await Self.publishObstacles(store)
       let queries = PeriodicQueries(store: store)
+      func obstacles(_ values: [String: Value], sources: [SourceName] = [.dof]) async throws
+        -> ToolResult
+      {
+        try await queries.search(
+          kinds: ["obstacle"], sources: sources, arguments: ToolArguments(values))
+      }
+      func top(_ result: ToolResult) -> Value? { result.results.first?.objectValue?["identifier"] }
       for context: [String: Value] in [
         ["airport": "KOAK", "radius_nm": 5],
         ["airport": "KOAK", "latitude": 37.7, "longitude": -122.2, "radius_nm": 5]
       ] {
-        await #expect(throws: MCPError.self) {
-          try await queries.search(
-            kinds: ["obstacle"], sources: [.dof], arguments: ToolArguments(context))
-        }
+        await #expect(throws: MCPError.self) { try await obstacles(context) }
       }
-      var args: [String: Value] = [
+      let search: [String: Value] = [
         "latitude": .double(37.7), "longitude": .double(-122.2),
         "radius_nm": 5, "order": "highest", "limit": 1
       ]
-      let first = try await queries.search(
-        kinds: ["obstacle"], sources: [.dof], arguments: ToolArguments(args))
-      #expect(first.results.first?.objectValue?["identifier"]?.stringValue == "HIGH")
+      var args = search
+      let first = try await obstacles(args)
+      #expect(top(first) == "HIGH")
       args["cursor"] = .string(try #require(first.nextCursor))
-      let second = try await queries.search(
-        kinds: ["obstacle"], sources: [.dof], arguments: ToolArguments(args))
-      #expect(second.results.first?.objectValue?["identifier"]?.stringValue == "LOW")
+      #expect(top(try await obstacles(args)) == "LOW")
       try await Self.publishDepartureAirport(store)
-      let departure = try await queries.search(
-        kinds: ["obstacle"], sources: [.dof, .nasr],
-        arguments: ToolArguments(["airport": "KOAK", "runway": "29", "radius_nm": 5]))
+      let runway: [String: Value] = ["airport": "KOAK", "runway": "29", "radius_nm": 5]
+      let departure = try await obstacles(runway, sources: [.dof, .nasr])
       #expect(departure.results.compactMap { $0.objectValue?["identifier"] } == ["HIGH", "LOW"])
-      let highest = try #require(departure.results.first?.objectValue)
-      #expect(highest["bearing_true_deg"] == 270)
-      #expect((0.46...0.49).contains(try #require(highest["distance_nm"]?.doubleValue)))
+      let nearest = try #require(departure.results.first?.objectValue)
+      #expect(nearest["bearing_true_deg"] == 270)
+      #expect((0.46...0.49).contains(try #require(nearest["distance_nm"]?.doubleValue)))
       #expect(Set(departure.sources.map(\.source)) == ["dof", "nasr"])
-      let circle = try await queries.search(
-        kinds: ["obstacle"], sources: [.dof, .nasr],
-        arguments: ToolArguments([
-          "airport": "KOAK", "runway": "29", "radius_nm": 5, "departure_area": "circle"
-        ]))
+      let circle = try await obstacles(
+        runway.merging(["departure_area": "circle"]) { $1 }, sources: [.dof, .nasr])
       #expect(circle.results.count == 3)
       let replacement = Self.version(.dof)
       try await store.publish([replacement], records: [.fixture(replacement)])
       let resumed = args
-      await #expect(throws: StorageError.self) {
-        try await queries.search(
-          kinds: ["obstacle"], sources: [.dof], arguments: ToolArguments(resumed))
-      }
+      await #expect(throws: StorageError.self) { try await obstacles(resumed) }
+      try await Self.publishObstacles(store)
+      args["cursor"] = .string(try #require(try await obstacles(search).nextCursor))
+      let unrelated = Self.version(.openaip, dataset: "CH")
+      try await store.publish([unrelated], records: [Self.airportWithMixedRunways(unrelated)])
+      #expect(top(try await obstacles(args)) == "LOW")
+      try await Self.expire(.dof, in: store)
+      let flipped = args
+      await #expect(throws: StorageError.self) { try await obstacles(flipped) }
     }
   }
 
@@ -263,7 +266,6 @@ extension `Transactional publication` {
       #expect(ambiguous.locationProblem != nil)
     }
   }
-
 }
 
 extension `Transactional publication` {
@@ -298,11 +300,7 @@ extension `Transactional publication` {
       let matching = try await catalog.call(.init(name: "find_airports", arguments: unpaved))
       #expect(matching.structuredContent?.objectValue?["results"]?.arrayValue?.count == 1)
       let spatial = try await catalog.call(
-        .init(
-          name: "find_airports",
-          arguments: [
-            "latitude": 37, "longitude": -122
-          ]))
+        .init(name: "find_airports", arguments: ["latitude": 37, "longitude": -122]))
       #expect(spatial.isError == true)
       let mixed = try await PeriodicQueries(store: store).search(
         kinds: ["airport", "hold"], sources: [.nasr], arguments: ToolArguments([:]))
@@ -313,10 +311,8 @@ extension `Transactional publication` {
         try await PeriodicQueries(store: store).search(
           kinds: ["hold"], sources: [.nasr], arguments: ToolArguments([:]))
       }
-
     }
   }
-
 }
 
 extension `Transactional publication` {

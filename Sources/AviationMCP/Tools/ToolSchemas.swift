@@ -1,27 +1,29 @@
 import MCP
 
 enum ToolSchemas {
-  static let output: Value = .object([
-    "type": "object", "required": ["results", "sources", "completeness", "warnings", "retrievedAt"],
-    "properties": .object([
-      "results": .object(["type": "array", "items": .object(["type": "object"])]),
-      "sources": .object([
-        "type": "array",
-        "items": .object(["type": "object", "required": ["source", "cycle", "effectiveFrom"]])
-      ]),
-      "liveSources": .object([
-        "type": "array",
-        "items": .object([
-          "type": "object",
-          "required": ["provider", "retrievedAt"]
-        ])
-      ]),
-      "completeness": enumeration(["complete", "partial", "unavailable"]),
-      "warnings": .object(["type": "array", "items": textSchema]),
-      "nextCursor": textSchema, "retrievedAt": .object(["type": "string", "format": "date-time"]),
-      "rateLimits": .object(["type": ["array", "object"]]), "error": .object(["type": "object"])
+  /// The schema of every tool result, with `sources` as the result presenter describes it.
+  static func output(sources: Value) -> Value {
+    .object([
+      "type": "object",
+      "required": ["results", "sources", "completeness", "warnings", "retrievedAt"],
+      "properties": .object(outputProperties.merging(["sources": sources]) { $1 })
     ])
-  ])
+  }
+
+  private static let outputProperties: [String: Value] = [
+    "results": .object(["type": "array", "items": .object(["type": "object"])]),
+    "liveSources": .object([
+      "type": "array",
+      "items": .object([
+        "type": "object",
+        "required": ["provider", "retrievedAt"]
+      ])
+    ]),
+    "completeness": enumeration(["complete", "partial", "unavailable"]),
+    "warnings": .object(["type": "array", "items": textSchema]),
+    "nextCursor": textSchema, "retrievedAt": .object(["type": "string", "format": "date-time"]),
+    "rateLimits": .object(["type": ["array", "object"]]), "error": .object(["type": "object"])
+  ]
 
   private static let textSchema: Value = .object([
     "type": "string", "minLength": 1, "maxLength": 16384

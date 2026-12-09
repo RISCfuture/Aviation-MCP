@@ -50,7 +50,7 @@ public func configure(_ app: Application) throws {
     : nil
   let catalog = ToolCatalog(
     store: store, groups: settings.groups, weather: weather, notams: notams, terrain: terrain,
-    reporter: app.errorReporter)
+    reporter: app.errorReporter, presenter: settings.resultPresenter)
   registerMCP(app, catalog: catalog, settings: settings)
 }
 

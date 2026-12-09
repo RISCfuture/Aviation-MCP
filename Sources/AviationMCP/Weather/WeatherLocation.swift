@@ -26,7 +26,7 @@ struct WeatherLocation: Sendable {
       located.reportingStation = position.icao
       located.latitude = query.latitude ?? position.latitude
       located.longitude = query.longitude ?? position.longitude
-      located.locationSource = SourceStamp(version)
+      located.locationSource = snapshot.stamp(version)
       return located
     }
   }

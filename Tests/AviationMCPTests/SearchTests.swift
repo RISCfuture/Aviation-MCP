@@ -120,6 +120,100 @@ extension `Transactional publication` {
 }
 
 extension `Transactional publication` {
+  @Test
+  func `takes each airport whole from the best source and merges safe fields with provenance`()
+    async throws
+  {
+    try await withDatabase { store in
+      let (nasr, ourAirports) = (Self.version(.nasr), Self.freshVersion(.ourairports))
+      try await store.publish(
+        [nasr, ourAirports], records: Self.sanCarlosAirports(nasr: nasr, community: ourAirports))
+      let queries = PeriodicQueries(store: store)
+      func search(_ values: [String: Value]) async throws -> ToolResult {
+        try await queries.search(
+          kinds: ["airport"], sources: [.nasr], arguments: ToolArguments(values))
+      }
+      let sanCarlos = try await search(["identifier": "KSQL"])
+      #expect(sanCarlos.results.count == 1)
+      let airport = try #require(sanCarlos.results.first?.objectValue)
+      let stamps = sanCarlos.sources
+      #expect(stamps[try #require(airport["source_index"]?.intValue)].source == "nasr")
+      #expect(airport["facility_type"] == "AIRPORT")
+      #expect(airport["city"] == "SAN CARLOS")
+      #expect(airport["iata_code"] == "SQL")
+      let merged = try #require(airport["field_source_indexes"]?.objectValue)
+      #expect(Set(merged.keys) == ["iata_code", "website"])
+      let community = stamps[try #require(merged["iata_code"]?.intValue)]
+      #expect(
+        (community.source, community.authority, community.status)
+          == ("ourairports", "community", "current"))
+      #expect(community.license == SourceName.ourairports.license)
+      #expect(try await search(["identifier": "KSQL", "facility_type": "HELIPORT"]).results.isEmpty)
+      let everything = try await search([:])
+      #expect(
+        everything.results.compactMap { $0.objectValue?["identifier"] } == [
+          "KPAO", "KSQL", "LSZH"
+        ])
+    }
+  }
+
+  @Test
+  func `serves an expired official source, labelled, where no current source describes the entity`()
+    async throws
+  {
+    try await withDatabase { store in
+      let nasr = Self.version(
+        .nasr, from: .now.addingTimeInterval(-7200), until: .now.addingTimeInterval(-3600))
+      let ourAirports = Self.freshVersion(.ourairports)
+      try await store.publish(
+        [nasr, ourAirports], records: Self.sanCarlosAirports(nasr: nasr, community: ourAirports))
+      let result = try await PeriodicQueries(store: store).search(
+        kinds: ["airport"], sources: [.nasr], arguments: ToolArguments([:]))
+      let origins = try result.results.compactMap(\.objectValue).map { airport in
+        let stamp = result.sources[try #require(airport["source_index"]?.intValue)]
+        return "\(airport["identifier"]?.stringValue ?? "") \(stamp.source) \(stamp.status)"
+      }
+      #expect(
+        origins == [
+          "KPAO nasr expired", "KSQL ourairports current", "LSZH ourairports current",
+          "US-0001 ourairports current"
+        ])
+    }
+  }
+
+  @Test
+  func `keeps records sharing an identity key that lie farther apart than one entity spans`()
+    async throws
+  {
+    try await withDatabase { store in
+      let (nasr, openAIP) = (Self.version(.nasr), Self.freshVersion(.openaip, dataset: "US"))
+      let station = GeoPoint(latitude: 37.619, longitude: -122.374)
+      func navaid(_ version: SourceVersion, _ id: String, courseDeg: Double, distanceNM: Double)
+        -> AviationRecord
+      {
+        let point = Geodesy.destination(from: station, courseDeg: courseDeg, distanceNM: distanceNM)
+        var record = AviationRecord(
+          versionID: version.id, kind: "navaid", id: id, identifier: "SFO", name: "SAN FRANCISCO")
+        record.geometry = Normalization.point(latitude: point.latitude, longitude: point.longitude)
+        record.identityKeys = ["navaid:VOR:US:SFO"]
+        record.country = "US"
+        return record
+      }
+      try await store.publish(
+        [nasr, openAIP],
+        records: [
+          navaid(nasr, "nasr-sfo", courseDeg: 0, distanceNM: 0),
+          navaid(openAIP, "openaip-near", courseDeg: 90, distanceNM: 3),
+          navaid(openAIP, "openaip-far", courseDeg: 90, distanceNM: 12)
+        ])
+      let result = try await PeriodicQueries(store: store).search(
+        kinds: ["navaid"], sources: [.nasr], arguments: ToolArguments(["identifier": "SFO"]))
+      #expect(result.results.compactMap { $0.objectValue?["id"] } == ["nasr-sfo", "openaip-far"])
+    }
+  }
+}
+
+extension `Transactional publication` {
 
   @Test
   func `includes overlapping NOTAMs and preserves uncertain schedules and context`() async throws {

@@ -79,7 +79,7 @@ struct RouteResolver: Sendable {
       }
     }
     var result = ToolResult(
-      results: [.object(record)], sources: [nasr, cifp].compactMap(\.self).map(SourceStamp.init))
+      results: [.object(record)], sources: [nasr, cifp].compactMap(\.self).map(snapshot.stamp))
     result.completeness = warnings.isEmpty ? "complete" : "partial"
     result.warnings = warnings
     // A long path is complete; it only has to be split before another tool takes it.

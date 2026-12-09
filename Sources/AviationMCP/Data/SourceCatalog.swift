@@ -10,7 +10,7 @@ enum SourceName: String, Codable, CaseIterable, Sendable {
 }
 
 /// Whether a source's publisher is an aviation authority or a community project.
-enum SourceAuthority: Sendable {
+enum SourceAuthority: String, Sendable {
   case official, community
 }
 
@@ -315,11 +315,16 @@ extension SourceVersion {
     (validation?["record_counts"]?.objectValue?[kind]?.intValue ?? 0) > 0
   }
 
+  /// When community data goes stale unless it is published again or confirmed unchanged first,
+  /// or nil for a source whose currency is its published cycle.
+  var staleSince: Date? {
+    source.staleAfter.map { max(effectiveFrom, checkedAt ?? effectiveFrom).addingTimeInterval($0) }
+  }
+
   /// Whether community data has gone longer than its source's freshness threshold without being
   /// published or confirmed unchanged.
   func isStale(at instant: Date) -> Bool {
-    let freshSince = max(effectiveFrom, checkedAt ?? effectiveFrom)
-    return source.staleAfter.map { freshSince.addingTimeInterval($0) <= instant } == true
+    staleSince.map { $0 <= instant } == true
   }
 }
 

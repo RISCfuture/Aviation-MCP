@@ -11,8 +11,13 @@ struct ToolCatalog: Sendable {
   let notams: NOTAMQueries?
   var terrain: TerrainService?
   var reporter: any ErrorReporter = DisabledErrorReporter()
+  var presenter: any ResultPresenter = ResultPresenters.standard
 
-  var tools: [Tool] { ToolDefinition.allCases.filter { groups.contains($0.group) }.map(\.tool) }
+  var tools: [Tool] {
+    ToolDefinition.allCases.filter { groups.contains($0.group) }.map {
+      $0.tool(presenter: presenter)
+    }
+  }
 
   func call(_ parameters: CallTool.Parameters) async throws -> CallTool.Result {
     guard let tool = ToolDefinition(rawValue: parameters.name), groups.contains(tool.group) else {
@@ -139,13 +144,13 @@ struct ToolCatalog: Sendable {
       if values["runway"] != nil { sources.append(.nasr) }
       if values["procedure_id"] != nil { sources.append(.cifp) }
     }
-    let result = try await PeriodicQueries(store: store).search(
+    let result = try await PeriodicQueries(store: store, presenter: presenter).search(
       kinds: kinds,
       sources: sources, arguments: ToolArguments(values))
-    return try Self.shape(result, for: tool, arguments: arguments)
+    return try shape(result, for: tool, arguments: arguments)
   }
 
-  private static func shape(
+  private func shape(
     _ found: ToolResult, for tool: ToolDefinition, arguments: ToolArguments
   ) throws -> ToolResult {
     var result = found
@@ -155,7 +160,10 @@ struct ToolCatalog: Sendable {
       result = try ProcedureExpansion.apply(
         result, transition: arguments.string("transition"),
         includeGeometry: arguments.boolean("include_geometry") ?? false)
-    case .findProcedures: result.results = result.results.map(ProcedureSummary.summary)
+    case .findProcedures:
+      result.results = result.results.map {
+        ProcedureSummary.summary($0, keeping: presenter.provenanceFields)
+      }
     default: break
     }
     if [.getAirport, .getAirway, .getProcedure].contains(tool), result.results.count > 1 {
@@ -193,7 +201,7 @@ struct ToolCatalog: Sendable {
     let warnings = (Array(snapshot.versions.values) + Array(snapshot.next.values))
       .flatMap(\.coverageWarnings)
     return ToolResult(
-      results: values, sources: snapshot.versions.values.map(SourceStamp.init),
+      results: values, sources: snapshot.versions.values.map(snapshot.stamp),
       completeness: warnings.isEmpty ? "complete" : "partial", warnings: warnings)
   }
 }

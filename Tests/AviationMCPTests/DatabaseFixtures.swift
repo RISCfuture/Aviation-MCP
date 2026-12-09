@@ -206,13 +206,70 @@ extension `Transactional publication` {
   }
 
   static func version(_ source: SourceName, dataset: String = "") -> SourceVersion {
+    version(
+      source, dataset: dataset, from: Date(timeIntervalSince1970: 0),
+      until: source.requiresExpiry ? Date(timeIntervalSince1970: 4_000_000_000) : nil)
+  }
+
+  static func version(_ source: SourceName, dataset: String = "", from: Date, until: Date?)
+    -> SourceVersion
+  {
     let id = UUID()
     return SourceVersion(
-      id: id, source: source, dataset: dataset, cycle: "fixture",
-      effectiveFrom: Date(timeIntervalSince1970: 0),
-      effectiveUntil: source.requiresExpiry ? Date(timeIntervalSince1970: 4_000_000_000) : nil,
-      checksum: Normalization.checksum(Data(id.uuidString.utf8)), parserRevision: "fixture",
-      validated: true)
+      id: id, source: source, dataset: dataset, cycle: "fixture", effectiveFrom: from,
+      effectiveUntil: until, checksum: Normalization.checksum(Data(id.uuidString.utf8)),
+      parserRevision: "fixture", validated: true)
+  }
+
+  /// Ends every published version of `source` now, as when its cycle lapses.
+  static func expire(_ source: SourceName, in store: AviationStore) async throws {
+    try await store.database.sqlDatabase().raw(
+      "UPDATE source_versions SET effective_until = now() WHERE source = \(bind: source.rawValue)"
+    ).run()
+  }
+
+  /// A version of a source without an expiry published an hour ago, so its data is fresh.
+  static func freshVersion(_ source: SourceName, dataset: String = "") -> SourceVersion {
+    version(source, dataset: dataset, from: .now.addingTimeInterval(-3600), until: nil)
+  }
+
+  /// San Carlos and Palo Alto from NASR, and from a community source San Carlos again, as a
+  /// heliport with an IATA code and website, a closed U.S. strip NASR does not list, and Zurich.
+  static func sanCarlosAirports(nasr: SourceVersion, community: SourceVersion) -> [AviationRecord] {
+    func identified(
+      _ record: AviationRecord, in country: String, keys: [String], data: [String: Value]
+    ) -> AviationRecord {
+      var record = record
+      (record.country, record.identityKeys, record.data) = (country, keys, data)
+      return record
+    }
+    func airport(_ version: SourceVersion, _ icao: String, _ latitude: Double, _ longitude: Double)
+      -> AviationRecord
+    {
+      Self.airport(
+        version, icao: icao, lid: icao, name: icao,
+        at: GeoPoint(latitude: latitude, longitude: longitude))
+    }
+    return [
+      identified(
+        airport(nasr, "KSQL", 37.512, -122.249), in: "US", keys: ["icao:KSQL", "lid:US:SQL"],
+        data: ["faa_lid": "SQL", "facility_type": "AIRPORT", "city": "SAN CARLOS"]),
+      identified(
+        airport(nasr, "KPAO", 37.461, -122.115), in: "US", keys: ["icao:KPAO", "lid:US:PAO"],
+        data: ["faa_lid": "PAO", "facility_type": "AIRPORT"]),
+      identified(
+        airport(community, "KSQL", 37.5119, -122.2495), in: "US", keys: ["icao:KSQL"],
+        data: [
+          "facility_type": "HELIPORT", "city": "San Carlos", "iata_code": "SQL",
+          "website": "https://example.com/ksql"
+        ]),
+      identified(
+        airport(community, "US-0001", 37.6, -122.3), in: "US", keys: ["ourairports:US-0001"],
+        data: ["facility_type": "AIRPORT"]),
+      identified(
+        airport(community, "LSZH", 47.458, 8.548), in: "CH", keys: ["icao:LSZH"],
+        data: ["facility_type": "AIRPORT", "iata_code": "ZRH"])
+    ]
   }
 
   static func airportWithMixedRunways(_ version: SourceVersion) -> AviationRecord {
