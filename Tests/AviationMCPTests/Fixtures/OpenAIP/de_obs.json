@@ -1,0 +1,44 @@
+[
+ {
+  "_id": "68dc6feb54bf8124c657c916",
+  "osmId": "535325657",
+  "country": "AE",
+  "createdAt": "2025-10-01T00:03:55.076Z",
+  "createdBy": "openaip-system",
+  "elevation": {
+   "value": 30,
+   "unit": 0,
+   "referenceDatum": 1
+  },
+  "elevationGeoid": {
+   "geoidHeight": -24,
+   "hae": 6
+  },
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    56.32211,
+    25.12269
+   ]
+  },
+  "height": {
+   "value": 80,
+   "unit": 0,
+   "referenceDatum": 0
+  },
+  "name": "Nama Tower",
+  "osmImportJobId": "7e33729d-3dd3-474c-b84b-ba27afaeb2b6",
+  "osmTags": {
+   "key": "building",
+   "value": "yes",
+   "building:levels": "20",
+   "height": "80.09",
+   "name": "Nama Tower",
+   "name:en": "Nama Tower"
+  },
+  "osmUpdatedAt": "2026-12-01T05:51:53.715Z",
+  "type": 0,
+  "updatedAt": "2026-12-01T05:51:53.715Z",
+  "updatedBy": "openaip-system"
+ }
+]

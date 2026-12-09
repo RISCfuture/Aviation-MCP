@@ -31,6 +31,10 @@ enum SourceDiscovery {
   static let ourAirportsDirectory = "https://davidmegginson.github.io/ourairports-data/"
   static let ourAirportsAirports = ourAirportsDirectory + "airports.csv"
 
+  /// The bucket holding OpenAIP's per-country export files.
+  static let openAIPExports = "https://s3.openaip.net/openaip-system-exports/"
+  private static let openAIPExportKey = #"^[a-z]{2}_(apt|asp|nav|rpp|obs)\.json$"#
+
   static func navigation(_ source: String, at instant: Date) throws -> [SourceDownload] {
     guard ["nasr", "cifp"].contains(source) else {
       throw SourceDiscoveryError("Unknown navigation source: \(source).")
@@ -68,6 +72,53 @@ enum SourceDiscovery {
       throw SourceDiscoveryError(missingObstacleRelease(schedule, at: instant))
     }
     return Array(candidates.prefix(2))
+  }
+
+  /// One descriptor for all of OpenAIP's exports, dated by the newest export file in the
+  /// ListObjectsV2 `pages` of the bucket. The ingestion job expands it into one partition per
+  /// country.
+  static func openAIP(listingPages pages: [String]) throws -> SourceDownload {
+    let modified = try pages.flatMap(openAIPExports).max()
+    guard let modified else { throw SourceDiscoveryError("OpenAIP export listing has no exports.") }
+    let timestamp = modified.ISO8601Format()
+    return SourceDownload(
+      source: "openaip", cycle: timestamp, url: openAIPExports, effectiveFrom: timestamp,
+      effectiveUntil: nil, dateBasis: "Newest Last-Modified of OpenAIP's export files",
+      lastModified: timestamp)
+  }
+
+  /// The URL of a ListObjectsV2 page of the export bucket.
+  static func openAIPListing(continuationToken: String?) -> String {
+    let token = continuationToken.flatMap {
+      $0.addingPercentEncoding(withAllowedCharacters: .alphanumerics)
+    }
+    return openAIPExports + "?list-type=2" + (token.map { "&continuation-token=\($0)" } ?? "")
+  }
+
+  /// The continuation token of a ListObjectsV2 page, or `nil` on the last page.
+  static func openAIPContinuation(_ page: String) throws -> String? {
+    try captures("<NextContinuationToken>(.*?)</NextContinuationToken>", in: page).first
+  }
+
+  private static func openAIPExports(_ page: String) throws -> [Date] {
+    try captures(#"(?s)<Contents>(.*?)</Contents>"#, in: page).compactMap { entry in
+      guard let key = try captures("<Key>(.*?)</Key>", in: entry).first,
+        key.range(of: openAIPExportKey, options: .regularExpression) != nil,
+        let text = try captures("<LastModified>(.*?)</LastModified>", in: entry).first
+      else { return nil }
+      return try openAIPDate(text)
+    }
+  }
+
+  private static func openAIPDate(_ text: String) throws -> Date {
+    let formatter = ISO8601DateFormatter()
+    for options: ISO8601DateFormatter.Options in [
+      [.withInternetDateTime, .withFractionalSeconds], [.withInternetDateTime]
+    ] {
+      formatter.formatOptions = options
+      if let date = formatter.date(from: text) { return date }
+    }
+    throw SourceDiscoveryError("Unrecognized source date: \(text).")
   }
 
   static func aircraft(lastModified: String) throws -> SourceDownload {

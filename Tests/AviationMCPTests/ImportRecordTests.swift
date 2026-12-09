@@ -2,6 +2,7 @@ import Foundation
 import MCP
 import SwiftACD
 import SwiftNASR
+import SwiftOpenAIP
 import Testing
 
 @testable import AviationMCP
@@ -240,6 +241,100 @@ extension `Normalized source imports` {
     let airportWarnings = version.omissionWarnings(for: ["airport"])
     #expect(airportWarnings.count == 1)
     #expect(airportWarnings.first?.contains(": 1 airport source record(s) could not") == true)
+  }
+
+  @Test
+  func `maps OpenAIP layers onto the common record shape with identity keys and country`() throws {
+    var dataset = OpenAIPDataset()
+    for layer in OpenAIPImporter.layers {
+      let url = try #require(
+        Bundle.module.url(
+          forResource: "de_\(layer.rawValue)", withExtension: "json",
+          subdirectory: "Fixtures/OpenAIP"))
+      try dataset.read(data: Data(contentsOf: url), layer: layer)
+    }
+    let versionID = UUID()
+    let airport = OpenAIPRecords.airport(try #require(dataset.airports.first), versionID: versionID)
+    #expect(airport.identifier == "EDLI")
+    #expect(airport.identityKeys == ["icao:EDLI"])
+    #expect(airport.country == "DE")
+    #expect(try #require(airport.elevationMSLFeet) - 452.76 < 0.01)
+    let runways = try #require(airport.data["runways"]?.arrayValue)
+    #expect(runways.count == 1)
+    #expect(runways[0].objectValue?["identifier"] == "11/29")
+    #expect(runways[0].objectValue?["ends"]?.arrayValue?.count == 2)
+    #expect(airport.data["frequencies"]?.arrayValue?.first?.objectValue?["frequency"] != nil)
+
+    let airspaces = dataset.airspaces.map { OpenAIPRecords.airspace($0, versionID: versionID) }
+    #expect(airspaces.allSatisfy { $0.geometry?.objectValue?["type"] == "Polygon" })
+    let terminal = try #require(airspaces.first { $0.name == "TMA DUEBENDORF 1" })
+    #expect(
+      terminal.data["upper_limit"]
+        == .object(["value": 100, "unit": "flight_level", "datum": "standard_pressure"]))
+    #expect(
+      terminal.data["lower_limit"] == .object(["value": 3500, "unit": "ft", "datum": "MSL"]))
+    let surface = try #require(airspaces.first { $0.name == "LOS GILES" })
+    #expect(surface.data["lower_limit"] == .object(["reference": "ground"]))
+    #expect(surface.data["upper_limit"]?.objectValue?["datum"] == "AGL")
+
+    let navaids = dataset.navaids.map { OpenAIPRecords.navaid($0, versionID: versionID) }
+    #expect(navaids.map(\.identityKeys) == [["navaid:DME:IE:GTG"], ["navaid:VOR:DE:HAM"]])
+
+    let identifiers = Dictionary(
+      uniqueKeysWithValues: dataset.airports.map { ($0.id, OpenAIPRecords.airportIdentifier($0)) })
+    let point = OpenAIPRecords.reportingPoint(
+      try #require(dataset.reportingPoints.first), airports: identifiers, versionID: versionID)
+    #expect(point.kind == "reporting_point")
+    #expect(point.airport == "EDLI")
+    let obstacle = OpenAIPRecords.obstacle(
+      try #require(dataset.obstacles.first), versionID: versionID)
+    #expect(abs(try #require(obstacle.heightAGLFeet) - 262.47) < 0.01)
+  }
+
+  @Test
+  func `plans OpenAIP exports by listing and republishes only changed countries`() throws {
+    let page = """
+      <ListBucketResult><IsTruncated>true</IsTruncated>\
+      <NextContinuationToken>1abc+/=token</NextContinuationToken>\
+      <Contents><Key>ch_apt.cup</Key><LastModified>2026-12-10T00:00:00.000Z</LastModified></Contents>\
+      <Contents><Key>ch_apt.json</Key><LastModified>2026-12-09T01:02:22.259Z</LastModified></Contents>\
+      <Contents><Key>ch_asp.json</Key><LastModified>2026-12-09T01:02:23Z</LastModified></Contents>\
+      </ListBucketResult>
+      """
+    let plan = try SourceDiscovery.openAIP(listingPages: [page])
+    #expect(plan.cycle == "2026-12-09T01:02:23Z")
+    #expect(plan.effectiveUntil == nil)
+    try RemoteIngestion.validate([plan])
+    #expect(try SourceDiscovery.openAIPContinuation(page) == "1abc+/=token")
+    #expect(
+      SourceDiscovery.openAIPListing(continuationToken: "1abc+/=token").hasSuffix(
+        "?list-type=2&continuation-token=1abc%2B%2F%3Dtoken"))
+    #expect(throws: SourceDiscoveryError.self) {
+      try SourceDiscovery.openAIP(listingPages: ["<ListBucketResult/>"])
+    }
+
+    func file(_ country: String, _ layer: Layer, modified: TimeInterval) -> ExportFile {
+      ExportFile(
+        country: Locale.Region(country), layer: layer,
+        lastModified: Date(timeIntervalSince1970: modified), size: 10,
+        url: URL(string: "https://example.com/\(country)_\(layer.rawValue).json")!)
+    }
+    let files = [
+      file("CH", .airports, modified: 1000), file("CH", .airspaces, modified: 2000),
+      file("DE", .airports, modified: 3000), file("DE", .hotspots, modified: 9000)
+    ]
+    let all = OpenAIPImporter.changedPartitions(files, published: [])
+    #expect(all.map(\.country) == ["CH", "DE"])
+    #expect(all[1].files.map(\.layer) == [.airports])
+    #expect(all[0].version.dataset == "CH")
+    #expect(all[0].version.validation?["license"]?.objectValue?["name"] == "CC BY-NC 4.0")
+    let unchanged = OpenAIPImporter.changedPartitions(files, published: [all[0].version])
+    #expect(unchanged.map(\.country) == ["DE"])
+    var revised = files
+    revised[1] = file("CH", .airspaces, modified: 2500)
+    #expect(
+      OpenAIPImporter.changedPartitions(revised, published: [all[0].version]).map(\.country)
+        == ["CH", "DE"])
   }
 }
 

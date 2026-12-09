@@ -1,0 +1,29 @@
+[
+ {
+  "_id": "629cc420f4b4089a578e2080",
+  "name": "SA",
+  "compulsory": true,
+  "country": "DE",
+  "airports": [
+   "62614a45cb27f42509444477"
+  ],
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    7.04694,
+    43.48889
+   ]
+  },
+  "elevation": {
+   "value": 0,
+   "unit": 0,
+   "referenceDatum": 1
+  },
+  "createdAt": "2022-06-05T14:56:32.071Z",
+  "updatedAt": "2023-04-28T08:14:27.649Z",
+  "elevationGeoid": {
+   "geoidHeight": 48.56882066666671,
+   "hae": 48.56882066666671
+  }
+ }
+]

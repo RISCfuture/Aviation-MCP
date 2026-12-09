@@ -1,0 +1,213 @@
+[
+ {
+  "_id": "645b5b383ae282153c550db2",
+  "createdBy": "eBT9qSrxquPVguazo7MwJzzaf2p1",
+  "createdAt": "2023-05-10T08:52:08.722Z",
+  "updatedBy": "eBT9qSrxquPVguazo7MwJzzaf2p1",
+  "updatedAt": "2023-05-10T08:59:09.807Z",
+  "name": "GLENTEIGE",
+  "identifier": "GTG",
+  "type": 0,
+  "country": "IE",
+  "channel": "88Y",
+  "frequency": {
+   "value": "114.150",
+   "unit": 2
+  },
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    -6.14553,
+    52.85308
+   ]
+  },
+  "elevation": {
+   "value": 258,
+   "unit": 0,
+   "referenceDatum": 1
+  },
+  "elevationGeoid": {
+   "geoidHeight": 56.422485428000016,
+   "hae": 314.422485428
+  },
+  "magneticDeclination": -1.64,
+  "alignedTrueNorth": false,
+  "range": {
+   "value": 100,
+   "unit": 2
+  },
+  "hoursOfOperation": {
+   "operatingHours": [
+    {
+     "dayOfWeek": 0,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 1,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 2,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 3,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 4,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 5,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 6,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    }
+   ]
+  },
+  "remarks": "DOC 100NM except in Southwest sector max usable range at FL075 and below is 63NM"
+ },
+ {
+  "_id": "62616d30abdcc7f0ccbbfaa4",
+  "name": "HAMBURG",
+  "identifier": "HAM",
+  "type": 8,
+  "country": "DE",
+  "channel": "78X",
+  "frequency": {
+   "value": "113.100",
+   "unit": 2
+  },
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    10.205,
+    53.68555
+   ]
+  },
+  "elevation": {
+   "value": 40,
+   "unit": 0,
+   "referenceDatum": 1
+  },
+  "magneticDeclination": 3.657158288390365,
+  "alignedTrueNorth": false,
+  "createdAt": "2022-04-21T14:41:52.597Z",
+  "updatedAt": "2022-10-19T18:16:12.907Z",
+  "createdBy": "import-script",
+  "updatedBy": "openaip-system",
+  "elevationGeoid": {
+   "geoidHeight": 40.020024835576265,
+   "hae": 80.02002483557627
+  },
+  "range": {
+   "value": 60,
+   "unit": 2
+  },
+  "hoursOfOperation": {
+   "operatingHours": [
+    {
+     "dayOfWeek": 0,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 1,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 2,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 3,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 4,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 5,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    },
+    {
+     "dayOfWeek": 6,
+     "startTime": "00:00",
+     "endTime": "00:00",
+     "byNotam": false,
+     "sunrise": false,
+     "sunset": false,
+     "publicHolidaysExcluded": false
+    }
+   ]
+  }
+ }
+]

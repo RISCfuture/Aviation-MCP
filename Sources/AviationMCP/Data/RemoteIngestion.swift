@@ -222,6 +222,7 @@ enum RemoteIngestion {
     case "cifp": CIFPImporter.revision
     case "dof": DOFImporter.revision
     case "ourairports": OurAirportsImporter.revision
+    case "openaip": OpenAIPImporter.revision
     default: AircraftImporter.revision
     }
   }
@@ -235,6 +236,7 @@ enum RemoteIngestion {
     case "cifp": pattern = #"^https://aeronav\.faa\.gov/Upload_313-d/cifp/CIFP_\d{6}\.zip$"#
     case "dof": pattern = #"^https://aeronav\.faa\.gov/Obst_Data/DOF_\d{6}\.zip$"#
     case "ourairports": return url == SourceDiscovery.ourAirportsAirports
+    case "openaip": return url == SourceDiscovery.openAIPExports
     case "aircraft": return url == SourceDiscovery.aircraftWorkbook
     default: return false
     }

@@ -96,6 +96,7 @@ struct SourcePartition: Hashable, Sendable {
 struct SourceVersion: Codable, Sendable {
   let id: UUID
   let source: SourceName
+  /// The partition of the source the version holds, such as an OpenAIP country.
   var dataset: String = ""
   let cycle: String
   let effectiveFrom: Date
