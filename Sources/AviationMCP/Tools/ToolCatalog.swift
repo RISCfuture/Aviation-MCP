@@ -179,7 +179,9 @@ struct ToolCatalog: Sendable {
         value["status"] = "unavailable"
         value["reason"] = snapshot.unavailability(of: source).map(Value.string)
       }
-      value["nextVersion"] = try snapshot.next[source].map { try .encoded(SourceProvenance($0)) }
+      value["nextVersion"] = try snapshot.next[SourcePartition(source)].map {
+        try .encoded(SourceProvenance($0))
+      }
       return .object(value)
     }
     if groups.contains(.terrain) {

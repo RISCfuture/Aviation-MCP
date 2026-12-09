@@ -60,8 +60,8 @@ struct `Transactional publication` {
       let cifp = Self.version(.cifp)
       try await store.publish([nasr, cifp], records: [.fixture(nasr), .fixture(cifp)])
       let snapshot = try await store.snapshot()
-      #expect(snapshot.versions[.nasr]?.id == nasr.id)
-      #expect(snapshot.versions[.cifp]?.id == cifp.id)
+      #expect(snapshot.best(.nasr)?.version.id == nasr.id)
+      #expect(snapshot.best(.cifp)?.version.id == cifp.id)
       let sql = try store.database.sqlDatabase()
       let validation = try await sql.raw(
         "SELECT validation FROM source_versions WHERE id = \(bind: nasr.id)"
@@ -142,8 +142,8 @@ struct `Transactional publication` {
       async let second: Void = store.publish([aircraft], records: [.fixture(aircraft)])
       _ = try await (first, second)
       let snapshot = try await store.snapshot()
-      #expect(snapshot.versions[.dof]?.id == dof.id)
-      #expect(snapshot.versions[.aircraft]?.id == aircraft.id)
+      #expect(snapshot.best(.dof)?.version.id == dof.id)
+      #expect(snapshot.best(.aircraft)?.version.id == aircraft.id)
     }
   }
 
@@ -394,7 +394,7 @@ extension `Transactional publication` {
         #expect(error is CancellationError)
       }
       let snapshot = try await store.snapshot()
-      #expect(snapshot.versions.isEmpty)
+      #expect(snapshot.ranked.isEmpty)
     }
   }
 }

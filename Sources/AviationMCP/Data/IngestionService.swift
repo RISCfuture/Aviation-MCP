@@ -21,7 +21,8 @@ struct IngestionService: Sendable {
     do {
       let staged = try await operation()
       let snapshot = try await store.snapshot()
-      if staged.isPublished(in: Array(snapshot.versions.values) + Array(snapshot.next.values)) {
+      if let repeated = staged.repeated(in: snapshot.published) {
+        try await store.confirmCurrent(repeated.map(\.id))
         run.outcome = "unchanged"
         run.details = ["versions": staged.versions.map(\.cycle).joined(separator: ",")]
         run.finishedAt = .now

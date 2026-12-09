@@ -100,7 +100,9 @@ extension `Normalized source imports` {
       id: UUID(), source: .nasr, cycle: "2026-10-29", effectiveFrom: .now, effectiveUntil: nil,
       checksum: "fixture", parserRevision: "fixture", validated: true)
     published.validation = ["record_counts": ["airport": 1000, "fix": 500, "fss": 10]]
-    let gate = ReleaseCompleteness(snapshot: SourceSnapshot(versions: [.nasr: published]))
+    let gate = ReleaseCompleteness(
+      snapshot: SourceSnapshot(
+        ranked: [.init(.nasr): RankedVersion(version: published, status: .current)]))
     let staged = { (counts: [String: Int], families: [String]) in
       var version = published
       version.validation = [

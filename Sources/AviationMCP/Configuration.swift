@@ -23,6 +23,7 @@ public func configure(_ app: Application) throws {
   app.migrations.add(TerrainSchema())
   app.migrations.add(IdentifierLookupIndex())
   app.migrations.add(SearchIndexes())
+  app.migrations.add(SourcePartitions())
   guard settings.role == "serve" else {
     app.lifecycle.use(IngestionDatabaseReadiness(database: app.db))
     app.asyncCommands.use(RemoteIngestionCommand(), as: "ingest-sources")

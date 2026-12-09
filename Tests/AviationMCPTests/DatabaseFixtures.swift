@@ -121,6 +121,7 @@ extension `Transactional publication` {
       try await AviationSchema().prepare(on: app.db)
       try await IdentifierLookupIndex().prepare(on: app.db)
       try await SearchIndexes().prepare(on: app.db)
+      try await SourcePartitions().prepare(on: app.db)
       try await operation(AviationStore(database: app.db))
     }
   }
@@ -204,12 +205,12 @@ extension `Transactional publication` {
     try #require(terminated == true, "The server did not terminate backend \(backend).")
   }
 
-  static func version(_ source: SourceName) -> SourceVersion {
+  static func version(_ source: SourceName, dataset: String = "") -> SourceVersion {
     let id = UUID()
     return SourceVersion(
-      id: id, source: source, cycle: "fixture",
+      id: id, source: source, dataset: dataset, cycle: "fixture",
       effectiveFrom: Date(timeIntervalSince1970: 0),
-      effectiveUntil: source == .aircraft ? nil : Date(timeIntervalSince1970: 4_000_000_000),
+      effectiveUntil: source.requiresExpiry ? Date(timeIntervalSince1970: 4_000_000_000) : nil,
       checksum: Normalization.checksum(Data(id.uuidString.utf8)), parserRevision: "fixture",
       validated: true)
   }

@@ -24,8 +24,10 @@ struct RemoteIngestionCommand: AsyncCommand {
     try RemoteIngestion.validate(downloads)
     let store = AviationStore(database: context.application.db)
     let snapshot = try await store.snapshot()
-    let published = Array(snapshot.versions.values) + Array(snapshot.next.values)
-    if downloads.allSatisfy({ RemoteIngestion.isPublished($0, in: published) }) {
+    let published = snapshot.published
+    let repeated = downloads.compactMap { RemoteIngestion.publishedVersion(of: $0, in: published) }
+    if repeated.count == downloads.count {
+      try await store.confirmCurrent(repeated.map(\.id))
       context.console.info("The checked releases are already published.")
       return
     }
@@ -65,7 +67,10 @@ struct RemoteIngestionCommand: AsyncCommand {
 enum RemoteIngestion {
   static func validate(_ downloads: [SourceDownload]) throws {
     let sources = Set(downloads.map(\.source))
-    let allowed: [Set<String>] = [["nasr", "cifp"], ["nasr"], ["cifp"], ["dof"], ["aircraft"]]
+    let allowed: [Set<String>] = [
+      ["nasr", "cifp"], ["nasr"], ["cifp"], ["dof"], ["aircraft"], ["ourairports"], ["openaip"],
+      ["uk_aip"], ["uk_obstacles"], ["ofm"]
+    ]
     guard allowed.contains(sources),
       sources.count == downloads.count
     else { throw StorageError.invalidImport("Publish one source or a NASR/CIFP cycle.") }
@@ -75,16 +80,19 @@ enum RemoteIngestion {
         allowedURL(download.url, source: download.source),
         ISO8601DateFormatter().date(from: download.effectiveFrom) != nil,
         download.effectiveUntil.map({ $0 > Date.now.ISO8601Format() }) != false,
-        download.source == "aircraft" || download.effectiveUntil != nil
+        SourceName(rawValue: download.source)?.requiresExpiry == false
+          || download.effectiveUntil != nil
       else { throw StorageError.sourceRejected("Invalid or expired source download metadata.") }
     }
   }
 
-  static func isPublished(_ download: SourceDownload, in versions: [SourceVersion]) -> Bool {
+  static func publishedVersion(of download: SourceDownload, in versions: [SourceVersion])
+    -> SourceVersion?
+  {
     guard download.etag != nil || download.lastModified != nil,
       let metadata = try? Value.encoded(download)
-    else { return false }
-    return versions.contains {
+    else { return nil }
+    return versions.first {
       $0.source.rawValue == download.source && $0.parserRevision == revision(download.source)
         && $0.validation?["download"] == metadata
     }
@@ -114,6 +122,8 @@ enum RemoteIngestion {
       }
       batch = try await AircraftImporter.parse(
         directory: directory, release: download.cycle, publishedAt: start)
+    case "ourairports", "openaip", "uk_aip", "uk_obstacles", "ofm":
+      throw StorageError.invalidImport("The \(download.source) importer is not available.")
     default: throw StorageError.invalidImport("Unknown source.")
     }
     let versions = try batch.versions.map { version in

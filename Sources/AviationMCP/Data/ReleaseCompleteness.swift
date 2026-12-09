@@ -8,12 +8,13 @@ struct ReleaseCompleteness {
   private static let maximumCountDrop = 0.1
   private static let minimumComparableCount = 100
 
-  let baselines: [SourceName: SourceVersion]
+  let baselines: [SourcePartition: SourceVersion]
 
   init(snapshot: SourceSnapshot) {
+    let partitions = Set(snapshot.ranked.keys).union(snapshot.next.keys)
     baselines = Dictionary(
-      uniqueKeysWithValues: SourceName.allCases.compactMap { source in
-        snapshot.baseline(for: source).map { (source, $0) }
+      uniqueKeysWithValues: partitions.compactMap { partition in
+        snapshot.baseline(for: partition).map { (partition, $0) }
       })
   }
 
@@ -34,7 +35,7 @@ struct ReleaseCompleteness {
   }
 
   private func missingRecords(_ version: SourceVersion, counts: [String: Int]) -> [String] {
-    guard let baseline = baselines[version.source],
+    guard let baseline = baselines[version.partition],
       let published = baseline.validation?["record_counts"]?.objectValue
     else { return [] }
     return published.keys.sorted().compactMap { kind in

@@ -52,10 +52,10 @@ struct `Normalized source imports` {
       id: UUID(), source: .aircraft, cycle: aircraft.cycle, effectiveFrom: now, effectiveUntil: nil,
       checksum: "fixture", parserRevision: AircraftImporter.revision, validated: true)
     version.validation = ["download": try .encoded(aircraft)]
-    #expect(RemoteIngestion.isPublished(aircraft, in: [version]))
+    #expect(RemoteIngestion.publishedVersion(of: aircraft, in: [version]) != nil)
     var changed = aircraft
     changed.etag = "updated"
-    #expect(!RemoteIngestion.isPublished(changed, in: [version]))
+    #expect(RemoteIngestion.publishedVersion(of: changed, in: [version]) == nil)
     #expect(throws: StorageError.self) { try RemoteIngestion.validate([nasr[0]]) }
   }
 
@@ -67,8 +67,10 @@ struct `Normalized source imports` {
         checksum: checksum, parserRevision: DOFImporter.revision, validated: true)
     }
     let published = version("fixture")
-    #expect(StagedImport(versions: [version("fixture")], records: []).isPublished(in: [published]))
-    #expect(!StagedImport(versions: [version("revised")], records: []).isPublished(in: [published]))
+    #expect(
+      StagedImport(versions: [version("fixture")], records: []).repeated(in: [published]) != nil)
+    #expect(
+      StagedImport(versions: [version("revised")], records: []).repeated(in: [published]) == nil)
   }
 
   @Test
