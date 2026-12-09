@@ -267,11 +267,11 @@ extension OurAirportsImporter {
 
   private static func navaidFamily(_ type: String) -> NavaidFamily? {
     if type.contains("VOR") {
-      .VOR
+      .vor
     } else if type.contains("NDB") {
-      .NDB
+      .ndb
     } else if type.contains("DME") || type.contains("TACAN") {
-      .DME
+      .dme
     } else {
       nil
     }

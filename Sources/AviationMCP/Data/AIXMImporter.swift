@@ -26,7 +26,7 @@ enum AIXMImporter {
     }
     let countries = AIXMCountries.countries(of: release.source, dataset: release.dataset)
     var version = SourceVersion(
-      id: UUID(), source: release.source, cycle: release.cycle,
+      id: UUID(), source: release.source, dataset: release.dataset, cycle: release.cycle,
       effectiveFrom: release.effectiveFrom, effectiveUntil: release.effectiveUntil,
       checksum: Normalization.checksum(try Data(contentsOf: file, options: .mappedIfSafe)),
       parserRevision: revision, validated: true)
@@ -57,15 +57,13 @@ enum AIXMImporter {
   private static func metadata(
     _ release: Release, format: AIXMDataset.Format, countries: [String]
   ) -> [String: Value] {
-    var fields = NASRNormalization.fields([
+    NASRNormalization.fields([
       "format": .string(format.rawValue), "countries": .array(countries.map(Value.string)),
       "terms": [
         "license": .string(release.source.license),
         "attribution": .string(release.source.attribution)
       ]
     ])
-    if !release.dataset.isEmpty { fields["dataset"] = .string(release.dataset) }
-    return fields
   }
 }
 

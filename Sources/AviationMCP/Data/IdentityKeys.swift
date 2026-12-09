@@ -3,7 +3,9 @@ import Foundation
 /// The kind of radio navaid an identity key names; combined facilities collapse to the
 /// component a pilot tunes, so a VORTAC and a VOR/DME with one identifier share a key.
 enum NavaidFamily: String, Sendable {
-  case VOR, NDB, DME
+  case vor = "VOR"
+  case ndb = "NDB"
+  case dme = "DME"
 }
 
 /// Source-independent keys that identify one real-world entity across sources. A key is a

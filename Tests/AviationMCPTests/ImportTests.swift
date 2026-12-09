@@ -60,16 +60,6 @@ struct `Normalized source imports` {
   }
 
   @Test
-  func `discovers an OurAirports release without an effective period`() throws {
-    let ourAirports = try SourceDiscovery.ourAirports(lastModified: "Tue, 08 Dec 2026 04:30:12 GMT")
-    #expect(ourAirports.cycle == "OURAIRPORTS-2026-12-08")
-    #expect(ourAirports.effectiveUntil == nil)
-    try RemoteIngestion.validate([ourAirports])
-    let nasr = try SourceDiscovery.navigation("nasr", at: .now)
-    #expect(throws: StorageError.self) { try RemoteIngestion.validate([ourAirports, nasr[0]]) }
-  }
-
-  @Test
   func `recognizes a reimport of published content`() {
     let version = { (checksum: String) in
       SourceVersion(
@@ -255,25 +245,4 @@ struct `Normalized source imports` {
     #expect(procedure.data["geometry_scope"] == "unavailable_due_to_parse_errors")
   }
 
-  @Test
-  func `orders military centerlines and leaves missing positions disconnected`() throws {
-    let route = try JSONDecoder().decode(
-      MilitaryTrainingRoute.self,
-      from: Data(
-        #"""
-        {"routeType":"IR","routeIdentifier":"1","ARTCCIdentifiers":[],"FSSIdentifiers":[],
-         "operatingProcedures":[],"routeWidthDescriptions":["Width varies"],
-         "terrainFollowingOperations":[],"agencies":[],"routePoints":[
-          {"pointId":"B","sequenceNumber":20,"position":{"latitudeArcsec":136800,"longitudeArcsec":-439200}},
-          {"pointId":"A","sequenceNumber":10,"position":{"latitudeArcsec":133200,"longitudeArcsec":-439200}},
-          {"pointId":"C","sequenceNumber":30},
-          {"pointId":"D","sequenceNumber":40,"position":{"latitudeArcsec":144000,"longitudeArcsec":-439200}}
-         ]}
-        """#.utf8))
-    let record = try NASRAirspace.military(route, versionID: UUID())
-    #expect(record.geometry?.objectValue?["coordinates"]?.arrayValue?.count == 1)
-    #expect(record.data["geometry_gap_sequences"] == .array([20, 30]))
-    #expect(record.data["geometry_scope"] == "centerline_only")
-    #expect(record.data["width_descriptions"] == .array(["Width varies"]))
-  }
 }

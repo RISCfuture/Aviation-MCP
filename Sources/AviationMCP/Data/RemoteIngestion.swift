@@ -105,6 +105,21 @@ enum RemoteIngestion {
     }
   }
 
+  private static func effectiveFrom(of download: SourceDownload) throws -> Date {
+    try boundary(download.effectiveFrom, of: download)
+  }
+
+  private static func effectiveUntil(of download: SourceDownload) throws -> Date {
+    try boundary(download.effectiveUntil, of: download)
+  }
+
+  private static func boundary(_ text: String?, of download: SourceDownload) throws -> Date {
+    guard let text, let date = ISO8601DateFormatter().date(from: text) else {
+      throw StorageError.sourceRejected("The \(download.source) release boundaries are invalid.")
+    }
+    return date
+  }
+
   static func stage(_ download: SourceDownload) async throws -> StagedImport {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -116,32 +131,22 @@ enum RemoteIngestion {
     case "cifp":
       batch = try await CIFPImporter.parse(extract(archive, named: "FAACIFP18", to: directory))
     case "dof":
-      guard let start = ISO8601DateFormatter().date(from: download.effectiveFrom),
-        let endText = download.effectiveUntil,
-        let end = ISO8601DateFormatter().date(from: endText)
-      else { throw StorageError.sourceRejected("DOF release boundaries are invalid.") }
       batch = try await DOFImporter.parse(
         extract(archive, named: "DOF.DAT", to: directory),
-        effectiveFrom: start, effectiveUntil: end)
+        effectiveFrom: effectiveFrom(of: download), effectiveUntil: effectiveUntil(of: download))
     case "uk_aip", "uk_obstacles":
       let file = try await extractedFile(
         in: archive, to: directory, matching: natsEntryPrefix(download))
       batch = try parseAIXM(download, file: file)
     case "ofm": batch = try parseAIXM(download, file: archive)
     case "aircraft":
-      guard let start = ISO8601DateFormatter().date(from: download.effectiveFrom) else {
-        throw StorageError.sourceRejected("Aircraft snapshot date is invalid.")
-      }
       batch = try await AircraftImporter.parse(
-        directory: directory, release: download.cycle, publishedAt: start)
+        directory: directory, release: download.cycle, publishedAt: effectiveFrom(of: download))
     case "openaip":
       throw StorageError.invalidImport("The \(download.source) importer is not available.")
     case "ourairports":
-      guard let start = ISO8601DateFormatter().date(from: download.effectiveFrom) else {
-        throw StorageError.sourceRejected("OurAirports release date is invalid.")
-      }
       batch = try await OurAirportsImporter.parse(
-        directory: directory, release: download.cycle, publishedAt: start)
+        directory: directory, release: download.cycle, publishedAt: effectiveFrom(of: download))
     default: throw StorageError.invalidImport("Unknown source.")
     }
     let versions = try batch.versions.map { version in

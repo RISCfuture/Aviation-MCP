@@ -5,9 +5,9 @@ import SwiftNASR
 extension NavaidFamily {
   init?(_ type: Navaid.FacilityType) {
     switch type {
-    case .VOR, .VORTAC, .VOR_DME, .VOT: self = .VOR
-    case .NDB, .NDB_DME, .UHF_NDB, .marineNDB, .marineNDB_DME: self = .NDB
-    case .DME, .TACAN: self = .DME
+    case .VOR, .VORTAC, .VOR_DME, .VOT: self = .vor
+    case .NDB, .NDB_DME, .UHF_NDB, .marineNDB, .marineNDB_DME: self = .ndb
+    case .DME, .TACAN: self = .dme
     case .fanMarker, .consolan, .LFR: return nil
     }
   }
@@ -61,7 +61,10 @@ enum NASRNavigation {
       version: versionID, kind: "awos",
       identity: .init(id: station.id, identifier: station.id, name: station.city ?? station.id),
       position: station.position)
-    record.country = station.country.flatMap { Territory.fromNames(stateName: nil, countryName: $0) }
+    record.country =
+      station.country.flatMap {
+        Territory.fromNames(stateName: nil, countryName: $0)
+      }
       ?? Territory.fromStateCode(station.stateCode)
     record.data = NASRNormalization.fields([
       "station_type": .string(station.type.rawValue), "commissioned": .bool(station.isCommissioned),
