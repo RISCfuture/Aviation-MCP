@@ -27,11 +27,15 @@ enum SourceChecks {
       }
       candidates = try SourceDiscovery.obstacles(html, at: instant)
     case "aircraft":
-      let (_, response) = try await request(SourceDiscovery.aircraftWorkbook, method: "HEAD")
-      guard let modified = response.value(forHTTPHeaderField: "Last-Modified") else {
-        throw SourceDiscoveryError("FAA aircraft workbook has no snapshot timestamp.")
-      }
-      candidates = [try SourceDiscovery.aircraft(lastModified: modified)]
+      candidates = [
+        try SourceDiscovery.aircraft(
+          lastModified: await lastModified(of: SourceDiscovery.aircraftWorkbook))
+      ]
+    case "ourairports":
+      candidates = [
+        try SourceDiscovery.ourAirports(
+          lastModified: await lastModified(of: SourceDiscovery.ourAirportsAirports))
+      ]
     default:
       throw SourceDiscoveryError("Unknown source: \(source).")
     }
@@ -47,6 +51,16 @@ enum SourceChecks {
       available.append(candidate)
     }
     return available
+  }
+
+  /// The timestamp of the snapshot at `address`, which a source without published release dates
+  /// supplies as its only version.
+  private static func lastModified(of address: String) async throws -> String {
+    let (_, response) = try await request(address, method: "HEAD")
+    guard let modified = response.value(forHTTPHeaderField: "Last-Modified") else {
+      throw SourceDiscoveryError("Source \(address) has no snapshot timestamp.")
+    }
+    return modified
   }
 
   /// Requests `address`, retrying timeouts, dropped connections and server errors.
