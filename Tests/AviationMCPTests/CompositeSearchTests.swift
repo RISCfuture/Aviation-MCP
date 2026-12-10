@@ -152,33 +152,49 @@ extension `Transactional publication` {
     }
   }
 
+  private func expectCommunityWarning(
+    _ expected: Bool, dataset: String, kept communityID: String = "oa-b",
+    errors: [[String: Value]], resultCountry: String = "US",
+    community: (@Sendable (SourceVersion) -> AviationRecord)? = nil,
+    arguments: [String: Value] = [:]
+  ) async throws {
+    try await withDatabase { store in
+      let cifp = Self.version(.cifp)
+      var openAIP = Self.freshVersion(.openaip, dataset: dataset)
+      openAIP.validation = [
+        "parse_errors": ["count": 1, "samples": .array(errors.map(Value.object))]
+      ]
+      let communityRecords =
+        community.map { [$0(openAIP)] }
+        ?? Self.communityUSAirspace(openAIP).filter { $0.id == communityID }
+      let official = Self.faaAirspace(cifp).map { record in
+        var record = record
+        record.country = resultCountry
+        return record
+      }
+      try await store.publish([cifp, openAIP], records: official + communityRecords)
+      let warnings = try await PeriodicQueries(store: store).search(
+        kinds: ["airspace"], sources: [.cifp], arguments: ToolArguments(arguments)
+      ).warnings
+      #expect(warnings.contains { $0.contains("openaip") } == expected)
+    }
+  }
+
+  private static let lostAirspace: [[String: Value]] = [
+    ["kind": "airspace", "record_id": "lost"]
+  ]
+
   @Test
   func `warns of parse errors of sources in the result's countries only`() async throws {
-    func expectCommunityWarning(
-      _ expected: Bool, dataset: String, kept communityID: String, errors: [[String: Value]]
-    ) async throws {
-      try await withDatabase { store in
-        let cifp = Self.version(.cifp)
-        var openAIP = Self.freshVersion(.openaip, dataset: dataset)
-        openAIP.validation = [
-          "parse_errors": ["count": 1, "samples": .array(errors.map(Value.object))]
-        ]
-        let community = Self.communityUSAirspace(openAIP).filter { $0.id == communityID }
-        try await store.publish([cifp, openAIP], records: Self.faaAirspace(cifp) + community)
-        let warnings = try await PeriodicQueries(store: store).search(
-          kinds: ["airspace"], sources: [.cifp], arguments: ToolArguments([:])
-        ).warnings
-        #expect(warnings.contains { $0.contains("openaip") } == expected)
-      }
-    }
-    let lost: [[String: Value]] = [["kind": "airspace", "record_id": "lost"]]
     let unattributed: [[String: Value]] = [["record_id": "lost"]]
+    let lost = Self.lostAirspace
     try await expectCommunityWarning(true, dataset: "US", kept: "oa-b", errors: lost)
     try await expectCommunityWarning(true, dataset: "US", kept: "oa-e", errors: lost)
     try await expectCommunityWarning(true, dataset: "US", kept: "oa-b", errors: unattributed)
     try await expectCommunityWarning(false, dataset: "AT", kept: "oa-b", errors: lost)
     try await expectCommunityWarning(
       false, dataset: "US", kept: "oa-b", errors: [["kind": "obstacle", "record_id": "lost"]])
+    try await expectCommunityWarning(true, dataset: "US", errors: lost, resultCountry: "PR")
   }
 
   @Test

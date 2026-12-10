@@ -36,14 +36,24 @@ extension SourceVersion {
 
   private func covers(kind: String, countries: Set<String>?) -> Bool {
     guard let countries, let territory = territory(kind: kind) else { return true }
-    return !territory.isDisjoint(with: countries)
+    return !territory.isDisjoint(with: Self.nationally(countries))
+  }
+
+  /// `countries` with the United States and each of its territories replaced by `US`, so that a
+  /// dataset published for the United States matches a territory's records and the reverse.
+  private static func nationally(_ countries: Set<String>) -> Set<String> {
+    Set(countries.map { SourceName.unitedStatesAndTerritories.contains($0) ? "US" : $0 })
   }
 
   /// The countries the version's data lies in for a kind, or nil when it is not limited to any.
   private func territory(kind: String) -> Set<String>? {
-    guard source.partitioned else { return source.coverage(kind: kind).countries }
-    if source == .openaip { return [dataset] }
-    return AIXMSource(source, dataset: dataset).map { Set($0.countries.map(\.identifier)) }
+    guard source.partitioned else {
+      return source.coverage(kind: kind).countries.map(Self.nationally)
+    }
+    if source == .openaip { return Self.nationally([dataset]) }
+    return AIXMSource(source, dataset: dataset).map {
+      Self.nationally(Set($0.countries.map(\.identifier)))
+    }
   }
 
   private var parseErrorSamples: [[String: Value]] {
