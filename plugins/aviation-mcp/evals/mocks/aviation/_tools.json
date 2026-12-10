@@ -2,7 +2,7 @@
   "tools": [
     {
       "name": "find_airports",
-      "description": "Search current FAA airports by identifier, name, position, runway length or surface. Records include runways, elevation in feet MSL and CTAF/UNICOM frequencies.",
+      "description": "Search airports worldwide by ICAO, FAA or IATA identifier, name, position, runway length or surface. Records include runways, elevation in feet MSL and CTAF/UNICOM frequencies, and come from the best available source, each result naming its authority and standing.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -56,7 +56,7 @@
             "type": "number"
           },
           "order": {
-            "description": "nearest sorts by distance from latitude/longitude, which it requires, and is the default when they are given; identifier sorts alphabetically and is the default otherwise.",
+            "description": "nearest sorts by distance from latitude/longitude, which it requires, and is the default with them. Text queries default to exact and prefix matches first; else identifier.",
             "enum": [
               "identifier",
               "nearest"
@@ -91,7 +91,7 @@
     },
     {
       "name": "get_airport",
-      "description": "Get one airport and its runways by FAA location identifier or ICAO code (SQL or KSQL). An identifier shared by several airports returns candidates; select one with record_id.",
+      "description": "Get one airport and its runways by ICAO code, FAA location identifier or IATA code (KSQL, SQL). An identifier shared by several airports returns candidates; select one with record_id.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -102,7 +102,7 @@
             "type": "string"
           },
           "record_id": {
-            "description": "The id of one record from an earlier result, to select a single candidate.",
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
             "maxLength": 16384,
             "minLength": 1,
             "type": "string"
@@ -116,7 +116,7 @@
     },
     {
       "name": "find_navigation",
-      "description": "Find navaids, fixes, ILS facilities, holds, flight service stations and AWOS/ASOS stations in the current cycle by identifier, name or position.",
+      "description": "Find navaids, fixes, ILS facilities, holds, flight service stations, AWOS/ASOS stations and reporting points by identifier, name or position, from the best available source for each.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -139,7 +139,7 @@
             "type": "string"
           },
           "kinds": {
-            "description": "Record kinds to search. Defaults to all: navaid, fix, ils, hold, fss, awos.",
+            "description": "Record kinds to search. Defaults to all: navaid, fix, ils, hold, fss, awos, reporting_point.",
             "items": {
               "enum": [
                 "navaid",
@@ -147,7 +147,8 @@
                 "ils",
                 "hold",
                 "fss",
-                "awos"
+                "awos",
+                "reporting_point"
               ],
               "type": "string"
             },
@@ -174,7 +175,7 @@
             "type": "number"
           },
           "order": {
-            "description": "nearest sorts by distance from latitude/longitude, which it requires, and is the default when they are given; identifier sorts alphabetically and is the default otherwise.",
+            "description": "nearest sorts by distance from latitude/longitude, which it requires, and is the default with them. Text queries default to exact and prefix matches first; else identifier.",
             "enum": [
               "identifier",
               "nearest"
@@ -229,7 +230,7 @@
             "type": "boolean"
           },
           "record_id": {
-            "description": "The id of one record from an earlier result, to select a single candidate.",
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
             "maxLength": 16384,
             "minLength": 1,
             "type": "string"
@@ -243,7 +244,7 @@
     },
     {
       "name": "find_routes",
-      "description": "Find preferred IFR routes and coded departure routes by origin, destination or identifier; airport matches either end.",
+      "description": "Find preferred U.S. IFR routes and coded departure routes by origin, destination or identifier; airport matches either end.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -308,8 +309,67 @@
       }
     },
     {
+      "name": "resolve_route",
+      "description": "Resolve a route string of airports, fixes, navaids, airways, departures, arrivals and coordinates into ordered legs with distance and course, and [longitude, latitude] paths usable as the route of query_airspace, query_obstacles and query_terrain. Resolves against the FAA's U.S. navigation data, so elements outside it are unresolved; approaches are not included. Ambiguous identifiers return candidates and are never guessed; choose them with selections.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "arrival_runway": {
+            "description": "Arrival runway, such as 28R, to include the arrival's runway transition.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "departure_runway": {
+            "description": "Departure runway, such as 28R, to include the departure's runway transition.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "include_geometry": {
+            "default": false,
+            "description": "Include line and polygon GeoJSON geometry, which can be large. Point positions are always included. Defaults to false.",
+            "type": "boolean"
+          },
+          "route_string": {
+            "description": "Route elements separated by spaces or dots, such as KOAK SNS V25 PRB KSBP: airports (first and last only), fixes, navaids, airways, a departure after the origin, an arrival before the destination, DCT, ICAO coordinates such as 3730N12200W, and a navaid with magnetic bearing and distance such as SNS090020. At most 60 elements.",
+            "maxLength": 1024,
+            "minLength": 3,
+            "type": "string"
+          },
+          "selections": {
+            "description": "Choices for ambiguous elements: index is the element's zero-based index and record_id is the id of one of its candidates from an earlier result.",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "index": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "record_id": {
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "index",
+                "record_id"
+              ],
+              "type": "object"
+            },
+            "maxItems": 60,
+            "type": "array"
+          }
+        },
+        "required": [
+          "route_string"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "name": "query_airspace",
-      "description": "Find airspace containing or near a position or route, optionally at an MSL altitude, or by identifier or airport. Results give distance_nm and whether the reference is inside; ARTCC facility and boundary point records do not establish containment.",
+      "description": "Find airspace containing or near a position or route, optionally at an MSL altitude, or by identifier or airport, from official and community sources. Results give distance_nm and whether the reference is inside; ARTCC facility and boundary point records do not establish containment.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -378,7 +438,7 @@
             "type": "number"
           },
           "order": {
-            "description": "nearest sorts by distance from latitude/longitude, which it requires, and is the default when they are given; identifier sorts alphabetically and is the default otherwise.",
+            "description": "nearest sorts by distance from latitude/longitude, which it requires, and is the default with them. Text queries default to exact and prefix matches first; else identifier.",
             "enum": [
               "identifier",
               "nearest"
@@ -514,7 +574,7 @@
             "type": "string"
           },
           "record_id": {
-            "description": "The id of one record from an earlier result, to select a single candidate.",
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
             "maxLength": 16384,
             "minLength": 1,
             "type": "string"
@@ -534,7 +594,7 @@
     },
     {
       "name": "query_obstacles",
-      "description": "Find obstacles near coordinates, a route, an airport/runway departure sector or an exact procedure_id; highest ordering uses MSL elevation.",
+      "description": "Find obstacles near coordinates, a route, an airport/runway departure sector or an exact procedure_id; highest ordering uses MSL elevation. Coverage varies by source: U.S. records are exhaustive, others list only what their source publishes.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -651,7 +711,7 @@
     },
     {
       "name": "get_weather",
-      "description": "Get weather for a station or position at a time: the covering AWC METAR and the TAF in force, from the nearest reporting station when needed. Modeled Open-Meteo values are kept apart in model_supplement. Altimeter is in inHg and hPa; visibility in statute miles.",
+      "description": "Get weather for a station or position at a time: the covering AWC METAR and the TAF in force, from the nearest reporting station when needed. Modeled Open-Meteo values are kept apart in model_supplement. Altimeter is in inHg and hPa; visibility in statute miles. When no report or forecast covers the time, the result is empty with completeness unavailable and a warning, not an error; weather_unavailable means a provider failed.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -752,7 +812,7 @@
     },
     {
       "name": "query_notams",
-      "description": "Find NOTAMs overlapping a time window for an airport or position, including overlying-ARTCC area NOTAMs such as TFRs; runway and procedure text matches are listed first.",
+      "description": "Find U.S. NOTAMs overlapping a time window for an airport or position, including overlying-ARTCC area NOTAMs such as TFRs; runway and procedure text matches are listed first.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -933,7 +993,7 @@
     },
     {
       "name": "get_data_status",
-      "description": "Report each source's effective cycle, availability, parse errors and next version.",
+      "description": "Report each source's authority, effective cycle, standing (current, stale or expired), availability, parse errors and next version.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {},
@@ -1749,6 +1809,544 @@
         },
         "required": [
           "aircraft",
+          "solve_for"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "sf50_takeoff_performance",
+      "description": "Cirrus SF50 Vision Jet takeoff ground run and distance over a 50 ft screen, with the wind, slope and surface corrections applied, takeoff climb gradient, margins against the runway, an optional obstacle and AFM limitation notes. Deprecated alias of takeoff_performance, to be removed: it takes aircraft_generation where takeoff_performance takes aircraft {\"type\": \"sf50\", \"generation\": …}. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "aircraft_generation": {
+            "description": "SF50 generation: g1, g2, g2_updated_thrust (G2 with the updated thrust schedule), g2_plus or g3.",
+            "enum": [
+              "g1",
+              "g2",
+              "g2_updated_thrust",
+              "g2_plus",
+              "g3"
+            ],
+            "type": "string"
+          },
+          "airport": {
+            "description": "Airport as an FAA location identifier or ICAO code, such as OAK or KOAK; runway data comes from the current NASR cycle and weather from the nearest report and forecast.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "altimeter_inhg": {
+            "description": "Altimeter setting in inches of mercury.",
+            "maximum": 32,
+            "minimum": 26,
+            "type": "number"
+          },
+          "available_takeoff_distance_ft": {
+            "description": "Takeoff distance available (TODA) in feet. Defaults to the published TODA, or to the takeoff run available.",
+            "maximum": 30000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "available_takeoff_run_ft": {
+            "description": "Takeoff run available (TORA) in feet, such as one a NOTAM shortens. Required without airport.",
+            "maximum": 30000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "elevation_ft": {
+            "description": "Runway elevation in feet MSL, replacing the threshold elevation. Required without airport.",
+            "maximum": 15000,
+            "minimum": -1500,
+            "type": "number"
+          },
+          "model": {
+            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "enum": [
+              "tabular",
+              "regression"
+            ],
+            "type": "string"
+          },
+          "obstacle_distance_ft": {
+            "description": "Distance of the obstacle beyond the departure end of the runway in feet. Requires obstacle_height_ft.",
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "obstacle_height_ft": {
+            "description": "Height of an obstacle above the runway in feet. Requires obstacle_distance_ft.",
+            "maximum": 3000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "runway": {
+            "description": "Runway end, such as 28R. Required with airport.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "runway_heading_true_deg": {
+            "description": "Runway true heading in degrees. Required without airport.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "safety_factor": {
+            "description": "Multiplier applied to the calculated distances. Defaults to 1.",
+            "maximum": 3,
+            "minimum": 1,
+            "type": "number"
+          },
+          "slope_percent": {
+            "description": "Runway slope in percent, positive uphill in the direction of travel.",
+            "maximum": 5,
+            "minimum": -5,
+            "type": "number"
+          },
+          "surface": {
+            "description": "Runway surface; turf applies the manual's unpaved correction.",
+            "enum": [
+              "paved",
+              "grooved",
+              "pfc",
+              "turf"
+            ],
+            "type": "string"
+          },
+          "temperature_c": {
+            "description": "Outside air temperature in °C.",
+            "maximum": 60,
+            "minimum": -60,
+            "type": "number"
+          },
+          "time": {
+            "description": "Time of the takeoff or landing, ISO 8601 with a time zone. Defaults to now. Weather is the METAR within an hour, otherwise the TAF and the Open-Meteo model.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "weight_lb": {
+            "description": "Aircraft weight in pounds.",
+            "maximum": 7000,
+            "minimum": 3000,
+            "type": "number"
+          },
+          "wind_direction_true_deg": {
+            "description": "Wind direction in degrees true, the direction the wind blows from.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_speed_kt": {
+            "description": "Steady wind speed in knots.",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "aircraft_generation",
+          "weight_lb"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "sf50_landing_performance",
+      "description": "Cirrus SF50 Vision Jet landing Vref, ground run and distance from 50 ft, with corrections for wind, slope, surface and runway contamination, the AFM go-around climb gradient and margins against the runway. Deprecated alias of landing_performance, to be removed: it takes aircraft_generation where landing_performance takes aircraft {\"type\": \"sf50\", \"generation\": …}. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "aircraft_generation": {
+            "description": "SF50 generation: g1, g2, g2_updated_thrust (G2 with the updated thrust schedule), g2_plus or g3.",
+            "enum": [
+              "g1",
+              "g2",
+              "g2_updated_thrust",
+              "g2_plus",
+              "g3"
+            ],
+            "type": "string"
+          },
+          "airport": {
+            "description": "Airport as an FAA location identifier or ICAO code, such as OAK or KOAK; runway data comes from the current NASR cycle and weather from the nearest report and forecast.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "altimeter_inhg": {
+            "description": "Altimeter setting in inches of mercury.",
+            "maximum": 32,
+            "minimum": 26,
+            "type": "number"
+          },
+          "available_landing_distance_ft": {
+            "description": "Landing distance available (LDA) in feet, such as one a NOTAM shortens. Required without airport.",
+            "maximum": 30000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "contamination": {
+            "description": "Runway contamination, where the aircraft's manuals have figures for it: an aircraft with the contamination capability takes any type on landing, and one with wet_unpaved_correction takes wet on a turf runway for takeoff and landing. water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc.",
+            "enum": [
+              "wet",
+              "water_or_slush",
+              "slush_or_wet_snow",
+              "dry_snow",
+              "compact_snow",
+              "rwycc"
+            ],
+            "type": "string"
+          },
+          "contamination_depth_in": {
+            "description": "Contaminant depth in inches.",
+            "maximum": 4,
+            "minimum": 0,
+            "type": "number"
+          },
+          "elevation_ft": {
+            "description": "Runway elevation in feet MSL, replacing the threshold elevation. Required without airport.",
+            "maximum": 15000,
+            "minimum": -1500,
+            "type": "number"
+          },
+          "flaps": {
+            "description": "Landing flap setting, among those the aircraft's manuals give figures for; the _ice settings are with ice protection on. Defaults to 100.",
+            "enum": [
+              "up",
+              "up_ice",
+              "50",
+              "50_ice",
+              "100"
+            ],
+            "type": "string"
+          },
+          "model": {
+            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "enum": [
+              "tabular",
+              "regression"
+            ],
+            "type": "string"
+          },
+          "runway": {
+            "description": "Runway end, such as 28R. Required with airport.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "runway_heading_true_deg": {
+            "description": "Runway true heading in degrees. Required without airport.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "rwycc": {
+            "description": "Runway condition code, 1–6, for contamination rwycc.",
+            "maximum": 6,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "safety_factor": {
+            "description": "Multiplier applied to the calculated distances. Defaults to 1.",
+            "maximum": 3,
+            "minimum": 1,
+            "type": "number"
+          },
+          "slope_percent": {
+            "description": "Runway slope in percent, positive uphill in the direction of travel.",
+            "maximum": 5,
+            "minimum": -5,
+            "type": "number"
+          },
+          "surface": {
+            "description": "Runway surface; turf applies the manual's unpaved correction.",
+            "enum": [
+              "paved",
+              "grooved",
+              "pfc",
+              "turf"
+            ],
+            "type": "string"
+          },
+          "temperature_c": {
+            "description": "Outside air temperature in °C.",
+            "maximum": 60,
+            "minimum": -60,
+            "type": "number"
+          },
+          "time": {
+            "description": "Time of the takeoff or landing, ISO 8601 with a time zone. Defaults to now. Weather is the METAR within an hour, otherwise the TAF and the Open-Meteo model.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "vref_additive_kt": {
+            "description": "Speed added to Vref in knots, for an aircraft with the vref capability. Defaults to 0.",
+            "maximum": 20,
+            "minimum": 0,
+            "type": "number"
+          },
+          "weight_lb": {
+            "description": "Aircraft weight in pounds.",
+            "maximum": 7000,
+            "minimum": 3000,
+            "type": "number"
+          },
+          "wind_direction_true_deg": {
+            "description": "Wind direction in degrees true, the direction the wind blows from.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_speed_kt": {
+            "description": "Steady wind speed in knots.",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "aircraft_generation",
+          "weight_lb"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "sf50_climb_profile",
+      "description": "Cirrus SF50 Vision Jet climb gradient and rate by altitude from the field to a top altitude for every climb schedule, using forecast winds aloft. Deprecated alias of climb_profile, to be removed: it takes aircraft_generation where climb_profile takes aircraft {\"type\": \"sf50\", \"generation\": …}. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "aircraft_generation": {
+            "description": "SF50 generation: g1, g2, g2_updated_thrust (G2 with the updated thrust schedule), g2_plus or g3.",
+            "enum": [
+              "g1",
+              "g2",
+              "g2_updated_thrust",
+              "g2_plus",
+              "g3"
+            ],
+            "type": "string"
+          },
+          "airport": {
+            "description": "Airport as an FAA location identifier or ICAO code, such as OAK or KOAK; runway data comes from the current NASR cycle and weather from the nearest report and forecast.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "altimeter_inhg": {
+            "description": "Altimeter setting in inches of mercury.",
+            "maximum": 32,
+            "minimum": 26,
+            "type": "number"
+          },
+          "course_true_deg": {
+            "description": "True course flown during the climb, for ground gradients in the winds aloft.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "elevation_ft": {
+            "description": "Field elevation in feet MSL where the climb starts. Required without airport.",
+            "maximum": 15000,
+            "minimum": -1500,
+            "type": "number"
+          },
+          "model": {
+            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "enum": [
+              "tabular",
+              "regression"
+            ],
+            "type": "string"
+          },
+          "runway": {
+            "description": "Runway end whose threshold elevation the climb starts from.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "temperature_c": {
+            "description": "Surface temperature in °C. Replaces the forecast column with a calm one that holds this temperature's deviation from the standard atmosphere all the way up.",
+            "maximum": 60,
+            "minimum": -60,
+            "type": "number"
+          },
+          "time": {
+            "description": "Time of the climb, ISO 8601 with a time zone. Defaults to now. Winds aloft come from the Open-Meteo model at this hour.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "top_altitude_ft": {
+            "description": "Altitude in feet MSL the climb ends at, no higher than the aircraft's maximum operating altitude.",
+            "maximum": 31000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "weight_lb": {
+            "description": "Aircraft weight in pounds.",
+            "maximum": 7000,
+            "minimum": 3000,
+            "type": "number"
+          }
+        },
+        "required": [
+          "aircraft_generation",
+          "weight_lb",
+          "top_altitude_ft"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "sf50_takeoff_limits",
+      "description": "Cirrus SF50 Vision Jet maximum takeoff weight, or maximum outside air temperature at a weight, with the constraint that limits each. Deprecated alias of takeoff_limits, to be removed: it takes aircraft_generation where takeoff_limits takes aircraft {\"type\": \"sf50\", \"generation\": …}. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "aircraft_generation": {
+            "description": "SF50 generation: g1, g2, g2_updated_thrust (G2 with the updated thrust schedule), g2_plus or g3.",
+            "enum": [
+              "g1",
+              "g2",
+              "g2_updated_thrust",
+              "g2_plus",
+              "g3"
+            ],
+            "type": "string"
+          },
+          "airport": {
+            "description": "Airport as an FAA location identifier or ICAO code, such as OAK or KOAK; runway data comes from the current NASR cycle and weather from the nearest report and forecast.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "altimeter_inhg": {
+            "description": "Altimeter setting in inches of mercury.",
+            "maximum": 32,
+            "minimum": 26,
+            "type": "number"
+          },
+          "available_takeoff_distance_ft": {
+            "description": "Takeoff distance available (TODA) in feet. Defaults to the published TODA, or to the takeoff run available.",
+            "maximum": 30000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "available_takeoff_run_ft": {
+            "description": "Takeoff run available (TORA) in feet, such as one a NOTAM shortens. Required without airport.",
+            "maximum": 30000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "elevation_ft": {
+            "description": "Runway elevation in feet MSL, replacing the threshold elevation. Required without airport.",
+            "maximum": 15000,
+            "minimum": -1500,
+            "type": "number"
+          },
+          "minimum_weight_lb": {
+            "description": "Lightest weight the weight search considers. Defaults to 5,000 lb, the lightest weight the AFM takeoff data covers.",
+            "maximum": 7000,
+            "minimum": 3000,
+            "type": "number"
+          },
+          "model": {
+            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "enum": [
+              "tabular",
+              "regression"
+            ],
+            "type": "string"
+          },
+          "obstacle_distance_ft": {
+            "description": "Distance of the obstacle beyond the departure end of the runway in feet. Requires obstacle_height_ft.",
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "obstacle_height_ft": {
+            "description": "Height of an obstacle above the runway in feet. Requires obstacle_distance_ft.",
+            "maximum": 3000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "runway": {
+            "description": "Runway end, such as 15. Omit to calculate every end of the airport.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "runway_heading_true_deg": {
+            "description": "Runway true heading in degrees. Required without airport.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "safety_factor": {
+            "description": "Multiplier applied to the calculated distances. Defaults to 1.",
+            "maximum": 3,
+            "minimum": 1,
+            "type": "number"
+          },
+          "slope_percent": {
+            "description": "Runway slope in percent, positive uphill in the direction of travel.",
+            "maximum": 5,
+            "minimum": -5,
+            "type": "number"
+          },
+          "solve_for": {
+            "description": "weight finds the maximum takeoff weight at the conditions; temperature finds the maximum outside air temperature at weight_lb.",
+            "enum": [
+              "weight",
+              "temperature"
+            ],
+            "type": "string"
+          },
+          "surface": {
+            "description": "Runway surface; turf applies the manual's unpaved correction.",
+            "enum": [
+              "paved",
+              "grooved",
+              "pfc",
+              "turf"
+            ],
+            "type": "string"
+          },
+          "temperature_c": {
+            "description": "Outside air temperature in °C.",
+            "maximum": 60,
+            "minimum": -60,
+            "type": "number"
+          },
+          "time": {
+            "description": "Time of the takeoff or landing, ISO 8601 with a time zone. Defaults to now. Weather is the METAR within an hour, otherwise the TAF and the Open-Meteo model.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "weight_lb": {
+            "description": "Takeoff weight in pounds. Required when solve_for is temperature.",
+            "maximum": 7000,
+            "minimum": 3000,
+            "type": "number"
+          },
+          "wind_direction_true_deg": {
+            "description": "Wind direction in degrees true, the direction the wind blows from.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_speed_kt": {
+            "description": "Steady wind speed in knots.",
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "aircraft_generation",
           "solve_for"
         ],
         "type": "object"
