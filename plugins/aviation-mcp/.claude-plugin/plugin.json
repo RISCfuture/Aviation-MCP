@@ -1,6 +1,6 @@
 {
   "name": "aviation-mcp",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Query aviation data (most complete for the U.S.), worldwide terrain and Cirrus SF50 and SR22 performance with source cycles, provenance, and explicit coverage gaps.",
   "author": {
     "name": "Tim Morgan",
