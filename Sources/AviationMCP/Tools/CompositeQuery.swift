@@ -239,26 +239,23 @@ struct CompositeQuery: Sendable {
     ranking.filter { $0.kind == entry.kind && $0.rank < entry.rank }.map(\.version.id)
   }
 
-  /// The airspace classes, as `country:class`, that a better-ranked source lists in full.
+  /// The airspace classes, as `country:class`, that the entry's version drops in favor of a
+  /// better-ranked version: those the better version lists in full, and those the entry's own
+  /// source lists in full within countries the better version also covers. Either way, only the
+  /// better-ranked copy of a class appears.
   private func excludedClasses(for entry: KindRank) -> Set<String> {
-    ranking.filter { $0.kind == entry.kind && $0.rank < entry.rank }.reduce(into: []) {
-      let coverage = $1.version.source.coverage(kind: entry.kind)
-      for country in coverage.countries ?? [] {
-        $0.formUnion(coverage.exhaustiveClasses.map { "\(country):\($0)" })
+    let own = entry.version.source.coverage(kind: entry.kind)
+    return ranking.filter { $0.kind == entry.kind && $0.rank < entry.rank }.reduce(into: []) {
+      let better = $1.version
+      let coverage = better.source.coverage(kind: entry.kind)
+      let ownCountries = (own.countries ?? []).intersection(better.countries(kind: entry.kind))
+      for (classes, countries) in [
+        (coverage.exhaustiveClasses, coverage.countries ?? []),
+        (own.exhaustiveClasses, ownCountries)
+      ] {
+        for country in countries { $0.formUnion(classes.map { "\(country):\($0)" }) }
       }
     }
-  }
-
-  /// The class of an airspace record that the FAA publishes, such as `class_b` or `restricted`;
-  /// NULL for any other airspace.
-  private static var airspaceClass: SQLQueryString {
-    """
-    CASE WHEN aviation_records.data->>'airspace_type' = 'CTR'
-        AND aviation_records.data->>'icao_class' IN ('B', 'C', 'D')
-      THEN 'class_' || lower(aviation_records.data->>'icao_class')
-      WHEN aviation_records.data->>'airspace_type' IN ('restricted', 'prohibited', 'warning', 'alert')
-      THEN aviation_records.data->>'airspace_type' END
-    """
   }
 
   private func matchRadii(for entry: KindRank) -> (identity: Double?, proximity: Double?) {

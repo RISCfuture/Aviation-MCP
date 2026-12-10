@@ -46,34 +46,82 @@ extension `Transactional publication` {
     }
   }
 
+  private static func airspace(
+    _ version: SourceVersion, _ id: String, country: String, data: [String: Value]
+  ) -> AviationRecord {
+    var record = AviationRecord(
+      versionID: version.id, kind: "airspace", id: id, identifier: id, name: id)
+    record.geometry = Normalization.point(latitude: 37.62, longitude: -122.38)
+    record.country = country
+    record.data = data
+    return record
+  }
+
+  private static func communityAirspace(
+    _ version: SourceVersion, _ id: String, country: String, type: String, icaoClass: String
+  ) -> AviationRecord {
+    airspace(
+      version, id, country: country,
+      data: ["airspace_type": .string(type), "icao_class": .string(icaoClass)])
+  }
+
+  private static func faaAirspace(_ version: SourceVersion) -> [AviationRecord] {
+    [
+      airspace(
+        version, "faa-b", country: "US", data: ["airspace_type": "controlled", "class": "B"]),
+      airspace(
+        version, "faa-e", country: "US", data: ["airspace_type": "controlled", "class": "E"]),
+      airspace(
+        version, "faa-restricted", country: "US",
+        data: ["airspace_type": "special_use", "restrictive_type": "R"]),
+      airspace(
+        version, "faa-moa", country: "US",
+        data: ["airspace_type": "special_use", "restrictive_type": "M"])
+    ]
+  }
+
+  private static func communityUSAirspace(_ version: SourceVersion) -> [AviationRecord] {
+    [
+      communityAirspace(version, "oa-b", country: "US", type: "CTR", icaoClass: "B"),
+      communityAirspace(
+        version, "oa-restricted", country: "US", type: "restricted", icaoClass: "none"),
+      communityAirspace(version, "oa-e", country: "US", type: "CTA", icaoClass: "E")
+    ]
+  }
+
+  private func airspaceIDs(in store: AviationStore) async throws -> Set<String> {
+    let result = try await PeriodicQueries(store: store).search(
+      kinds: ["airspace"], sources: [.cifp], arguments: ToolArguments([:]))
+    return Set(result.results.compactMap { $0.objectValue?["id"]?.stringValue })
+  }
+
   @Test
   func `drops community airspace the FAA publishes in full and keeps the rest`() async throws {
     try await withDatabase { store in
       let (cifp, openAIP) = (Self.version(.cifp), Self.freshVersion(.openaip, dataset: "US"))
-      func airspace(
-        _ version: SourceVersion, _ id: String, country: String, type: String, icaoClass: String
-      ) -> AviationRecord {
-        var record = AviationRecord(
-          versionID: version.id, kind: "airspace", id: id, identifier: id, name: id)
-        record.geometry = Normalization.point(latitude: 37.62, longitude: -122.38)
-        record.country = country
-        record.data = ["airspace_type": .string(type), "icao_class": .string(icaoClass)]
-        return record
-      }
+      let swiss = Self.freshVersion(.openaip, dataset: "CH")
       try await store.publish(
-        [cifp, openAIP],
-        records: [
-          airspace(cifp, "faa-b", country: "US", type: "controlled", icaoClass: "B"),
-          airspace(openAIP, "oa-b", country: "US", type: "CTR", icaoClass: "B"),
-          airspace(openAIP, "oa-restricted", country: "US", type: "restricted", icaoClass: "none"),
-          airspace(openAIP, "oa-e", country: "US", type: "CTA", icaoClass: "E"),
-          airspace(openAIP, "oa-ch-b", country: "CH", type: "CTR", icaoClass: "B")
+        [cifp, openAIP, swiss],
+        records: Self.faaAirspace(cifp) + Self.communityUSAirspace(openAIP) + [
+          Self.communityAirspace(swiss, "oa-ch-b", country: "CH", type: "CTR", icaoClass: "B")
         ])
-      let result = try await PeriodicQueries(store: store).search(
-        kinds: ["airspace"], sources: [.cifp], arguments: ToolArguments([:]))
       #expect(
-        Set(result.results.compactMap { $0.objectValue?["id"]?.stringValue })
-          == ["faa-b", "oa-e", "oa-ch-b"])
+        try await airspaceIDs(in: store)
+          == ["faa-b", "faa-e", "faa-restricted", "faa-moa", "oa-e", "oa-ch-b"])
+    }
+  }
+
+  @Test
+  func `drops expired FAA airspace that current community airspace outranks`() async throws {
+    try await withDatabase { store in
+      let cifp = Self.version(
+        .cifp, from: .now.addingTimeInterval(-172_800), until: .now.addingTimeInterval(-86_400))
+      let openAIP = Self.freshVersion(.openaip, dataset: "US")
+      try await store.publish(
+        [cifp, openAIP], records: Self.faaAirspace(cifp) + Self.communityUSAirspace(openAIP))
+      #expect(
+        try await airspaceIDs(in: store)
+          == ["faa-e", "faa-moa", "oa-b", "oa-restricted", "oa-e"])
     }
   }
 }
