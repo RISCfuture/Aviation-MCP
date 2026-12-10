@@ -752,3 +752,22 @@ and `dotfiles/claude/settings.json`) were left untouched.
   initial execution path. Publication and purge still require schedule/manual
   events. Actionlint and YAML lint pass. The image-variable write was rejected
   by automatic approval review under policy never and is pending user action.
+
+## Multi-source data and text updates (2026-12-09)
+
+- The server stores every record per source and composes answers at query time
+  from NASR, CIFP, DOF, aircraft, OurAirports, OpenAIP, NATS UK AIP and
+  obstacles, and open flightmaps. The strict-expiry rule is replaced by a
+  priority rule: current official, current community, expired official, expired
+  community. Expired data is served, labelled, only where nothing better exists.
+- Results label each source with authority, current/stale/expired standing,
+  license and attribution.
+- The `MCPGateway` instructions, the tool descriptions that assumed U.S.-only
+  FAA data, `docs/operations.md`, `README.md`, the site terms, support and home
+  pages, the plugin metadata and the airport-briefing skill now describe the
+  priority rule, IATA and local identifier lookup, and the OpenAIP (CC BY-NC
+  4.0), open flightmaps and NATS terms.
+- The response-format evaluation measured 380 graded Claude conversations
+  across five presenters; the OpenAI half did not run for lack of API quota.
+- `docs/costs.md` is unchanged: no worldwide storage or ingestion measurements
+  have been recorded yet, so its estimates still describe the FAA-only data set.

@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aviation-mcp",
   "version": "1.2.0",
-  "description": "Query U.S. aviation data, worldwide terrain and Cirrus SF50 and SR22 performance with source cycles, provenance, and explicit coverage gaps.",
+  "description": "Query aviation data (most complete for the U.S.), worldwide terrain and Cirrus SF50 and SR22 performance with source cycles, provenance, and explicit coverage gaps.",
   "author": {
     "name": "Tim Morgan",
     "url": "https://aviation-mcp.org"
@@ -15,7 +15,7 @@
       "interface": {
         "displayName": "Aviation Data",
         "shortDescription": "Aviation data and terrain",
-        "longDescription": "Look up U.S. airports, runways, navigation, airspace, instrument procedures, obstacles, aircraft characteristics, aviation weather, and NOTAMs. Analyze worldwide Copernicus terrain and compute geographic distances and bearings. Plan Cirrus SF50 Vision Jet and SR22 takeoffs, landings, climbs, and takeoff limits from current runway data and weather, with skills that combine them with NOTAMs, procedures, terrain, and obstacles. Results identify source cycles, units, altitude datums, provenance, and coverage gaps. No Aviation MCP account is required. For research and planning; not certified navigation, dispatch, or obstacle-clearance approval, and performance figures are not approved by the FAA, the aircraft manufacturer, or any supplement holder.",
+        "longDescription": "Look up airports (most complete for the U.S.), runways, navigation, airspace, instrument procedures, obstacles, aircraft characteristics, aviation weather, and NOTAMs. Analyze worldwide Copernicus terrain and compute geographic distances and bearings. Plan Cirrus SF50 Vision Jet and SR22 takeoffs, landings, climbs, and takeoff limits from current runway data and weather, with skills that combine them with NOTAMs, procedures, terrain, and obstacles. Results identify source cycles, units, altitude datums, provenance, and coverage gaps. No Aviation MCP account is required. For research and planning; not certified navigation, dispatch, or obstacle-clearance approval, and performance figures are not approved by the FAA, the aircraft manufacturer, or any supplement holder.",
         "developerName": "Tim Morgan",
         "category": "Productivity",
         "capabilities": [

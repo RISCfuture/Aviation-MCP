@@ -1,6 +1,6 @@
 ---
 name: airport-briefing
-description: Brief a U.S. airport for a flight with Aviation MCP data — runways and declared distances, elevation and remarks, current and forecast weather, NOTAMs for the time window, instrument approaches, departures and arrivals, airspace, and the currency of every data source. Use when the user asks to brief, review or "tell me about" an airport before a departure or arrival, wants the conditions, NOTAMs and procedures at an airport for a time, or as the first step before Cirrus SF50 or SR22 performance planning.
+description: Brief an airport for a flight with Aviation MCP data — runways and declared distances, elevation and remarks, current and forecast weather, NOTAMs for the time window, instrument approaches, departures and arrivals, airspace, and the currency of every data source. Use when the user asks to brief, review or "tell me about" an airport before a departure or arrival, wants the conditions, NOTAMs and procedures at an airport for a time, or as the first step before Cirrus SF50 or SR22 performance planning.
 ---
 
 # Airport briefing
@@ -21,9 +21,10 @@ description: Brief a U.S. airport for a flight with Aviation MCP data — runway
 ## Steps
 
 1. **Data currency.** Call `get_data_status`. Report each source's effective cycle and
-   availability. The server never returns expired data; an unavailable source is reported
-   as such, with its reason. Say which parts of the briefing that affects.
-2. **Airport.** Call `get_airport` with `identifier` (FAA or ICAO). If several airports
+   availability. Note each source's authority and standing (current, stale or expired):
+   the server serves expired data, labelled, when nothing better exists, and reports a source
+   with no data as unavailable with its reason. Say which parts of the briefing that affects.
+2. **Airport.** Call `get_airport` with `identifier` (ICAO, FAA or IATA). If several airports
    share it, pick by `record_id` after confirming with the user. Report:
    - elevation (`elevation_msl_ft`), magnetic variation, tower and attendance hours;
    - each runway end: length, width, surface, `tora_ft`, `toda_ft`, `asda_ft`, `lda_ft`,
