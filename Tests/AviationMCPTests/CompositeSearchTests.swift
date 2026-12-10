@@ -115,13 +115,15 @@ extension `Transactional publication` {
   }
 
   @Test
-  func `warns of community parse errors only when community records are returned`() async throws {
-    func expectCommunityWarning(_ expected: Bool, communityID: String) async throws {
+  func `warns of parse errors of sources in the result's countries only`() async throws {
+    func expectCommunityWarning(
+      _ expected: Bool, dataset: String, kept communityID: String, errors: [[String: Value]]
+    ) async throws {
       try await withDatabase { store in
         let cifp = Self.version(.cifp)
-        var openAIP = Self.freshVersion(.openaip, dataset: "US")
+        var openAIP = Self.freshVersion(.openaip, dataset: dataset)
         openAIP.validation = [
-          "parse_errors": ["count": 1, "samples": [["kind": "airspace", "record_id": "lost"]]]
+          "parse_errors": ["count": 1, "samples": .array(errors.map(Value.object))]
         ]
         let community = Self.communityUSAirspace(openAIP).filter { $0.id == communityID }
         try await store.publish([cifp, openAIP], records: Self.faaAirspace(cifp) + community)
@@ -131,8 +133,14 @@ extension `Transactional publication` {
         #expect(warnings.contains { $0.contains("openaip") } == expected)
       }
     }
-    try await expectCommunityWarning(false, communityID: "oa-b")
-    try await expectCommunityWarning(true, communityID: "oa-e")
+    let lost: [[String: Value]] = [["kind": "airspace", "record_id": "lost"]]
+    let unattributed: [[String: Value]] = [["record_id": "lost"]]
+    try await expectCommunityWarning(true, dataset: "US", kept: "oa-b", errors: lost)
+    try await expectCommunityWarning(true, dataset: "US", kept: "oa-e", errors: lost)
+    try await expectCommunityWarning(true, dataset: "US", kept: "oa-b", errors: unattributed)
+    try await expectCommunityWarning(false, dataset: "AT", kept: "oa-b", errors: lost)
+    try await expectCommunityWarning(
+      false, dataset: "US", kept: "oa-b", errors: [["kind": "obstacle", "record_id": "lost"]])
   }
 
   @Test

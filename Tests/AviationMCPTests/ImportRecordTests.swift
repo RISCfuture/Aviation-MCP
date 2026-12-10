@@ -345,7 +345,10 @@ extension `Normalized source imports` {
     var parseErrors = try #require(version.validation?["parse_errors"]?.objectValue)
     parseErrors["count"] = .int((parseErrors["count"]?.intValue ?? 0) + 3)
     version.validation?["parse_errors"] = .object(parseErrors)
-    #expect(version.omissionWarnings(for: ["airport"]) == airportWarnings)
+    let unattributed = "3 records of nasr cycle 2026-10-29 could not be read and may be missing."
+    #expect(version.omissionWarnings(for: ["airport"]) == airportWarnings + [unattributed])
+    #expect(version.omissionWarnings(for: ["navaid"]) == [unattributed])
+    #expect(version.omissionWarnings(for: ["airport"], countries: ["CA"]).isEmpty)
   }
 
   @Test

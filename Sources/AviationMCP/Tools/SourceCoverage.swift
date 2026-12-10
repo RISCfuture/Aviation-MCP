@@ -1,21 +1,49 @@
+import Foundation
 import MCP
+import SwiftAIXM
 
 extension SourceVersion {
-  /// Warnings for parse errors that may have dropped records of the requested kinds.
+  /// Warnings for parse errors that may have dropped records of the requested kinds, when the
+  /// version's territory overlaps `countries`, the countries of the result, or when they are
+  /// unknown (nil).
   ///
   /// Field-level errors leave their record in place and mark it with `source_warnings`, so
   /// they don't affect results that don't include that record. Errors for other kinds don't
   /// affect these results at all. Errors without a kind, and those beyond the stored samples,
-  /// can't be attributed, so only `get_data_status` reports them.
-  func omissionWarnings(for kinds: [String]) -> [String] {
+  /// can't be attributed to a kind, so they count against every requested kind.
+  func omissionWarnings(for kinds: [String], countries: Set<String>? = nil) -> [String] {
     guard parseErrorCount > 0 else { return [] }
+    let relevant = kinds.filter { covers(kind: $0, countries: countries) }
+    guard !relevant.isEmpty else { return [] }
     let omissions = parseErrorSamples.filter { $0["field"] == nil }
-    return kinds.compactMap { kind -> String? in
+    let attributed = relevant.compactMap { kind -> String? in
       let count = omissions.count { $0["kind"]?.stringValue == kind }
       guard count > 0 else { return nil }
       return "\(source.rawValue) cycle \(cycle): \(count) \(kind) source record(s) could not be "
         + "parsed and may be missing from these results; get_data_status lists the parse errors."
     }
+    return attributed + unattributedWarnings(omissions: omissions)
+  }
+
+  private func unattributedWarnings(omissions: [[String: Value]]) -> [String] {
+    let beyondSamples = parseErrorCount - parseErrorSamples.count
+    let count = omissions.count { $0["kind"] == nil } + max(beyondSamples, 0)
+    guard count > 0 else { return [] }
+    return [
+      "\(count) records of \(source.rawValue) cycle \(cycle) could not be read and may be missing."
+    ]
+  }
+
+  private func covers(kind: String, countries: Set<String>?) -> Bool {
+    guard let countries, let territory = territory(kind: kind) else { return true }
+    return !territory.isDisjoint(with: countries)
+  }
+
+  /// The countries the version's data lies in for a kind, or nil when it is not limited to any.
+  private func territory(kind: String) -> Set<String>? {
+    guard source.partitioned else { return source.coverage(kind: kind).countries }
+    if source == .openaip { return [dataset] }
+    return AIXMSource(source, dataset: dataset).map { Set($0.countries.map(\.identifier)) }
   }
 
   private var parseErrorSamples: [[String: Value]] {

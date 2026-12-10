@@ -57,7 +57,7 @@ struct PeriodicQueries: Sendable {
         results: entities.map { ResultPresenter.present($0, sources: sources) },
         sources: sources.stamps)
       result.warnings =
-        Self.omissions(composite, sources, kinds, entities) + warnings + context.warnings
+        Self.omissions(composite, kinds, entities, airports) + warnings + context.warnings
       if rows.isEmpty { result.warnings += airports.emptyResultWarnings }
       if arguments.values["altitude_ft"] != nil {
         result.warnings.append(AirspaceAltitude.limitation)
@@ -107,15 +107,28 @@ struct PeriodicQueries: Sendable {
     if !result.warnings.isEmpty { result.completeness = "partial" }
   }
 
-  /// Parse-error warnings of the versions that contributed records, or of every version queried
-  /// when the result is empty.
+  /// Parse-error warnings of the queried versions that lie in the result's countries.
   private static func omissions(
-    _ composite: CompositeQuery, _ sources: ResultSources, _ kinds: [String],
-    _ entities: [CompositeEntity]
+    _ composite: CompositeQuery, _ kinds: [String], _ entities: [CompositeEntity],
+    _ airports: AirportReferences
   ) -> [String] {
-    composite.versions.map(\.version)
-      .filter { entities.isEmpty || sources.position(of: $0.id) != nil }
-      .flatMap { $0.omissionWarnings(for: kinds) }
+    let countries = resultCountries(entities, airports)
+    return composite.versions.map(\.version).flatMap {
+      $0.omissionWarnings(for: kinds, countries: countries)
+    }
+  }
+
+  /// The countries of the returned records, or of the requested airports when none are returned;
+  /// nil when either is unknown.
+  private static func resultCountries(
+    _ entities: [CompositeEntity], _ airports: AirportReferences
+  ) -> Set<String>? {
+    guard !entities.isEmpty else {
+      let countries = airports.countries
+      return countries.isEmpty ? nil : countries
+    }
+    let countries = entities.map { $0.record[SafeFields.country]?.stringValue }
+    return countries.contains(nil) ? nil : Set(countries.compactMap(\.self))
   }
 
   private static func coverage(
