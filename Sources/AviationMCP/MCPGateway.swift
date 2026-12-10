@@ -27,7 +27,8 @@ struct MCPGateway: Sendable {
     cycle; each record names its source ref in `source` and the refs of fields merged from \
     other sources in `fieldSources`, and `notices` explain data that is expired, stale or \
     community-maintained. Results also carry completeness; say \
-    which sources an answer used, and state when data is community maintained, stale or expired rather than presenting it as current. Community data is stale \
+    which sources an answer used, and state when data is community maintained, stale or expired rather than \
+    presenting it as current. Community data is stale \
     when it has not been refreshed within its threshold; official data is expired after its \
     effective period. A source with no data at all is reported as unavailable with the reason. \
     Error text begins with the error code. \
