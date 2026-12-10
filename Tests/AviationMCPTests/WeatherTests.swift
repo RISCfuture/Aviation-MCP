@@ -74,6 +74,32 @@ struct `Weather selection and provenance` {
   }
 
   @Test
+  func `answers an uncovered time as an empty result rather than an error`() async throws {
+    let now = Date(timeIntervalSince1970: 1_700_000_000)
+    let query = WeatherQuery(
+      station: "PAWD", latitude: 59.0, longitude: -158.0,
+      instant: now, fields: ["temperature_c"], sources: ["awc"])
+    let service = WeatherService(
+      awc: { _ in
+        throw WeatherFailure(
+          provider: "awc", reason: "No usable METAR or TAF from PAWD covers the requested time.",
+          noCoverage: true)
+      },
+      openMeteo: { _ in throw WeatherFailure(provider: "open_meteo", reason: "Not consulted.") })
+    let result = try await service.weather(query)
+    #expect(result.results.isEmpty)
+    #expect(result.completeness == "unavailable")
+    #expect(result.error == nil)
+    #expect(
+      result.warnings.first == "awc: No usable METAR or TAF from PAWD covers the requested time.")
+    #expect(
+      result.warnings.last
+        == "No report or forecast covers the requested time. Sources consulted: awc. "
+        + "Including open_meteo in sources would give a modeled estimate.")
+    #expect(try result.response().isError != true)
+  }
+
+  @Test
   func `rejects uncovered model hours and excludes levels below terrain`() throws {
     let data = Data(
       """

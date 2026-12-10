@@ -13,6 +13,9 @@ struct WeatherFailure: AviationWeatherError, LocalizedError, Codable, Sendable {
   /// True when the failure reflects only the requesting client's allowance, so the cache must not
   /// share it with other clients.
   var clientSpecific: Bool?
+  /// True when the provider answered normally and nothing it holds covers the request, so the
+  /// outcome is an absence of data rather than a provider failure.
+  var noCoverage: Bool?
 
   var errorDescription: String? { "Weather provider unavailable." }
   var failureReason: String? { reason }

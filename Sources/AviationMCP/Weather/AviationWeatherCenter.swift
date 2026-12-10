@@ -28,9 +28,10 @@ struct AviationWeatherCenter: Sendable {
       sample.warnings.insert(Self.nearbyWarning(sample, instead: direct), at: 0)
       return sample
     }
+    let parsingGaps = Self.parsingGaps(diagnostics)
     throw WeatherFailure(
-      provider: "awc", reason: Self.unavailableReason(query),
-      parsingGaps: Self.parsingGaps(diagnostics))
+      provider: "awc", reason: Self.unavailableReason(query), parsingGaps: parsingGaps,
+      noCoverage: parsingGaps.isEmpty)
   }
 
   /// Uses the latest covering METAR alongside the covering TAF for recent times, and the covering

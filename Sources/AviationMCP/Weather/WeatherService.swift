@@ -189,14 +189,8 @@ private struct WeatherAggregation {
 
   mutating func response(for query: WeatherQuery, selected: [String]) throws -> ToolResult {
     guard !fields.isEmpty || !modeled.isEmpty else {
-      return ToolResult(
-        results: [], sources: sources, completeness: "unavailable",
-        warnings: warnings, rateLimits: try .encoded(budgets),
-        error: .object([
-          "code": "weather_unavailable",
-          "reason": "No report or forecast covers the requested location and time.",
-          "sources": try .encoded(selected), "providers": try .encoded(failures)
-        ]))
+      return try allProvidersAnswered
+        ? noCoverageResult(selected: selected) : failureResult(selected: selected)
     }
     if !parsingGaps.isEmpty {
       warnings.append(
@@ -225,6 +219,36 @@ private struct WeatherAggregation {
       completeness: missing.isEmpty && failures.isEmpty && parsingGaps.isEmpty
         ? "complete" : "partial",
       warnings: warnings, rateLimits: try .encoded(budgets))
+  }
+
+  /// True when every provider that fell short did so only because nothing it holds covers the
+  /// request.
+  private var allProvidersAnswered: Bool { failures.allSatisfy { $0.noCoverage == true } }
+
+  private func failureResult(selected: [String]) throws -> ToolResult {
+    ToolResult(
+      results: [], sources: sources, completeness: "unavailable",
+      warnings: warnings, rateLimits: try .encoded(budgets),
+      error: .object([
+        "code": "weather_unavailable",
+        "reason": "No report or forecast covers the requested location and time.",
+        "sources": try .encoded(selected), "providers": try .encoded(failures)
+      ]))
+  }
+
+  private func noCoverageResult(selected: [String]) throws -> ToolResult {
+    ToolResult(
+      results: [], sources: sources, completeness: "unavailable",
+      warnings: warnings + [noCoverageWarning(selected: selected)],
+      rateLimits: try .encoded(budgets))
+  }
+
+  private func noCoverageWarning(selected: [String]) -> String {
+    let consulted =
+      "No report or forecast covers the requested time. Sources consulted: "
+      + selected.joined(separator: ", ") + "."
+    guard !selected.contains("open_meteo") else { return consulted }
+    return consulted + " Including open_meteo in sources would give a modeled estimate."
   }
 
   private func modelSupplement() throws -> Value {

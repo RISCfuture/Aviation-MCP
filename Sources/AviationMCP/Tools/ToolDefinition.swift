@@ -105,7 +105,9 @@ enum ToolDefinition: String, CaseIterable, Sendable {
       "Get weather for a station or position at a time: the covering AWC METAR and the TAF in "
         + "force, from the nearest reporting station when needed. Modeled Open-Meteo values are "
         + "kept apart in model_supplement. Altimeter is in inHg and hPa; visibility in statute "
-        + "miles."
+        + "miles. When no report or forecast covers the time, the result is empty with "
+        + "completeness unavailable and a warning, not an error; weather_unavailable means a "
+        + "provider failed."
     case .parseWeather:
       "Parse supplied METAR, TAF or winds-aloft text with an explicit reference date."
     case .queryNOTAMs:

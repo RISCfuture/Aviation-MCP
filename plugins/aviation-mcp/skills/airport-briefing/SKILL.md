@@ -42,6 +42,9 @@ description: Brief an airport for a flight with Aviation MCP data — runways an
    - Values in `model_supplement` are modeled (Open-Meteo). Label them; they are not
      observations or terminal forecasts. U.S. TAFs carry no temperature.
    - Winds are in degrees true; runway numbers are magnetic.
+   - An empty result with a warning is not an error: no report or forecast covers the time.
+     Say so, and offer `sources` including `open_meteo` for a modeled estimate. A
+     `weather_unavailable` error means a provider failed.
 5. **NOTAMs.** Call `query_notams` with `location`, `start` and `end` around the time,
    and follow `nextCursor` to the end. Group them as runways, taxiways, lighting and
    NAVAIDs, procedures, obstacles, airspace (TFRs from the overlying ARTCC), and other.
