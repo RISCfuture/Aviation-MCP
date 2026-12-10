@@ -41,12 +41,10 @@ struct PeriodicQueries: Sendable {
       }
       let airports = try await AirportReferences.resolve(
         arguments, kinds: kinds, on: sql, snapshot: snapshot)
-      let warnings = try Self.coverage(
-        versions: composite.versions.map(\.version), kinds: kinds,
-        spatial: context.geometry != nil)
-      var query = try Self.query(
-        composite, arguments: arguments, context: context, airports: airports)
-      query += " LIMIT \(bind: limit + 1) OFFSET \(bind: cursor?.offset ?? 0)"
+      let warnings = try Self.coverage(composite, spatial: context.geometry != nil)
+      let query = try Self.query(
+        composite, arguments: arguments, context: context, airports: airports,
+        page: (limit: limit + 1, offset: cursor?.offset ?? 0))
       let rows = try await sql.raw(query).all()
       let entities = try await composite.merge(
         try rows.prefix(limit).map { try Self.entity($0, includeGeometry: includeGeometry) },
@@ -56,18 +54,19 @@ struct PeriodicQueries: Sendable {
       var result = ToolResult(
         results: entities.map { ResultPresenter.present($0, sources: sources) },
         sources: sources.stamps)
+      let scope = try QueryScope(
+        kinds: kinds, entities: entities, airports: airports, context: context,
+        arguments: arguments)
       result.warnings =
-        Self.omissions(composite, kinds, entities, airports) + warnings + context.warnings
+        try await Self.omissions(composite, scope, on: sql) + warnings + context.warnings
       if rows.isEmpty { result.warnings += airports.emptyResultWarnings }
-      if arguments.values["altitude_ft"] != nil {
-        result.warnings.append(AirspaceAltitude.limitation)
-      }
+      if arguments.values["altitude_ft"] != nil { result.warnings += [AirspaceAltitude.limitation] }
       Self.annotate(&result)
       if rows.count > limit {
-        try result.offerPage(
-          at: QueryCursor(
-            versionToken: composite.versionToken, query: signature,
-            offset: (cursor?.offset ?? 0) + limit))
+        let next = QueryCursor(
+          versionToken: composite.versionToken, query: signature,
+          offset: (cursor?.offset ?? 0) + limit)
+        try result.offerPage(at: next)
       }
       return result
     }
@@ -107,33 +106,10 @@ struct PeriodicQueries: Sendable {
     if !result.warnings.isEmpty { result.completeness = "partial" }
   }
 
-  /// Parse-error warnings of the queried versions that lie in the result's countries.
-  private static func omissions(
-    _ composite: CompositeQuery, _ kinds: [String], _ entities: [CompositeEntity],
-    _ airports: AirportReferences
-  ) -> [String] {
-    let countries = resultCountries(entities, airports)
-    return composite.versions.map(\.version).flatMap {
-      $0.omissionWarnings(for: kinds, countries: countries)
-    }
-  }
-
-  /// The countries of the returned records, or of the requested airports when none are returned;
-  /// nil when either is unknown.
-  private static func resultCountries(
-    _ entities: [CompositeEntity], _ airports: AirportReferences
-  ) -> Set<String>? {
-    guard !entities.isEmpty else {
-      let countries = airports.countries
-      return countries.isEmpty ? nil : countries
-    }
-    let countries = entities.map { $0.record[SafeFields.country]?.stringValue }
-    return countries.contains(nil) ? nil : Set(countries.compactMap(\.self))
-  }
-
   private static func coverage(
-    versions: [SourceVersion], kinds: [String], spatial: Bool
+    _ composite: CompositeQuery, spatial: Bool
   ) throws -> [String] {
+    let (versions, kinds) = (composite.versions.map(\.version), composite.kinds)
     var warnings: [String] = []
     var covered = 0
     for kind in kinds {
@@ -173,7 +149,7 @@ struct PeriodicQueries: Sendable {
 
   private static func query(
     _ composite: CompositeQuery, arguments: ToolArguments, context: SpatialContext,
-    airports: AirportReferences
+    airports: AirportReferences, page: (limit: Int, offset: Int)
   ) throws -> SQLQueryString {
     let kinds = composite.kinds
     let altitude = try arguments.number("altitude_ft", range: -2_000...100_000).map(
@@ -194,11 +170,12 @@ struct PeriodicQueries: Sendable {
     query += try ordering(
       order(arguments, kinds: kinds, context: context), context: context,
       searchText: arguments.string("query"))
+    query += " LIMIT \(bind: page.limit) OFFSET \(bind: page.offset)"
     return query
   }
 
   /// Obstacle searches stop at 50 NM so a single search stays within the statement timeout.
-  private static func radius(_ arguments: ToolArguments, kinds: [String]) throws -> Double {
+  static func radius(_ arguments: ToolArguments, kinds: [String]) throws -> Double {
     let limit = kinds.contains("obstacle") ? obstacleRadiusLimitNM : radiusLimitNM
     return try arguments.number("radius_nm", default: defaultRadiusNM, range: 0.01...limit)
       ?? defaultRadiusNM

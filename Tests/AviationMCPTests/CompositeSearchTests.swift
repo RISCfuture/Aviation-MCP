@@ -198,6 +198,27 @@ extension `Transactional publication` {
   }
 
   @Test
+  func `warns of parse errors of a border source only when it holds records in the query area`()
+    async throws
+  {
+    let nearSanFrancisco: [String: Value] = [
+      "latitude": 37.6, "longitude": -122.4, "radius_nm": 5
+    ]
+    func canadianRecord(over area: Rectangle) -> @Sendable (SourceVersion) -> AviationRecord {
+      {
+        Self.communityAirspace($0, "oa-ca", country: "CA", type: "CTR", icaoClass: "B", over: area)
+      }
+    }
+    let farAway = Rectangle(west: -80, south: 44, east: -79.8, north: 44.2)
+    try await expectCommunityWarning(
+      true, dataset: "CA", errors: Self.lostAirspace,
+      community: canadianRecord(over: .sanFrancisco), arguments: nearSanFrancisco)
+    try await expectCommunityWarning(
+      false, dataset: "CA", errors: Self.lostAirspace, community: canadianRecord(over: farAway),
+      arguments: nearSanFrancisco)
+  }
+
+  @Test
   func `drops expired FAA airspace that current community airspace duplicates`() async throws {
     try await withDatabase { store in
       let cifp = Self.version(

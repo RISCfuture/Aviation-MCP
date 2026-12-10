@@ -4,16 +4,20 @@ import SwiftAIXM
 
 extension SourceVersion {
   /// Warnings for parse errors that may have dropped records of the requested kinds, when the
-  /// version's territory overlaps `countries`, the countries of the result, or when they are
-  /// unknown (nil).
+  /// version's territory overlaps `countries`, the countries the query concerns, or when they
+  /// are unknown (nil), or when it holds a record of the kind inside the query's geometry
+  /// (`located`).
   ///
   /// Field-level errors leave their record in place and mark it with `source_warnings`, so
   /// they don't affect results that don't include that record. Errors for other kinds don't
   /// affect these results at all. Errors without a kind, and those beyond the stored samples,
   /// can't be attributed to a kind, so they count against every requested kind.
-  func omissionWarnings(for kinds: [String], countries: Set<String>? = nil) -> [String] {
+  func omissionWarnings(
+    for kinds: [String], countries: Set<String>? = nil,
+    located: Set<String> = []
+  ) -> [String] {
     guard parseErrorCount > 0 else { return [] }
-    let relevant = kinds.filter { covers(kind: $0, countries: countries) }
+    let relevant = kinds.filter { located.contains($0) || covers(kind: $0, countries: countries) }
     guard !relevant.isEmpty else { return [] }
     let omissions = parseErrorSamples.filter { $0["field"] == nil }
     let attributed = relevant.compactMap { kind -> String? in

@@ -143,11 +143,12 @@ struct AirportReferences: Sendable {
       routes: Set(kinds).isSubset(of: routeKinds))
   }
 
+  /// Every airport reference the arguments carry.
+  var all: [AirportCodes] { [identified, airport, origin, destination].compactMap(\.self) }
+
   /// The countries of every airport the arguments name.
   var countries: Set<String> {
-    [identified, airport, origin, destination].compactMap(\.self).reduce(into: []) {
-      $0.formUnion($1.countries)
-    }
+    all.reduce(into: []) { $0.formUnion($1.countries) }
   }
 
   /// SQL conditions restricting records to the requested airports.

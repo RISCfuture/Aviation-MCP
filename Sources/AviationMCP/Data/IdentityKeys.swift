@@ -59,7 +59,9 @@ enum Territory {
     "AMERICAN SAMOA": "AS", "NORTHERN MARIANA ISLANDS": "MP",
     "COMMONWEALTH OF THE NORTHERN MARIANA ISLANDS": "MP"
   ]
-  private static let separateCodes: Set<String> = ["PR", "GU", "VI", "AS", "MP", "UM", "FM", "MH", "PW"]
+  private static let separateCodes: Set<String> = [
+    "PR", "GU", "VI", "AS", "MP", "UM", "FM", "MH", "PW"
+  ]
   private static let icaoPrefixes = [
     "TJ": "PR", "TI": "VI", "NS": "AS", "PA": "US", "PH": "US", "K": "US", "C": "CA", "MM": "MX"
   ]

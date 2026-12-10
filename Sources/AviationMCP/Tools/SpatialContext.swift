@@ -16,6 +16,9 @@ struct SpatialContext {
   /// The versions the reference was taken from.
   var versions: [RankedVersion] = []
 
+  /// Whether the query is limited to a place: a reference or an area.
+  var isSpatial: Bool { geometry != nil || area != nil }
+
   /// Whether the reference is a single position, so bearings toward records are meaningful.
   var hasPointReference: Bool { geometry?.objectValue?["type"] == "Point" }
 
