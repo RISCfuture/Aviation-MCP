@@ -9,7 +9,7 @@ import Synchronization
 /// country is republished only when one of its export files changed. Records stream in chunks, one
 /// export file at a time, so the whole world never has to fit in memory.
 enum OpenAIPImporter {
-  static let revision = "openaip-adapter-1/swiftopenaip-1.0.0"
+  static let revision = "openaip-adapter-2/swiftopenaip-1.0.0"
   static let licenseName = "CC BY-NC 4.0"
   static let licenseURL = "https://creativecommons.org/licenses/by-nc/4.0/"
   static let attribution = "Aeronautical data © OpenAIP contributors (openaip.net), CC BY-NC 4.0."
@@ -18,27 +18,29 @@ enum OpenAIPImporter {
   /// points can name the airports they serve.
   static let layers: [Layer] = [.airports, .airspaces, .navaids, .reportingPoints, .obstacles]
 
-  /// Expands the plan descriptor of `SourceDiscovery.openAIP(listingPages:)` into the partitions
-  /// that need publishing, by listing the export bucket.
+  /// Expands the plan descriptor of `SourceDiscovery.openAIP(listingPages:)` into every country's
+  /// partition, by listing the export bucket.
   static func expand(
-    _ plan: SourceDownload, published: [SourceVersion],
-    downloader: ExportDownloader = ExportDownloader()
+    _ plan: SourceDownload, downloader: ExportDownloader = ExportDownloader()
   ) async throws -> [OpenAIPPartition] {
     guard plan.source == "openaip", plan.url == SourceDiscovery.openAIPExports else {
       throw StorageError.invalidImport("Not an OpenAIP export plan.")
     }
-    return changedPartitions(try await downloader.files(), published: published)
+    return partitions(try await downloader.files())
   }
 
-  /// The export files of the imported layers, grouped by country, for the countries whose
-  /// published version is missing or differs from their current files.
-  static func changedPartitions(
-    _ files: [ExportFile], published: [SourceVersion], importedAt: Date = .now
-  ) -> [OpenAIPPartition] {
+  /// The export files of the imported layers, grouped by country.
+  static func partitions(_ files: [ExportFile], importedAt: Date = .now) -> [OpenAIPPartition] {
     Dictionary(grouping: files.filter { layers.contains($0.layer) }) { $0.country.identifier }
       .sorted { $0.key < $1.key }
       .map { OpenAIPPartition(country: $0.key, files: $0.value, importedAt: importedAt) }
-      .filter { !$0.isPublished(in: published) }
+  }
+
+  /// The partitions whose published version is missing or differs from their current files.
+  static func changedPartitions(
+    _ files: [ExportFile], published: [SourceVersion], importedAt: Date = .now
+  ) -> [OpenAIPPartition] {
+    partitions(files, importedAt: importedAt).filter { $0.publishedVersion(in: published) == nil }
   }
 }
 
@@ -61,23 +63,17 @@ struct OpenAIPPartition: Sendable {
       validation: Self.metadata(country: country, files: files))
   }
 
-  /// Whether a published version already holds these files.
-  func isPublished(in published: [SourceVersion]) -> Bool {
-    published.contains {
+  /// The published version that already holds these files.
+  func publishedVersion(in published: [SourceVersion]) -> SourceVersion? {
+    published.first {
       $0.source == .openaip && $0.dataset == country && $0.cycle == version.cycle
         && $0.checksum == version.checksum && $0.parserRevision == version.parserRevision
     }
   }
 
-  /// The version with the diagnostics of the records read so far, complete once the stream of
+  /// The parse diagnostics of the records read so far, complete once the stream of
   /// ``chunks(downloader:chunkSize:)`` has finished.
-  var finishedVersion: SourceVersion {
-    var version = version
-    version.validation = (version.validation ?? [:]).merging(diagnostics.validation) { _, new in
-      new
-    }
-    return version
-  }
+  var parseDiagnostics: [String: Value] { diagnostics.validation }
 
   /// The country's records, at most `chunkSize` at a time. An export file is downloaded only when
   /// the consumer asks for records beyond the previous one.

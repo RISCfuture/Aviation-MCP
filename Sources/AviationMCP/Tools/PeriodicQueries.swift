@@ -184,8 +184,9 @@ struct PeriodicQueries: Sendable {
     throws -> SQLQueryString
   {
     var query: SQLQueryString = ""
-    if let identifier = try arguments.string("identifier")?.uppercased() {
-      query += " AND \(AirportCodes.matching(identifier))"
+    if kinds != ["airport"], let identifier = try arguments.string("identifier")?.uppercased() {
+      query +=
+        " AND (upper(identifier) = \(bind: identifier) OR upper(data->>'faa_lid') = \(bind: identifier))"
     }
     if let id = try arguments.string("record_id") { query += " AND id = \(bind: id)" }
     if let text = try arguments.string("query") {

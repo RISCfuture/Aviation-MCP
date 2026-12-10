@@ -32,19 +32,27 @@ enum SafeFields {
 
 /// How records of one kind published by different sources are recognized as one entity.
 enum EntityMatch {
-  /// Records sharing an identity key within a distance describe one entity.
+  /// Records sharing an identity key within a distance describe one entity. Airports that share
+  /// no key still describe one entity when they are the same kind of facility within
+  /// ``airportNearbyMeters`` of each other.
   case identity(radiusMeters: Double)
-  /// Records within a distance describe one entity, unless the lower-ranked one comes from a
-  /// source that lists every such entity in its countries.
+  /// Records within a distance describe one entity.
   case proximity(radiusMeters: Double)
 
   private static let metersPerNauticalMile = 1_852.0
   private static let airportRadiusNM = 5.0
+  private static let airportNearbyNM = 0.1
   private static let pointRadiusNM = 10.0
   private static let obstacleRadiusMeters = 100.0
 
   /// How airport records are matched.
   static let airport = Self(kind: "airport")
+
+  /// The distance within which airports of one facility class describe one entity without sharing a
+  /// key, or nil for kinds that match by key alone.
+  static func nearbyMeters(kind: String) -> Double? {
+    kind == "airport" ? airportNearbyNM * metersPerNauticalMile : nil
+  }
 
   /// The distance within which records describe one entity.
   var radiusMeters: Double {
@@ -126,39 +134,42 @@ struct CompositeQuery: Sendable {
       """
     let matches = contested.map(EntityMatch.init(kind:))
     if matches.contains(where: \.isIdentity) {
-      query += Self.withoutBetterMatch(
-        """
-        b.identity_keys && aviation_records.identity_keys
-          AND ST_DWithin(b.geometry, aviation_records.geometry, \(Self.own("identity_m")))
-        """)
+      query += Self.withoutBetterIdentityMatch
     }
     if matches.contains(where: { !$0.isIdentity }) {
       query += Self.withoutBetterMatch(
         "ST_DWithin(b.geometry, aviation_records.geometry, \(Self.own("proximity_m")))")
     }
-    if rankedKinds.contains(where: { !excludedCountries(for: $0).isEmpty }) {
+    if rankedKinds.contains(where: {
+      !excludedCountries(for: $0).isEmpty || !excludedClasses(for: $0).isEmpty
+    }) {
       query += """
          AND NOT EXISTS (SELECT 1 FROM ranked mine
           WHERE mine.version_id = aviation_records.version_id AND mine.kind = aviation_records.kind
-            AND aviation_records.country = ANY(mine.excluded))
+            AND (aviation_records.country = ANY(mine.excluded)
+              OR aviation_records.country || ':' || \(Self.airspaceClass) = ANY(mine.excluded_classes)))
         """
     }
     return query
   }
 
-  /// The ranked versions with the rank, the countries better-ranked exhaustive sources claim, and
-  /// the distances that match an entity, for each contested kind they hold.
+  /// The ranked versions with the rank, the countries and airspace classes better-ranked sources
+  /// list in full, and the distances that match an entity, for each contested kind they hold.
   private var rankedTable: SQLQueryString {
     let rows = rankedKinds.map { entry -> SQLQueryString in
       let (identity, proximity) = matchRadii(for: entry)
       return """
         (\(bind: entry.version.id)::uuid, \(bind: entry.kind)::text, \(bind: entry.rank)::integer,
           \(bind: excludedCountries(for: entry).sorted())::text[],
-          \(bind: identity)::double precision, \(bind: proximity)::double precision)
+          \(bind: excludedClasses(for: entry).sorted())::text[],
+          \(bind: identity)::double precision, \(bind: proximity)::double precision,
+          \(bind: EntityMatch.nearbyMeters(kind: entry.kind))::double precision,
+          \(bind: betterVersions(than: entry))::uuid[])
         """
     }
     return """
-      ranked(version_id, kind, rank, excluded, identity_m, proximity_m) AS (VALUES \
+      ranked(version_id, kind, rank, excluded, excluded_classes, identity_m, proximity_m, nearby_m,\
+        better_ids) AS (VALUES \
       \(rows.joined(separator: ", ")))
       """
   }
@@ -170,6 +181,38 @@ struct CompositeQuery: Sendable {
     """
     (SELECT mine.\(ident: column) FROM ranked mine
       WHERE mine.version_id = aviation_records.version_id AND mine.kind = aviation_records.kind)
+    """
+  }
+
+  /// Whether an airport record is a heliport, which a runway aerodrome beside it is not.
+  private static func isHeliport(_ alias: String) -> SQLQueryString {
+    """
+    COALESCE(lower(\(ident: alias).data->>'facility_type')
+      IN ('heliport', 'hp', 'civilheliport', 'militaryheliport'), FALSE)
+    """
+  }
+
+  /// Keeps a record unless a better-ranked record shares an identity key with it nearby or, for
+  /// airports, is the same kind of facility within a few hundred meters. A record with no keys
+  /// cannot match by key, and a record of the best-ranked version has no better match, so each skips
+  /// the probe of the records near it. Each way of matching is
+  /// its own anti-join, so each probes the index that suits it; OFFSET 0 keeps the nearby probe
+  /// to the geometry index rather than also scanning other indexes of the better-ranked versions.
+  private static var withoutBetterIdentityMatch: SQLQueryString {
+    """
+     AND (COALESCE(cardinality(aviation_records.identity_keys), 0) = 0 OR cardinality(\(own("better_ids"))) = 0
+      OR NOT EXISTS (SELECT 1 FROM aviation_records b
+        JOIN ranked better ON better.version_id = b.version_id AND better.kind = b.kind
+        WHERE b.kind = aviation_records.kind AND better.rank < \(own("rank"))
+          AND b.identity_keys && aviation_records.identity_keys
+          AND ST_DWithin(b.geometry, aviation_records.geometry, \(own("identity_m")))))
+     AND (\(own("nearby_m")) IS NULL OR cardinality(\(own("better_ids"))) = 0
+      OR NOT EXISTS (SELECT 1 FROM (
+          SELECT b.version_id, b.kind, b.data FROM aviation_records b
+          WHERE ST_DWithin(b.geometry, aviation_records.geometry, \(own("nearby_m")))
+          OFFSET 0) b
+        WHERE b.version_id = ANY(\(own("better_ids"))::uuid[]) AND b.kind = aviation_records.kind
+          AND \(isHeliport("b")) = \(isHeliport("aviation_records"))))
     """
   }
 
@@ -192,11 +235,36 @@ struct CompositeQuery: Sendable {
     }
   }
 
+  private func betterVersions(than entry: KindRank) -> [UUID] {
+    ranking.filter { $0.kind == entry.kind && $0.rank < entry.rank }.map(\.version.id)
+  }
+
+  /// The airspace classes, as `country:class`, that a better-ranked source lists in full.
+  private func excludedClasses(for entry: KindRank) -> Set<String> {
+    ranking.filter { $0.kind == entry.kind && $0.rank < entry.rank }.reduce(into: []) {
+      let coverage = $1.version.source.coverage(kind: entry.kind)
+      for country in coverage.countries ?? [] {
+        $0.formUnion(coverage.exhaustiveClasses.map { "\(country):\($0)" })
+      }
+    }
+  }
+
+  /// The class of an airspace record that the FAA publishes, such as `class_b` or `restricted`;
+  /// NULL for any other airspace.
+  private static var airspaceClass: SQLQueryString {
+    """
+    CASE WHEN aviation_records.data->>'airspace_type' = 'CTR'
+        AND aviation_records.data->>'icao_class' IN ('B', 'C', 'D')
+      THEN 'class_' || lower(aviation_records.data->>'icao_class')
+      WHEN aviation_records.data->>'airspace_type' IN ('restricted', 'prohibited', 'warning', 'alert')
+      THEN aviation_records.data->>'airspace_type' END
+    """
+  }
+
   private func matchRadii(for entry: KindRank) -> (identity: Double?, proximity: Double?) {
     switch EntityMatch(kind: entry.kind) {
     case .identity(let radius): (radius, nil)
-    case .proximity(let radius):
-      (nil, entry.version.source.coverage(kind: entry.kind).exhaustive ? nil : radius)
+    case .proximity(let radius): (nil, radius)
     }
   }
 }
@@ -265,6 +333,10 @@ extension CompositeQuery {
         SELECT w.version_id, w.kind, w.id, w.data, w.country FROM aviation_records w
         WHERE w.kind = k.kind AND w.identity_keys && k.identity_keys
           AND ST_DWithin(w.geometry, k.geometry, mine.identity_m)
+        UNION
+        SELECT w.version_id, w.kind, w.id, w.data, w.country FROM aviation_records w
+        WHERE w.kind = k.kind AND ST_DWithin(w.geometry, k.geometry, mine.nearby_m)
+          AND \(Self.isHeliport("w")) = \(Self.isHeliport("k"))
         OFFSET 0) w
       JOIN ranked worse
         ON worse.version_id = w.version_id AND worse.kind = w.kind AND worse.rank > mine.rank

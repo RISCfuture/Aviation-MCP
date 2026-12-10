@@ -20,15 +20,27 @@ extension SourceStamp {
   }
 
   private func timingDescription(now: Date) -> String {
-    let formatter = RelativeDateTimeFormatter()
-    formatter.unitsStyle = .full
-    let relative = { (text: String) in
-      Date(iso8601: text).map { formatter.localizedString(for: $0, relativeTo: now) }
+    let relative = { (text: String) in Date(iso8601: text).map { Self.wholeDays(from: now, to: $0) }
     }
     var parts = [relative(effectiveFrom).map { "effective \($0)" }]
     parts.append(effectiveUntil.flatMap(relative).map { "lapses \($0)" })
     return parts.compactMap { $0 }.joined(separator: "; ")
   }
+
+  /// A phrase such as "3 days ago" or "in 1 day", which avoids `RelativeDateTimeFormatter`, absent
+  /// from Foundation on Linux.
+  private static func wholeDays(from now: Date, to date: Date) -> String {
+    let days = Int((date.timeIntervalSince(now) / secondsPerDay).rounded())
+    let count = abs(days)
+    let unit = count == 1 ? "day" : "days"
+    switch days {
+    case 0: return "today"
+    case ..<0: return "\(count) \(unit) ago"
+    default: return "in \(count) \(unit)"
+    }
+  }
+
+  private static let secondsPerDay: TimeInterval = 86_400
 
   /// A sentence about the standing of the data, or nil for current official data.
   fileprivate var notice: String? {

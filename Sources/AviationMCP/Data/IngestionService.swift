@@ -15,29 +15,39 @@ struct IngestionService: Sendable {
     source: String, checksum: String, parserRevision: String,
     operation: @Sendable () async throws -> StagedImport
   ) async throws -> Bool {
-    try await failAbandonedRuns()
-    let run = IngestionRun(source: source, checksum: checksum, parserRevision: parserRevision)
-    try await run.create(on: store.database)
-    do {
+    let result = try await recorded(
+      source: source, checksum: checksum, parserRevision: parserRevision
+    ) {
       let staged = try await operation()
       let snapshot = try await store.snapshot()
       if let repeated = staged.repeated(in: snapshot.published) {
         try await store.confirmCurrent(repeated.map(\.id))
-        run.outcome = "unchanged"
-        run.details = ["versions": staged.versions.map(\.cycle).joined(separator: ",")]
-        run.finishedAt = .now
-        try await run.update(on: store.database)
-        return false
+        return .unchanged(versions: staged.versions.map(\.cycle))
       }
       try ReleaseCompleteness(snapshot: snapshot).verify(staged)
       try await store.publish(staged.versions, records: staged.records)
-      let errors = staged.versions.reduce(0) { $0 + $1.parseErrorCount }
-      run.outcome = errors == 0 ? "published" : "published_partial"
-      run.details = [
-        "records": String(staged.records.count),
-        "parse_errors": String(errors),
-        "versions": staged.versions.map { $0.id.uuidString }.joined(separator: ",")
-      ]
+      return .published(
+        parseErrors: staged.versions.reduce(0) { $0 + $1.parseErrorCount },
+        details: [
+          "records": String(staged.records.count),
+          "versions": staged.versions.map { $0.id.uuidString }.joined(separator: ",")
+        ])
+    }
+    return result.outcome != "unchanged"
+  }
+
+  /// Runs `operation` under an `ingestion_runs` row that records how it ended.
+  func recorded(
+    source: String, checksum: String, parserRevision: String,
+    operation: @Sendable () async throws -> RunResult
+  ) async throws -> RunResult {
+    try await failAbandonedRuns()
+    let run = IngestionRun(source: source, checksum: checksum, parserRevision: parserRevision)
+    try await run.create(on: store.database)
+    do {
+      let result = try await operation()
+      run.outcome = result.outcome
+      run.details = result.details
     } catch {
       run.outcome = error is IncompleteReleaseError ? "withheld" : "failed"
       run.details = [
@@ -50,7 +60,23 @@ struct IngestionService: Sendable {
     }
     run.finishedAt = .now
     try await run.update(on: store.database)
-    return true
+    return RunResult(outcome: run.outcome, details: run.details)
+  }
+
+  /// How an ingestion run ended.
+  struct RunResult: Sendable {
+    let outcome: String
+    let details: [String: String]
+
+    static func unchanged(versions: [String]) -> Self {
+      Self(outcome: "unchanged", details: ["versions": versions.joined(separator: ",")])
+    }
+
+    static func published(parseErrors: Int, details: [String: String]) -> Self {
+      Self(
+        outcome: parseErrors == 0 ? "published" : "published_partial",
+        details: details.merging(["parse_errors": String(parseErrors)]) { first, _ in first })
+    }
   }
 
   private func failAbandonedRuns() async throws {

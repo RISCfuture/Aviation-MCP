@@ -4,7 +4,7 @@ import SwiftAIXM
 
 /// Normalizes the airports and obstacles of an AIXM 5.1 or OFMX data set into one source version.
 enum AIXMImporter {
-  static let revision = "aixm-adapter-2/swiftaixm-1.0.0"
+  static let revision = "aixm-adapter-3/swiftaixm-1.0.0"
 
   private static let polygonMinimumPositions = 4
 
@@ -30,9 +30,10 @@ enum AIXMImporter {
       effectiveFrom: release.effectiveFrom, effectiveUntil: release.effectiveUntil,
       checksum: Normalization.checksum(try Data(contentsOf: file, options: .mappedIfSafe)),
       parserRevision: revision, validated: true)
+    let fallback = fallbackCountry(of: release, countries: countries)
     let records =
-      airportRecords(dataset, version: version.id, countries: countries, &diagnostics)
-      + obstacleRecords(dataset, version: version.id, countries: countries, &diagnostics)
+      airportRecords(dataset, version: version.id, fallbackCountry: fallback, &diagnostics)
+      + obstacleRecords(dataset, version: version.id, fallbackCountry: fallback, &diagnostics)
     guard !records.isEmpty else {
       throw StorageError.sourceRejected("The \(release.source.rawValue) data set has no records.")
     }
@@ -40,6 +41,13 @@ enum AIXMImporter {
       metadata(release, format: dataset.format, countries: countries)
     ) { _, new in new }
     return StagedImport(versions: [version], records: records)
+  }
+
+  /// The country of records that name none: the sole country of a national publication. An open
+  /// flightmaps region reaches past its country's borders, so its records are placed only by
+  /// their ICAO indicator.
+  private static func fallbackCountry(of release: Release, countries: [String]) -> String? {
+    release.source == .ofm || countries.count != 1 ? nil : countries.first
   }
 
   private static func read(
@@ -69,12 +77,12 @@ enum AIXMImporter {
 
 extension AIXMImporter {
   private static func airportRecords(
-    _ dataset: AIXMDataset, version: UUID, countries: [String],
+    _ dataset: AIXMDataset, version: UUID, fallbackCountry: String?,
     _ diagnostics: inout ImportDiagnostics
   ) -> [AviationRecord] {
     diagnostics.recover(dataset.airports, kind: "airport", identifier: \.id) { airport in
       let country = AIXMCountries.country(
-        icao: airport.ICAOIdentifier, fallback: countries.count == 1 ? countries.first : nil)
+        icao: airport.ICAOIdentifier, fallback: fallbackCountry)
       return airportRecord(airport, version: version, country: country)
     }
   }
@@ -163,12 +171,11 @@ extension AIXMImporter {
 
 extension AIXMImporter {
   private static func obstacleRecords(
-    _ dataset: AIXMDataset, version: UUID, countries: [String],
+    _ dataset: AIXMDataset, version: UUID, fallbackCountry: String?,
     _ diagnostics: inout ImportDiagnostics
   ) -> [AviationRecord] {
     diagnostics.recover(dataset.obstacles, kind: "obstacle", identifier: \.id) { obstacle in
-      try obstacleRecord(
-        obstacle, version: version, country: countries.count == 1 ? countries.first : nil)
+      try obstacleRecord(obstacle, version: version, country: fallbackCountry)
     }
   }
 

@@ -51,9 +51,20 @@ struct AviationStore: Sendable {
   }
 
   /// Publishes versions in one transaction, inserting each chunk as it arrives. Fails, publishing
-  /// nothing, when a chunk references an unknown version or a version has no records.
+  /// nothing, when a chunk references an unknown version, a version has no records, or `verify`
+  /// throws.
+  ///
+  /// - Parameters:
+  ///   - finalValidation: Called once every chunk is inserted; its validation entries are merged
+  ///     into the version with the matching identifier.
+  ///   - verify: Called with the inserted versions, whose validation holds their record counts.
+  ///   - reclaimsSpace: Whether to vacuum afterwards. A caller publishing many times vacuums once
+  ///     with ``purge()``.
   func publish(
-    versions: [SourceVersion], chunks: some AsyncSequence<[AviationRecord], any Error> & Sendable
+    versions: [SourceVersion], chunks: some AsyncSequence<[AviationRecord], any Error> & Sendable,
+    finalValidation: @escaping @Sendable () -> [UUID: [String: Value]] = { [:] },
+    verify: (@Sendable ([SourceVersion]) throws -> Void)? = nil,
+    reclaimsSpace: Bool = true
   ) async throws {
     try Self.validate(versions)
     try await database.withSQLTransaction { database in
@@ -65,13 +76,15 @@ struct AviationStore: Sendable {
         try await Self.insert(version, on: sql)
       }
       try await Self.insert(chunks, of: versions, on: sql)
+      try await Self.merge(finalValidation(), on: sql)
       try await sql.raw("ANALYZE aviation_records").run()
       for version in versions { try await Self.recordValidation(version.id, on: sql) }
+      if let verify { try verify(try await Self.versions(versions.map(\.id), on: sql)) }
       try await Self.activate(
         SourceCatalog(versions: existing + versions).retained(at: instant), on: sql)
       try await Self.purge(on: sql)
     }
-    await reclaimPurgedSpace()
+    if reclaimsSpace { await reclaimPurgedSpace() }
   }
 
   func purge() async throws {
@@ -279,6 +292,29 @@ struct AviationStore: Sendable {
     else {
       throw StorageError.invalidImport(
         "NASR and CIFP published together must share the same effective cycle.")
+    }
+  }
+}
+
+extension AviationStore {
+  private static func versions(_ identifiers: [UUID], on sql: any SQLDatabase) async throws
+    -> [SourceVersion]
+  {
+    try await sql.raw("SELECT * FROM source_versions WHERE id = ANY(\(bind: identifiers))")
+      .all(decoding: SourceVersion.self, keyDecodingStrategy: .convertFromSnakeCase)
+  }
+
+  private static func merge(_ validation: [UUID: [String: Value]], on sql: any SQLDatabase)
+    async throws
+  {
+    for (identifier, entries) in validation where !entries.isEmpty {
+      try await sql.raw(
+        """
+        UPDATE source_versions SET validation = COALESCE(validation, '{}'::jsonb)
+          || \(bind: try Normalization.jsonText(.object(entries)))::jsonb
+        WHERE id = \(bind: identifier)
+        """
+      ).run()
     }
   }
 }

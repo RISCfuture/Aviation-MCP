@@ -223,7 +223,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   var kinds: [String] {
     switch self {
     case .findAirports, .getAirport: ["airport"]
-    case .findNavigation: ["navaid", "fix", "ils", "hold", "fss", "awos"]
+    case .findNavigation: ["navaid", "fix", "ils", "hold", "fss", "awos", "reporting_point"]
     case .getAirway: ["airway"]
     case .findRoutes: ["preferred_route", "coded_departure_route"]
     case .queryAirspace:

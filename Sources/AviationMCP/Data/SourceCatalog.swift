@@ -20,10 +20,18 @@ struct SourceCoverage: Sendable {
   let countries: Set<String>?
   /// Whether a record the source lacks within its countries does not exist.
   let exhaustive: Bool
+  /// The classes of airspace, as ``SourceName/airspaceClass`` names them, that the source lists in
+  /// full within its countries even though it is not exhaustive for the whole kind.
+  var exhaustiveClasses: Set<String> = []
 }
 
 extension SourceName {
   private static let day: TimeInterval = 86_400
+  /// The airspace the FAA's controlled and special-use airspace records publish in full: class B,
+  /// C and D surface areas and restricted, prohibited, warning and alert areas.
+  private static let faaAirspaceClasses: Set<String> = [
+    "class_b", "class_c", "class_d", "restricted", "prohibited", "warning", "alert"
+  ]
   private static let unitedStatesAndTerritories: Set<String> = ["US", "PR", "GU", "VI", "AS", "MP"]
 
   var authority: SourceAuthority {
@@ -65,7 +73,10 @@ extension SourceName {
       SourceCoverage(countries: Self.unitedStatesAndTerritories, exhaustive: kind == "airport")
     case .dof:
       SourceCoverage(countries: Self.unitedStatesAndTerritories, exhaustive: kind == "obstacle")
-    case .cifp: SourceCoverage(countries: Self.unitedStatesAndTerritories, exhaustive: false)
+    case .cifp:
+      SourceCoverage(
+        countries: Self.unitedStatesAndTerritories, exhaustive: false,
+        exhaustiveClasses: kind == "airspace" ? Self.faaAirspaceClasses : [])
     case .ukAIP, .ukObstacles: SourceCoverage(countries: ["GB"], exhaustive: false)
     case .aircraft, .ourairports, .openaip, .ofm: SourceCoverage(countries: nil, exhaustive: false)
     }

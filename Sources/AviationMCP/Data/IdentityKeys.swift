@@ -69,12 +69,13 @@ enum Territory {
   }
 
   /// The country for NASR records that name their state and, outside the U.S., their country.
-  /// A state name is never read as a country name, so only territories differ from `US`.
+  /// A territory's state name wins over its country name, which NASR gives as the United States.
   static func fromNames(stateName: String?, countryName: String?) -> String? {
+    if let territory = stateName.flatMap({ territoryNames[$0.uppercased()] }) { return territory }
     if let countryName = countryName?.uppercased(), !countryName.isEmpty {
       return territoryNames[countryName] ?? regionsByName[countryName]
     }
-    return stateName.flatMap { territoryNames[$0.uppercased()] } ?? unitedStates
+    return unitedStates
   }
 
   /// The country for a DOF record: its ISO country code, with U.S. territories as themselves.

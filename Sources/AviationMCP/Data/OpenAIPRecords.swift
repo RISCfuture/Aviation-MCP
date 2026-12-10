@@ -159,13 +159,20 @@ enum OpenAIPRecords {
     return record
   }
 
-  /// `navaid:VOR:US:SFO`, where every VOR variant counts as a VOR.
+  /// `navaid:VOR:US:SFO`, where every VOR variant counts as a VOR and a TACAN as a DME.
   private static func navaidKeys(_ navaid: Navaid) -> [String] {
-    guard let type = navaid.type, let identifier = navaid.identifier,
-      let region = country(navaid.countries)
-    else { return [] }
-    let kind = vorKinds.contains(type) ? "VOR" : String(describing: type)
-    return ["navaid:\(kind):\(region):\(identifier)"]
+    [
+      IdentityKeys.navaid(
+        navaid.type.flatMap(family), country: country(navaid.countries), navaid.identifier)
+    ].compactMap(\.self)
+  }
+
+  private static func family(_ type: NavaidType) -> NavaidFamily? {
+    switch type {
+    case .NDB: .ndb
+    case .DME, .TACAN: .dme
+    default: vorKinds.contains(type) ? .vor : nil
+    }
   }
 
   // MARK: Reporting points and obstacles

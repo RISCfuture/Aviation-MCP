@@ -22,7 +22,24 @@ struct ReleaseCompleteness {
     let counts = Dictionary(grouping: staged.records, by: \.versionID).mapValues { records in
       Dictionary(grouping: records, by: \.kind).mapValues(\.count)
     }
-    let problems = staged.versions.flatMap { version in
+    try verify(staged.versions, counts: counts)
+  }
+
+  /// Verifies versions already inserted, whose validation holds their `record_counts`.
+  func verify(inserted versions: [SourceVersion]) throws {
+    try verify(
+      versions,
+      counts: Dictionary(
+        uniqueKeysWithValues: versions.map { version in
+          (
+            version.id,
+            (version.validation?["record_counts"]?.objectValue ?? [:]).compactMapValues(\.intValue)
+          )
+        }))
+  }
+
+  private func verify(_ versions: [SourceVersion], counts: [UUID: [String: Int]]) throws {
+    let problems = versions.flatMap { version in
       Self.failedFamilies(version) + missingRecords(version, counts: counts[version.id] ?? [:])
     }
     guard problems.isEmpty else { throw IncompleteReleaseError(problems: problems) }

@@ -23,6 +23,12 @@ struct RemoteIngestionCommand: AsyncCommand {
     let downloads = try JSONDecoder().decode([SourceDownload].self, from: data)
     try RemoteIngestion.validate(downloads)
     let store = AviationStore(database: context.application.db)
+    guard downloads.map(\.source) != ["openaip"] else {
+      try await OpenAIPPublication(
+        store: store, plan: downloads, logger: context.application.logger
+      ).run()
+      return
+    }
     let snapshot = try await store.snapshot()
     let published = snapshot.published
     let repeated = downloads.compactMap { RemoteIngestion.publishedVersion(of: $0, in: published) }
@@ -142,8 +148,6 @@ enum RemoteIngestion {
     case "aircraft":
       batch = try await AircraftImporter.parse(
         directory: directory, release: download.cycle, publishedAt: effectiveFrom(of: download))
-    case "openaip":
-      throw StorageError.invalidImport("The \(download.source) importer is not available.")
     case "ourairports":
       batch = try await OurAirportsImporter.parse(
         directory: directory, release: download.cycle, publishedAt: effectiveFrom(of: download))

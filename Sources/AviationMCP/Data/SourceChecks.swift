@@ -15,28 +15,32 @@ enum SourceChecks {
       .dnsLookupFailed, .notConnectedToInternet
     ].map(\.rawValue))
 
+  private static func checkOpenFlightmaps(at instant: Date) async throws -> [SourceDownload] {
+    var downloads: [SourceDownload] = []
+    for region in SourceDiscovery.openFlightmapsRegions {
+      downloads += try await check("ofm/\(region)", at: instant)
+    }
+    return downloads
+  }
+
+  private static func obstacleCandidates(at instant: Date) async throws -> [SourceDownload] {
+    let (data, _) = try await request(SourceDiscovery.obstacleSchedule, method: "GET")
+    guard let html = String(data: data, encoding: .utf8) else {
+      throw SourceDiscoveryError("FAA DOF schedule is not UTF-8.")
+    }
+    return try SourceDiscovery.obstacles(html, at: instant)
+  }
+
   /// Checks the downloads of a source, named `ofm/<region>` for one open flightmaps region or
   /// `ofm` for all of them.
   static func check(_ source: String, at instant: Date = .now) async throws -> [SourceDownload] {
-    if source == "ofm" {
-      var downloads: [SourceDownload] = []
-      for region in SourceDiscovery.openFlightmapsRegions {
-        downloads += try await check("ofm/\(region)", at: instant)
-      }
-      return downloads
-    }
+    if source == "ofm" { return try await checkOpenFlightmaps(at: instant) }
+    if source == "openaip" { return [try await openAIP()] }
     let candidates: [SourceDownload]
     switch source {
     case "nasr", "cifp":
       candidates = try SourceDiscovery.navigation(source, at: instant)
-    case "dof":
-      let (data, _) = try await request(SourceDiscovery.obstacleSchedule, method: "GET")
-      guard let html = String(data: data, encoding: .utf8) else {
-        throw SourceDiscoveryError("FAA DOF schedule is not UTF-8.")
-      }
-      candidates = try SourceDiscovery.obstacles(html, at: instant)
-    case "openaip":
-      return [try await openAIP()]
+    case "dof": candidates = try await obstacleCandidates(at: instant)
     case "aircraft":
       candidates = [
         try SourceDiscovery.aircraft(
