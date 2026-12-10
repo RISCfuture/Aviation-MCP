@@ -244,6 +244,12 @@ extension `Normalized source imports` {
       ["CA", "GU", "VI", "AS", "MP"].map { Territory.fromStateCode($0) } == [
         "US", "GU", "VI", "AS", "MP"
       ])
+    #expect(
+      [
+        ("CA", "CA", nil), (nil, "CN", "CAJ4"), (nil, "BS", "MYNN"), (nil, "MH", nil),
+        ("", "AN", "TNCM"), ("", "AN", "TNCC"), (nil, "AN", nil)
+      ].map { Territory.fromAirport(stateCode: $0, associatedStateCode: $1, icao: $2) }
+        == ["US", "CA", "BS", "MH", "SX", "CW", nil])
     #expect(Territory.fromNames(stateName: "PUERTO RICO", countryName: nil) == "PR")
     #expect(Territory.fromNames(stateName: "GEORGIA", countryName: nil) == "US")
     #expect(Territory.fromNames(stateName: nil, countryName: "Canada") == "CA")
@@ -336,16 +342,16 @@ extension `Normalized source imports` {
     let airportWarnings = version.omissionWarnings(for: ["airport"])
     #expect(airportWarnings.count == 1)
     #expect(airportWarnings.first?.contains(": 1 airport source record(s) could not") == true)
+    var parseErrors = try #require(version.validation?["parse_errors"]?.objectValue)
+    parseErrors["count"] = .int((parseErrors["count"]?.intValue ?? 0) + 3)
+    version.validation?["parse_errors"] = .object(parseErrors)
+    #expect(version.omissionWarnings(for: ["airport"]) == airportWarnings)
   }
 
   @Test
   func `orders military centerlines and leaves missing positions disconnected`() throws {
     let route = try JSONDecoder().decode(
       MilitaryTrainingRoute.self,
-    var parseErrors = try #require(version.validation?["parse_errors"]?.objectValue)
-    parseErrors["count"] = .int((parseErrors["count"]?.intValue ?? 0) + 3)
-    version.validation?["parse_errors"] = .object(parseErrors)
-    #expect(version.omissionWarnings(for: ["airport"]) == airportWarnings)
       from: Data(
         #"""
         {"routeType":"IR","routeIdentifier":"1","ARTCCIdentifiers":[],"FSSIdentifiers":[],

@@ -4,7 +4,7 @@ import SwiftNASR
 import Synchronization
 
 enum NASRImporter {
-  static let revision = "nasr-adapter-10/52cbdb7399782a6a089da9ab99702acf59093923"
+  static let revision = "nasr-adapter-11/52cbdb7399782a6a089da9ab99702acf59093923"
 
   static func parse(_ archive: URL) async throws -> StagedImport {
     let cycle = try await NASRCycle.read(archive)

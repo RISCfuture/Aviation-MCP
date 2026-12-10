@@ -51,6 +51,8 @@ enum Territory {
   private static let guamPrefix = "PGU"
   private static let marianasPrefix = "PG"
 
+  private static let isoCodes = Set(Locale.Region.isoRegions.map(\.identifier))
+  private static let associatedStateCountries = ["CN": "CA"]
   private static let regionsByName: [String: String] = {
     let english = Locale(identifier: "en_US")
     return Dictionary(
@@ -66,6 +68,20 @@ enum Territory {
   static func fromStateCode(_ code: String?) -> String {
     guard let code = code?.uppercased(), separateCodes.contains(code) else { return unitedStates }
     return code
+  }
+
+  /// The country for a NASR airport. A U.S. airport has a state code. A foreign one has none and
+  /// names its country in the code of its associated state, which is an ISO country code except
+  /// for Canada's `CN`. Any other code falls back to the ICAO identifier's country; nil when
+  /// neither names one.
+  static func fromAirport(stateCode: String?, associatedStateCode: String?, icao: String?)
+    -> String?
+  {
+    if let stateCode, !stateCode.isEmpty { return fromStateCode(stateCode) }
+    let code = associatedStateCode?.uppercased()
+    if let code, let country = associatedStateCountries[code] { return country }
+    if let code, isoCodes.contains(code) { return code }
+    return AIXMCountries.country(icao: icao, fallback: nil)
   }
 
   /// The country for NASR records that name their state and, outside the U.S., their country.
