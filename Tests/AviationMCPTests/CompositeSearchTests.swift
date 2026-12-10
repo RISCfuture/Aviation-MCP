@@ -242,6 +242,8 @@ extension `Transactional publication` {
     }
   }
 
+  private static let aerodromeZone = Rectangle(west: -0.5, south: 51.4, east: -0.4, north: 51.5)
+
   @Test
   func `drops community copies of official restricted and danger areas and keeps neighbors`()
     async throws
@@ -269,6 +271,10 @@ extension `Transactional publication` {
         [official, openAIP],
         records: [
           officialArea("EGR157", type: "R", over: hydePark, band: parkBand),
+          officialArea("EGRAS", type: "RAS", over: Self.aerodromeZone, band: .low),
+          communityArea("oa-atz", type: "ATZ", over: Self.aerodromeZone, band: .low),
+          communityArea(
+            "oa-restricted-over-zone", type: "restricted", over: Self.aerodromeZone, band: .low),
           officialArea(
             "EGD219", type: "D", over: corridor,
             band: Band(floor: Band.ground, ceiling: Band.flightLevel(100))),
@@ -288,8 +294,32 @@ extension `Transactional publication` {
       #expect(
         try await airspaceIDs(in: store, source: .ukAIP)
           == [
-            "EGR157", "EGD219", "oa-above-hyde-park", "oa-prohibited", "oa-within-hyde-park"
+            "EGR157", "EGD219", "oa-above-hyde-park", "oa-prohibited", "oa-within-hyde-park",
+            "EGRAS", "oa-restricted-over-zone"
           ])
+    }
+  }
+
+  @Test
+  func `keeps airspace of an unmapped type and of heights above ground beside a better copy`()
+    async throws
+  {
+    try await withDatabase { store in
+      let (cifp, openAIP) = (Self.version(.cifp), Self.freshVersion(.openaip, dataset: "US"))
+      let aboveGround: Value = .object(["unit": "ft", "datum": "AGL", "value": .int(10_000)])
+      var heights = Self.communityAirspace(
+        openAIP, "oa-agl", country: "US", type: "CTR", icaoClass: "B", band: nil)
+      (heights.data["lower_limit"], heights.data["upper_limit"]) = (Band.ground, aboveGround)
+      try await store.publish(
+        [cifp, openAIP],
+        records: Self.faaAirspace(cifp) + [
+          Self.communityAirspace(
+            openAIP, "oa-unmapped", country: "US", type: "mystery", icaoClass: "B"),
+          heights
+        ])
+      #expect(
+        try await airspaceIDs(in: store)
+          == ["faa-b", "faa-e", "faa-restricted", "faa-moa", "oa-unmapped", "oa-agl"])
     }
   }
 

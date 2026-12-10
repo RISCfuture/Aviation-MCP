@@ -57,24 +57,41 @@ extension CompositeQuery {
         CROSS JOIN LATERAL \(profile(of: "b", in: "better")) c
         WHERE mine.version_id = aviation_records.version_id AND mine.kind = aviation_records.kind
           AND CASE WHEN c.family = a.family
-              AND (a.designation IS NULL OR c.designation IS NULL OR a.designation = c.designation)
+              AND \(sharesDesignation)
               AND a.countries && c.countries AND \(sharesVerticalBand)
             THEN \(sharesFootprint(of: "aviation_records", and: "b")) ELSE FALSE END))
     """
   }
 
+  /// Whether the profiles `a` and `c` carry one designation, or one of them accepts any within
+  /// its family. A prohibited, restricted or danger area is never taken for a copy of another
+  /// designation.
+  private static var sharesDesignation: SQLQueryString {
+    """
+    ((a.designation IS NOT DISTINCT FROM c.designation
+        OR a.designation = \(literal: AirspaceKind.anyDesignation)
+        OR c.designation = \(literal: AirspaceKind.anyDesignation))
+      AND (a.designation IS NULL OR a.designation NOT IN ('prohibited', 'restricted', 'danger')
+        OR a.designation = c.designation))
+    """
+  }
+
   /// The family, designation, vertical band in feet and countries of the airspace record
   /// `record` of the ranked version `version`, which names its source's airspace types.
-  /// Airspace a source types only by its ICAO class is controlled airspace of that class unless it
-  /// is class G. The fields are read from the record's data in one pass.
+  /// Airspace a source types only by its ICAO class, with no airspace type at all, is controlled
+  /// airspace of that class unless it is class G; an unmapped type has no family.
+  /// The fields are read from the record's data in one pass.
   private static func profile(of record: String, in version: String) -> SQLQueryString {
     let types: SQLQueryString = "\(ident: version).airspace_types"
     return """
-      (SELECT COALESCE(kind->>0, CASE WHEN icao_class <> 'G' THEN 'controlled' END) AS family,
+      (SELECT CASE WHEN airspace_type IS NULL
+            THEN CASE WHEN icao_class <> 'G' THEN 'controlled' END
+            ELSE kind->>0 END AS family,
           CASE WHEN COALESCE(kind->>0, 'controlled') = 'controlled' THEN icao_class
             ELSE kind->>1 END AS designation,
           floor, ceiling, limitless, countries
-        FROM (SELECT COALESCE(\(types) -> (fields.airspace_type || '/' || fields.restrictive_type),
+        FROM (SELECT fields.airspace_type,
+          COALESCE(\(types) -> (fields.airspace_type || '/' || fields.restrictive_type),
             \(types) -> fields.airspace_type) AS kind,
           substring(COALESCE(fields.icao_class, fields.class) FROM '^[A-G]$') AS icao_class,
           \(limit("fields.lower_limit")) AS floor, \(limit("fields.upper_limit")) AS ceiling,
@@ -87,14 +104,18 @@ extension CompositeQuery {
       """
   }
 
-  /// A vertical limit in feet, counting flight levels as 100 ft each and heights above ground as
-  /// altitudes; NULL when the limit is missing or unknown.
+  /// A vertical limit in feet, counting flight levels as 100 ft each; NULL when the limit is
+  /// missing, above ground level other than the surface, or of an unknown unit or datum.
   private static func limit(_ limit: SQLQueryString) -> SQLQueryString {
     """
     (CASE \(limit)->>'reference' WHEN 'ground' THEN 0::double precision
         WHEN 'unlimited' THEN \(literal: unlimitedFeet)::double precision
-        ELSE (\(limit)->>'value')::double precision
-          * CASE \(limit)->>'unit' WHEN 'flight_level' THEN 100 WHEN 'ft' THEN 1 END
+        ELSE CASE WHEN \(limit)->>'unit' = 'flight_level'
+            THEN (\(limit)->>'value')::double precision * 100
+          WHEN \(limit)->>'unit' = 'ft' AND \(limit)->>'datum' = 'MSL'
+            THEN (\(limit)->>'value')::double precision
+          WHEN \(limit)->>'unit' = 'ft' AND \(limit)->>'datum' = 'AGL'
+            AND (\(limit)->>'value')::double precision = 0 THEN 0::double precision END
       END)
     """
   }

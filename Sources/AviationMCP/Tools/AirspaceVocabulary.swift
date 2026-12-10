@@ -21,6 +21,9 @@ enum AirspaceFamily: String, Sendable {
 /// two copies of one airspace share, such as `restricted` or `rmz`. Controlled airspace is
 /// designated by its ICAO class instead.
 struct AirspaceKind: Sendable {
+  /// The designation of a type that stands for any designation of its family.
+  static let anyDesignation = "*"
+
   let family: AirspaceFamily
   let designation: String?
 
@@ -110,7 +113,7 @@ enum AirspaceVocabulary: Sendable {
     kinds(.activity, ["glidingSector": nil, "aerialSportingOrRecreationalActivity": nil]))
 
   /// AIXM 5.1 and OFMX types. The UK AIP types its aerodrome traffic, radio and transponder
-  /// mandatory zones as regulated or other airspace, so those match any zone.
+  /// mandatory zones as regulated or other airspace, so those match any designation of a zone.
   private static let aixmKinds = merged(
     kinds(
       .controlled,
@@ -130,7 +133,8 @@ enum AirspaceVocabulary: Sendable {
       [
         "ATZ": "traffic", "ATZ_P": "traffic", "HTZ": "traffic", "RMZ": "rmz", "TMZ": "tmz",
         "TRA": "reserved", "TSA": "reserved", "CBA": "reserved", "FIZ": "information",
-        "TIZ": "information", "RAS": nil, "OTHER": nil
+        "TIZ": "information", "RAS": AirspaceKind.anyDesignation,
+        "OTHER": AirspaceKind.anyDesignation
       ]),
     kinds(
       .region,
