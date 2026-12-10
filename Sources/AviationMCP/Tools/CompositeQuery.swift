@@ -145,27 +145,24 @@ struct CompositeQuery: Sendable {
         "ST_DWithin(b.geometry, aviation_records.geometry, \(Self.own("proximity_m")))")
     }
     if contested.contains(Self.airspaceKind) {
-      query += Self.withoutBetterAirspaceCover
+      query += Self.withoutBetterAirspaceCopy
     }
     if rankedKinds.contains(where: {
       !excludedCountries(for: $0).isEmpty || !excludedClasses(for: $0).isEmpty
-        || !coveredClasses(for: $0).isEmpty
     }) {
       query += """
          AND NOT EXISTS (SELECT 1 FROM ranked mine
           WHERE mine.version_id = aviation_records.version_id AND mine.kind = aviation_records.kind
             AND (aviation_records.country = ANY(mine.excluded)
-              OR aviation_records.country || ':' || \(Self.airspaceClass) = ANY(mine.excluded_classes)
-              OR (aviation_records.country || ':' || \(Self.airspaceClass) = ANY(mine.covered_classes)
-                AND \(Self.hasBetterAirspaceCovering))))
+              OR aviation_records.country || ':' || \(Self.airspaceClass) = ANY(mine.excluded_classes)))
         """
     }
     return query
   }
 
   /// The ranked versions with the rank, the countries and airspace classes better-ranked sources
-  /// list in full, the classes whose records only a covering better-ranked record displaces, and
-  /// the distances that match an entity, for each contested kind they hold.
+  /// list in full, the distances that match an entity, and the airspace type vocabulary and
+  /// countries of the version, for each contested kind they hold.
   private var rankedTable: SQLQueryString {
     let rows = rankedKinds.map { entry -> SQLQueryString in
       let (identity, proximity) = matchRadii(for: entry)
@@ -173,15 +170,15 @@ struct CompositeQuery: Sendable {
         (\(bind: entry.version.id)::uuid, \(bind: entry.kind)::text, \(bind: entry.rank)::integer,
           \(bind: excludedCountries(for: entry).sorted())::text[],
           \(bind: excludedClasses(for: entry).sorted())::text[],
-          \(bind: coveredClasses(for: entry).sorted())::text[],
           \(bind: identity)::double precision, \(bind: proximity)::double precision,
           \(bind: EntityMatch.nearbyMeters(kind: entry.kind))::double precision,
-          \(bind: betterVersions(than: entry))::uuid[])
+          \(bind: betterVersions(than: entry))::uuid[], \(bind: airspaceTypes(for: entry))::jsonb,
+          \(bind: entry.version.countries(kind: entry.kind).sorted())::text[])
         """
     }
     return """
-      ranked(version_id, kind, rank, excluded, excluded_classes, covered_classes, identity_m, proximity_m, nearby_m,\
-        better_ids) AS (VALUES \
+      ranked(version_id, kind, rank, excluded, excluded_classes, identity_m, proximity_m, nearby_m,\
+        better_ids, airspace_types, countries) AS (VALUES \
       \(rows.joined(separator: ", ")))
       """
   }
