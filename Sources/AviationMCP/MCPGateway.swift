@@ -23,9 +23,11 @@ struct MCPGateway: Sendable {
     pass the id of one candidate as record_id. Each record comes whole from the best source \
     available: a current official source first, then a current community source, then an \
     expired official source, then an expired community one. Every result lists its sources \
-    with their authority (official or community), standing (current, stale or expired), cycle \
-    and completeness; say which sources an answer used, and state when data is community \
-    maintained, stale or expired rather than presenting it as current. Community data is stale \
+    with a ref, authority (official or community), standing (current, stale or expired) and \
+    cycle; each record names its source ref in `source` and the refs of fields merged from \
+    other sources in `fieldSources`, and `notices` explain data that is expired, stale or \
+    community-maintained. Results also carry completeness; say \
+    which sources an answer used, and state when data is community maintained, stale or expired rather than presenting it as current. Community data is stale \
     when it has not been refreshed within its threshold; official data is expired after its \
     effective period. A source with no data at all is reported as unavailable with the reason. \
     Error text begins with the error code. \

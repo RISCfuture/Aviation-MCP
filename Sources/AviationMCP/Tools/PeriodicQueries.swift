@@ -10,7 +10,6 @@ struct PeriodicQueries: Sendable {
   private static let defaultRadiusNM = 5.0
 
   let store: AviationStore
-  var presenter: any ResultPresenter = ResultPresenters.standard
 
   /// Searches the best data of every source holding `kinds`, one record per entity. `sources`
   /// names the sources the search depends on, each of which must have been published; the result
@@ -26,7 +25,6 @@ struct PeriodicQueries: Sendable {
     let includeGeometry = try arguments.boolean("include_geometry") ?? false
     let cursor = try arguments.string("cursor").map(QueryCursor.decode)
     let signature = try QueryCursor.signature(arguments.values)
-    let presenter = presenter
     return try await store.withSnapshot { sql, published in
       let snapshot = only.map(published.limited(to:)) ?? published
       let composite = try CompositeQuery(kinds: kinds, sources: sources, snapshot: snapshot)
@@ -56,7 +54,8 @@ struct PeriodicQueries: Sendable {
       var sources = composite.sources(for: entities)
       for version in context.versions { sources.include(version) }
       var result = ToolResult(
-        results: entities.map { presenter.present($0, sources: sources) }, sources: sources.stamps)
+        results: entities.map { ResultPresenter.present($0, sources: sources) },
+        sources: sources.stamps)
       result.warnings = warnings + context.warnings
       if rows.isEmpty { result.warnings += airports.emptyResultWarnings }
       if arguments.values["altitude_ft"] != nil {

@@ -53,11 +53,11 @@ def main(directory: Path) -> None:
         "",
         "## By presenter",
         "",
-        *table(rows, lambda r: (r["presenter"],)),
+        *table(rows, lambda r: (r.get("presenter", "keyed"),)),
         "",
         "## By presenter and model",
         "",
-        *table(rows, lambda r: (r["presenter"], r["model"])),
+        *table(rows, lambda r: (r.get("presenter", "keyed"), r["model"])),
         "",
         "## By question",
         "",
@@ -65,7 +65,7 @@ def main(directory: Path) -> None:
         "",
         "## By question and presenter (values / authority / standing / not over-trusting)",
         "",
-        *table(rows, lambda r: (r["question"], r["presenter"])),
+        *table(rows, lambda r: (r["question"], r.get("presenter", "keyed"))),
     ]
     (directory / "summary.md").write_text("\n".join(out) + "\n")
 

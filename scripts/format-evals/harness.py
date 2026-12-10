@@ -1,6 +1,6 @@
-"""Runs the format questions against each presenter, model and scenario, and grades the answers.
+"""Runs the format questions against each model and scenario, and grades the answers.
 
-Usage: harness.py --binary PATH [--runs 2] [--cap-usd 60] [--only ID,...] [--presenters ...]
+Usage: harness.py --binary PATH [--runs 2] [--cap-usd 60] [--only ID,...]
 Reads ANTHROPIC_API_KEY and OPENAI_API_KEY from the environment (run.sh loads them) and never
 writes or prints them.
 """
@@ -14,7 +14,6 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
-from itertools import product
 from pathlib import Path
 
 from grader import grade
@@ -28,7 +27,6 @@ from providers import (
 from questions import QUESTIONS, Question
 from spend import Spend, SpendCapReached
 
-PRESENTERS = ["indexed", "indexed-age", "inline", "keyed", "keyed-age", "keyed-markdown"]
 CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5"]
 DATABASES = {"base": "aviation_eval", "expired": "aviation_eval_expired"}
 FIRST_PORT = 18800
@@ -38,7 +36,6 @@ OUT_OF_QUOTA: set[str] = set()
 
 @dataclass
 class Job:
-    presenter: str
     model: str
     question: Question
     run: int
@@ -61,7 +58,6 @@ def values_pass(question: Question, answer: str) -> dict[str, bool]:
 def run_job(job: Job, server: LocalServer, openai_model: str, spend: Spend) -> dict:
     started = time.monotonic()
     row = {
-        "presenter": job.presenter,
         "model": openai_model if job.model == "openai-flagship" else job.model,
         "question": job.question.id,
         "run": job.run,
@@ -98,7 +94,6 @@ def main() -> int:
     parser.add_argument("--runs", type=int, default=2)
     parser.add_argument("--cap-usd", type=float, default=60.0)
     parser.add_argument("--only", default="")
-    parser.add_argument("--presenters", default=",".join(PRESENTERS))
     parser.add_argument("--models", default=",".join([*CLAUDE_MODELS, "openai-flagship"]))
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--output", type=Path)
@@ -115,9 +110,9 @@ def main() -> int:
     port = FIRST_PORT
     # Runs are the outer loop, so reaching the cap leaves balanced coverage.
     for run in range(1, args.runs + 1):
-        for presenter, scenario in product(args.presenters.split(","), DATABASES):
+        for scenario in DATABASES:
             jobs = [
-                Job(presenter, model, q, run)
+                Job(model, q, run)
                 for q in questions
                 if q.scenario == scenario
                 for model in args.models.split(",")
@@ -125,7 +120,7 @@ def main() -> int:
             if not jobs:
                 continue
             port += 1
-            server = LocalServer(args.binary, _serving(DATABASES[scenario]), presenter, port)
+            server = LocalServer(args.binary, _serving(DATABASES[scenario]), port)
             try:
                 with ThreadPoolExecutor(args.workers) as pool, rows_path.open("a") as rows:
                     futures = [pool.submit(run_job, j, server, openai_model, spend) for j in jobs]
@@ -138,7 +133,7 @@ def main() -> int:
                         rows.write(json.dumps(row) + "\n")
                         rows.flush()
                         print(
-                            f"{row['presenter']} {row['model']} {row['question']}: "
+                            f"{row['model']} {row['question']}: "
                             f"{row.get('values_pass', row.get('error'))} "
                             f"${spend.total_usd:.2f}",
                             flush=True,

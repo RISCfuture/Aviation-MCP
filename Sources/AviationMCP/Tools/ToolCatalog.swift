@@ -11,12 +11,9 @@ struct ToolCatalog: Sendable {
   let notams: NOTAMQueries?
   var terrain: TerrainService?
   var reporter: any ErrorReporter = DisabledErrorReporter()
-  var presenter: any ResultPresenter = ResultPresenters.standard
 
   var tools: [Tool] {
-    ToolDefinition.allCases.filter { groups.contains($0.group) }.map {
-      $0.tool(presenter: presenter)
-    }
+    ToolDefinition.allCases.filter { groups.contains($0.group) }.map(\.tool)
   }
 
   func call(_ parameters: CallTool.Parameters) async throws -> CallTool.Result {
@@ -25,7 +22,7 @@ struct ToolCatalog: Sendable {
     }
     do {
       let arguments = try ToolSchemas.validated(ToolArguments(parameters.arguments), for: tool)
-      return try presenter.finish(try await execute(tool, arguments: arguments)).response()
+      return try ResultPresenter.finish(try await execute(tool, arguments: arguments)).response()
     } catch let error as TerrainFailure {
       return try Self.failure("terrain_unavailable", message: error.reason)
     } catch let error as WeatherFailure {
@@ -139,7 +136,7 @@ struct ToolCatalog: Sendable {
     if tool == .queryObstacles, values["order"] == nil { values["order"] = "highest" }
     // ProcedureExpansion selects the transition, so it can list every published one.
     if tool == .getProcedure { values["transition"] = nil }
-    let result = try await PeriodicQueries(store: store, presenter: presenter).search(
+    let result = try await PeriodicQueries(store: store).search(
       kinds: kinds, sources: [], arguments: ToolArguments(values))
     return try shape(result, for: tool, arguments: arguments)
   }
@@ -156,7 +153,7 @@ struct ToolCatalog: Sendable {
         includeGeometry: arguments.boolean("include_geometry") ?? false)
     case .findProcedures:
       result.results = result.results.map {
-        ProcedureSummary.summary($0, keeping: presenter.provenanceFields)
+        ProcedureSummary.summary($0, keeping: ResultPresenter.provenanceFields)
       }
     default: break
     }

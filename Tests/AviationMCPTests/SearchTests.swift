@@ -136,14 +136,17 @@ extension `Transactional publication` {
       let sanCarlos = try await search(["identifier": "KSQL"])
       #expect(sanCarlos.results.count == 1)
       let airport = try #require(sanCarlos.results.first?.objectValue)
-      let stamps = sanCarlos.sources
-      #expect(stamps[try #require(airport["source_index"]?.intValue)].source == "nasr")
+      let stamps = ResultPresenter.finish(sanCarlos).sources
+      func stamp(_ ref: Value?) throws -> SourceStamp {
+        try #require(stamps.first { $0.ref == ref?.stringValue })
+      }
+      #expect(try stamp(airport["source"]).source == "nasr")
       #expect(airport["facility_type"] == "AIRPORT")
       #expect(airport["city"] == "SAN CARLOS")
       #expect(airport["iata_code"] == "SQL")
-      let merged = try #require(airport["field_source_indexes"]?.objectValue)
+      let merged = try #require(airport["fieldSources"]?.objectValue)
       #expect(Set(merged.keys) == ["iata_code", "website"])
-      let community = stamps[try #require(merged["iata_code"]?.intValue)]
+      let community = try stamp(merged["iata_code"])
       #expect(
         (community.source, community.authority, community.status)
           == ("ourairports", "community", "current"))
@@ -175,8 +178,9 @@ extension `Transactional publication` {
         [nasr, ourAirports], records: Self.sanCarlosAirports(nasr: nasr, community: ourAirports))
       let result = try await PeriodicQueries(store: store).search(
         kinds: ["airport"], sources: [.nasr], arguments: ToolArguments([:]))
+      let sources = ResultPresenter.finish(result).sources
       let origins = try result.results.compactMap(\.objectValue).map { airport in
-        let stamp = result.sources[try #require(airport["source_index"]?.intValue)]
+        let stamp = try #require(sources.first { $0.ref == airport["source"]?.stringValue })
         return "\(airport["identifier"]?.stringValue ?? "") \(stamp.source) \(stamp.status)"
       }
       #expect(

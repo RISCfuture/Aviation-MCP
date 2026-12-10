@@ -17,9 +17,9 @@ STARTUP_SECONDS = 60
 
 
 class LocalServer:
-    """Runs the aviation-mcp binary against one database URL with one result presenter."""
+    """Runs the aviation-mcp binary against one database URL."""
 
-    def __init__(self, binary: Path, database_url: str, presenter: str, port: int) -> None:
+    def __init__(self, binary: Path, database_url: str, port: int) -> None:
         self.url = f"http://127.0.0.1:{port}/mcp"
         self._ids = iter(range(1, 1_000_000))
         env = {
@@ -30,7 +30,6 @@ class LocalServer:
             },
             "APP_ROLE": "serve",
             "DATABASE_URL": database_url,
-            "RESULT_PRESENTER": presenter,
             "AVIATION_GROUPS": "airports,navigation,airspace,procedures,obstacles,status",
             "PUBLIC_RATE_PER_MINUTE": "100000",
             "PUBLIC_RATE_BURST": "10000",

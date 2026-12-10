@@ -203,14 +203,14 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     }
   }
 
-  /// The tool's declaration, whose output schema describes sources as `presenter` lists them.
-  func tool(presenter: any ResultPresenter) -> Tool {
+  /// The tool's declaration.
+  var tool: Tool {
     Tool(
       name: rawValue, title: title, description: description, inputSchema: ToolSchemas.input(self),
       annotations: .init(
         title: title, readOnlyHint: true, destructiveHint: false, idempotentHint: true,
         openWorldHint: [.weather, .notams, .terrain, .performance].contains(group)),
-      outputSchema: ToolSchemas.output(sources: presenter.sourcesSchema))
+      outputSchema: ToolSchemas.output)
   }
 
   /// The sources whose published data holds records of the tool's kinds, best first.

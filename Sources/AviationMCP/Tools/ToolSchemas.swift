@@ -1,12 +1,13 @@
 import MCP
 
 enum ToolSchemas {
-  /// The schema of every tool result, with `sources` as the result presenter describes it.
-  static func output(sources: Value) -> Value {
+  /// The schema of every tool result.
+  static var output: Value {
     .object([
       "type": "object",
       "required": ["results", "sources", "completeness", "warnings", "retrievedAt"],
-      "properties": .object(outputProperties.merging(["sources": sources]) { $1 })
+      "properties": .object(
+        outputProperties.merging(["sources": ResultPresenter.sourcesSchema]) { $1 })
     ])
   }
 
