@@ -40,6 +40,7 @@ enum AIXMCountries {
     "LY": "RS", "LYPG": "ME", "LYTV": "ME", "LD": "HR", "LQ": "BA", "LF": "FR", "LG": "GR",
     "LH": "HU", "LI": "IT", "LJ": "SI", "LA": "AL", "LK": "CZ", "LM": "MT", "LO": "AT",
     "LR": "RO", "LS": "CH", "LZ": "SK", "LW": "MK", "LXGB": "GI",
+    "SK": "CO",
     "TNCB": "BQ", "TNCC": "CW", "TNCE": "BQ", "TNCM": "SX", "TNCS": "BQ"
   ]
 }

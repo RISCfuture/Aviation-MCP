@@ -59,7 +59,7 @@ enum Territory {
     "AMERICAN SAMOA": "AS", "NORTHERN MARIANA ISLANDS": "MP",
     "COMMONWEALTH OF THE NORTHERN MARIANA ISLANDS": "MP"
   ]
-  private static let separateCodes: Set<String> = ["PR", "GU", "VI", "AS", "MP", "FM", "MH", "PW"]
+  private static let separateCodes: Set<String> = ["PR", "GU", "VI", "AS", "MP", "UM", "FM", "MH", "PW"]
   private static let icaoPrefixes = [
     "TJ": "PR", "TI": "VI", "NS": "AS", "PA": "US", "PH": "US", "K": "US", "C": "CA", "MM": "MX"
   ]
@@ -93,13 +93,17 @@ enum Territory {
   }
 
   /// The country for a NASR airport. A U.S. airport has a state code. A foreign one has none and
-  /// names its country in the code of its associated state. That code is a U.S. postal code for
-  /// a U.S. airport (`CA` is California), Canada's `CN`, or otherwise an ISO country code. Any
-  /// other code falls back to the ICAO identifier's country; nil when neither names one.
+  /// names its country in the code of its associated state, which may also be a U.S. postal code
+  /// (`CO` is Colombia and Colorado). A non-U.S. ICAO identifier therefore decides first. Otherwise
+  /// the code is a U.S. state or territory, Canada's `CN`, or an ISO country code. Any other code
+  /// falls back to the ICAO identifier's country; nil when neither names one.
   static func fromAirport(stateCode: String?, associatedStateCode: String?, icao: String?)
     -> String?
   {
     if let stateCode, !stateCode.isEmpty { return fromStateCode(stateCode) }
+    if let country = AIXMCountries.country(icao: icao, fallback: nil), country != unitedStates {
+      return country
+    }
     let code = associatedStateCode?.uppercased()
     if let code, usStateCodes.contains(code) { return unitedStates }
     if let code, usTerritoryCodes.contains(code) { return code }

@@ -32,7 +32,7 @@ extension SourceName {
   private static let faaAirspaceClasses: Set<String> = [
     "class_b", "class_c", "class_d", "restricted", "prohibited", "warning", "alert"
   ]
-  private static let unitedStatesAndTerritories: Set<String> = ["US", "PR", "GU", "VI", "AS", "MP"]
+  private static let unitedStatesAndTerritories: Set<String> = ["US", "PR", "GU", "VI", "AS", "MP", "UM"]
 
   var authority: SourceAuthority {
     switch self {

@@ -255,9 +255,10 @@ extension `Normalized source imports` {
     #expect(
       [
         ("CA", "CA", nil), (nil, "CN", "CAJ4"), (nil, "BS", "MYNN"), (nil, "MH", nil),
-        ("", "AN", "TNCM"), ("", "AN", "TNCC"), (nil, "AN", nil), ("", "CA", nil), ("", "PR", nil)
+        ("", "AN", "TNCM"), ("", "AN", "TNCC"), (nil, "AN", nil), ("", "CA", nil), ("", "PR", nil),
+        ("", "CO", "SKBO"), ("", "CO", nil)
       ].map { Territory.fromAirport(stateCode: $0, associatedStateCode: $1, icao: $2) }
-        == ["US", "CA", "BS", "MH", "SX", "CW", nil, "US", "PR"])
+        == ["US", "CA", "BS", "MH", "SX", "CW", nil, "US", "PR", "CO", "US"])
     #expect(Territory.fromNames(stateName: "PUERTO RICO", countryName: nil) == "PR")
     #expect(Territory.fromNames(stateName: "GEORGIA", countryName: nil) == "US")
     #expect(Territory.fromNames(stateName: nil, countryName: "Canada") == "CA")
