@@ -42,7 +42,8 @@ enum ResultPresenters {
     name: "indexed", relativeAges: false)
   private static let all: [any ResultPresenter] = [
     standard, IndexedSourcesPresenter(name: "indexed-age", relativeAges: true),
-    InlineProvenancePresenter(), KeyedSourcesPresenter(), KeyedMarkdownPresenter()
+    InlineProvenancePresenter(), KeyedSourcesPresenter(),
+    KeyedSourcesPresenter(name: "keyed-age", relativeAges: true), KeyedMarkdownPresenter()
   ]
 
   /// The presenter named `name`, or nil when none is.

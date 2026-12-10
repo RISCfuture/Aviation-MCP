@@ -28,7 +28,7 @@ from providers import (
 from questions import QUESTIONS, Question
 from spend import Spend, SpendCapReached
 
-PRESENTERS = ["indexed", "indexed-age", "inline", "keyed", "keyed-markdown"]
+PRESENTERS = ["indexed", "indexed-age", "inline", "keyed", "keyed-age", "keyed-markdown"]
 CLAUDE_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5"]
 DATABASES = {"base": "aviation_eval", "expired": "aviation_eval_expired"}
 FIRST_PORT = 18800

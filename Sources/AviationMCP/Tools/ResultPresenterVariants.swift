@@ -109,12 +109,14 @@ struct InlineProvenancePresenter: ResultPresenter {
 }
 
 /// Lists each source once under a short `ref`, marks records with the `ref` they came from, and
-/// adds plain-language `notices` about data that is expired, stale, or community-maintained.
+/// adds plain-language `notices` about data that is expired, stale, or community-maintained. With
+/// `relativeAges`, each source also says how long ago it took effect and when it lapses.
 struct KeyedSourcesPresenter: ResultPresenter {
   fileprivate static let source = "source"
   fileprivate static let fieldSources = "fieldSources"
 
-  var name: String { "keyed" }
+  var name = "keyed"
+  var relativeAges = false
   var provenanceFields: [String] { [Self.source, Self.fieldSources] }
 
   var sourcesSchema: Value {
@@ -128,7 +130,9 @@ struct KeyedSourcesPresenter: ResultPresenter {
 
   func finish(_ result: ToolResult) -> ToolResult {
     var finished = result
-    finished.sources = result.sources.map { $0.withRef() }
+    finished.sources = result.sources.map {
+      relativeAges ? $0.withRef().withTiming() : $0.withRef()
+    }
     let notices = finished.sources.compactMap(\.notice)
     finished.notices = notices.isEmpty ? nil : notices
     return finished
