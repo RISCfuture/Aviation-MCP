@@ -135,7 +135,7 @@ test("keeps core copy and setup usable without JavaScript", async ({
       .evaluateAll((sections) => sections.map((section) => section.id)),
   ).toEqual(["about", "tools", "coverage", "connect"]);
   const sources = page.locator("#coverage .source");
-  await expect(sources).toHaveCount(9);
+  await expect(sources).toHaveCount(8);
   await expect(sources.getByRole("button")).toHaveCount(0);
   await expect(sources.filter({ hasText: "open flightmaps" })).toContainText(
     "Switzerland",
@@ -266,11 +266,6 @@ test.describe("coverage map", () => {
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "OurAirports" }).blur();
     await expect(coverage).not.toHaveAttribute("data-highlighted-source", /.*/);
-
-    await page
-      .getByRole("button", { name: "FAA Aircraft Characteristics" })
-      .focus();
-    expect(await highlighted()).toEqual([]);
   });
 
   test("keeps the map in view while the list scrolls", async ({ page }) => {

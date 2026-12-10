@@ -470,7 +470,7 @@
               <p>
                 Check which datasets are available, their effective cycles, and
                 source versions before relying on an answer. Each is labelled
-                official or community and current, stale or expired.
+                official or community and current or expired.
               </p>
               <code>get_data_status</code>
             </div>
@@ -515,17 +515,6 @@
         <p class="section-deck coverage-deck">
           Official and community aviation data from sources around the world,
           each labelled by authority and currency.
-        </p>
-        <ol class="priority" aria-label="Order in which sources answer">
-          <li class="priority-step">Current official</li>
-          <li class="priority-step">Current community</li>
-          <li class="priority-step">Expired official</li>
-          <li class="priority-step">Expired community</li>
-        </ol>
-        <p class="priority-note">
-          When sources overlap, the better one answers, in the order above.
-          Every result names its source’s authority and whether the data is
-          current, stale, or expired.
         </p>
         <div class="coverage-layout">
           <figure class="coverage-figure">
@@ -617,25 +606,6 @@
                 56-day release. Public domain (U.S. Government work).
               </p>
             </li>
-            <li class="source" data-source="aircraft" data-authority="official">
-              <h3>FAA Aircraft Characteristics</h3>
-              <p class="publisher">
-                <span class="badge official">Official</span>
-                Federal Aviation Administration
-              </p>
-              <p>
-                Dimensions, weights, approach category, and wake category by
-                ICAO type designator.
-              </p>
-              <p class="covers">
-                <strong class="covers-label">Covers</strong> Aircraft types, not
-                places, so it highlights no countries.
-              </p>
-              <p class="terms">
-                Updated when the FAA republishes it. Public domain (U.S.
-                Government work).
-              </p>
-            </li>
             <li class="source" data-source="uk-aip" data-authority="official">
               <h3>NATS UK AIP</h3>
               <p class="publisher">
@@ -702,7 +672,6 @@
                 country and territory.
               </p>
               <p class="terms">
-                Stale after 7 days without a refresh.
                 <a
                   class="source-link"
                   href="https://creativecommons.org/licenses/by-nc/4.0/"
@@ -724,9 +693,7 @@
               <p class="covers">
                 <strong class="covers-label">Covers</strong> Worldwide.
               </p>
-              <p class="terms">
-                Stale after 30 days without a refresh. Public domain.
-              </p>
+              <p class="terms">Public domain.</p>
             </li>
           </ul>
         </div>

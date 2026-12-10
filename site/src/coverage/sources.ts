@@ -44,7 +44,6 @@ export const coverageSources: readonly CoverageSource[] = [
   { id: "nasr", authority: "official", countries: unitedStates },
   { id: "cifp", authority: "official", countries: unitedStates },
   { id: "dof", authority: "official", countries: unitedStates },
-  { id: "aircraft", authority: "official", countries: [] },
   {
     id: "uk-aip",
     authority: "official",

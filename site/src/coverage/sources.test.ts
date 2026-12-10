@@ -10,9 +10,8 @@ describe("countriesOf", () => {
     expect(countriesOf(source("ofm"), world)).toEqual(["DE"]);
   });
 
-  it("gives a worldwide source every country and a placeless one none", () => {
+  it("gives a worldwide source every country", () => {
     expect(countriesOf(source("ourairports"), world)).toEqual(world);
-    expect(countriesOf(source("aircraft"), world)).toEqual([]);
   });
 });
 
