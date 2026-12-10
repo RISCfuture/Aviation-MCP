@@ -223,7 +223,9 @@ private struct WeatherAggregation {
 
   /// True when every provider that fell short did so only because nothing it holds covers the
   /// request.
-  private var allProvidersAnswered: Bool { failures.allSatisfy { $0.noCoverage == true } }
+  private var allProvidersAnswered: Bool {
+    !failures.isEmpty && failures.allSatisfy { $0.noCoverage == true }
+  }
 
   private func failureResult(selected: [String]) throws -> ToolResult {
     ToolResult(

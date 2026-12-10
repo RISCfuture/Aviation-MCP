@@ -31,7 +31,13 @@ struct AviationWeatherCenter: Sendable {
     let parsingGaps = Self.parsingGaps(diagnostics)
     throw WeatherFailure(
       provider: "awc", reason: Self.unavailableReason(query), parsingGaps: parsingGaps,
-      noCoverage: parsingGaps.isEmpty)
+      noCoverage: parsingGaps.isEmpty && Self.searched(query))
+  }
+
+  /// Whether the query named a station or position whose reports could be searched, so finding
+  /// none covering it means the reports hold nothing for that time.
+  private static func searched(_ query: WeatherQuery) -> Bool {
+    query.locationProblem == nil && (query.directStation != nil || StationSearchArea(query) != nil)
   }
 
   /// Uses the latest covering METAR alongside the covering TAF for recent times, and the covering
