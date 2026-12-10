@@ -44,6 +44,31 @@ responses. Detailed example outcomes and procedure-path limits are in
 values change; successful queries do not certify flight safety or completeness
 of upstream data.
 
+## Release 1.3.0 tool checks
+
+On December 10, 2026 UTC, after ingestion run
+[48496947353](https://github.com/RISCfuture/Aviation-MCP/actions/runs/48496947353)
+published every source, direct calls to the production endpoint repeated the review
+cases' tool calls and added non-U.S. queries. Each returned `isError: false` with
+nonempty structured results; `get_data_status` reported all nine data sources current.
+These are tool-level checks; they do not establish how a client selects tools.
+
+| Tool | Inputs | Result and sources |
+| --- | --- | --- |
+| `get_airport` | KDEN | One airport; NASR, with OurAirports and OpenAIP |
+| `get_procedure` | KBOS, I04R, GOSHI | One procedure; CIFP |
+| `get_weather` | KATL and KRDU, AWC | One report each |
+| `query_notams` | KOAK, next six hours | 27 notices |
+| `takeoff_performance` | SF50 G2+, 5,800 lb, KOAK 28R, forecast time | One result; NASR runway |
+| `climb_profile` | SF50 G2+, 5,900 lb, KASE 15, course 150° true, to 14,000 ft | One result; NASR runway |
+| `query_obstacles` | KASE runway 15 departure end, 3 NM | Five obstacles; DOF |
+| `get_airport` | EGLL | One airport; UK AIP, with OurAirports and OpenAIP |
+| `get_airport` | LSZH | One airport, complete; open flightmaps, OpenAIP and OurAirports |
+| `query_airspace` | 10 NM around Zurich | Ten volumes; open flightmaps and OpenAIP |
+| `query_obstacles` | 3 NM around Heathrow | Five obstacles; UK area-1 obstacles |
+| `get_weather` | EGLL, default sources | One report |
+| `get_data_status` | No arguments | Nine sources current; terrain available |
+
 ## Performance tools
 
 On November 20, 2026 UTC, direct calls to the production endpoint exercised the four
