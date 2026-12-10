@@ -53,8 +53,11 @@ description: Brief an airport for a flight with Aviation MCP data — runways an
    `departure`, `arrival`). Circling approaches list no runway. If CIFP parse warnings
    appear, say procedures may be missing. Use `get_procedure` only for the ones the user
    will fly.
-7. **Airspace.** Call `query_airspace` with `airport` for the controlled airspace around
-   it, and add `altitude_ft` when a specific altitude matters.
+7. **Airspace.** Call `query_airspace` with `latitude` and `longitude` from the airport's
+   `geometry` in step 2 (GeoJSON order is longitude, latitude) and `radius_nm` 10, without
+   `airport`, for the airspace over and around it. Add `altitude_ft` when a specific
+   altitude matters. Report `intersects` to say which airspace contains the airport, and
+   pass through every coverage warning.
 
 ## Answer format
 

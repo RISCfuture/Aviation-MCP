@@ -374,7 +374,7 @@
         "additionalProperties": false,
         "properties": {
           "airport": {
-            "description": "Airport whose controlled airspace to return, as an FAA location identifier or ICAO code.",
+            "description": "Airport whose airspace to return: airspace recorded for it and airspace over it, as an FAA location identifier or ICAO code.",
             "maxLength": 16384,
             "minLength": 1,
             "type": "string"
