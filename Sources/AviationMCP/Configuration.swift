@@ -24,6 +24,8 @@ public func configure(_ app: Application) throws {
   app.migrations.add(IdentifierLookupIndex())
   app.migrations.add(SearchIndexes())
   app.migrations.add(SourcePartitions())
+  app.asyncCommands.commands["migrate"] = app.asyncCommands.commands["migrate"].map(
+    SettledDatabaseCommand.init)
   guard settings.role == "serve" else {
     app.lifecycle.use(IngestionDatabaseReadiness(database: app.db))
     app.asyncCommands.use(RemoteIngestionCommand(), as: "ingest-sources")

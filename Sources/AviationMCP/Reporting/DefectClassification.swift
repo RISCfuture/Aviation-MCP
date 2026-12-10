@@ -29,7 +29,7 @@ public enum DefectClassification {
   private static func isExpected(_ error: StorageError) -> Bool {
     switch error {
     case .sourceRejected, .unavailable, .noRecords, .expiredCursor: true
-    case .requiresPostgreSQL, .invalidImport: false
+    case .requiresPostgreSQL, .invalidImport, .databaseUnsettled: false
     }
   }
 

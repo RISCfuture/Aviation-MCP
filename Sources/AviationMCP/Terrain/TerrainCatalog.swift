@@ -59,6 +59,7 @@ struct TerrainCatalog: Sendable {
     let json = String(data: data, encoding: .utf8)
     let counts =
       "{\"glo30\":\(fine.count),\"glo90\":\(coarse.count - fine.count),\"ocean\":\(cells.count - coarse.count)}"
+    try await database.waitUntilSettled()
     try await database.withSQLTransaction { connection in
       let sql = try connection.sqlDatabase()
       try await sql.raw("SELECT pg_advisory_xact_lock(742916)").run()
