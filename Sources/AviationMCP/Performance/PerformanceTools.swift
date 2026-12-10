@@ -280,7 +280,7 @@ extension PerformanceTools {
       WeatherQuery(
         station: airport.identifier, latitude: position.latitude,
         longitude: position.longitude, instant: time, fields: fields, sources: nil))
-    guard result.error == nil else {
+    guard result.error == nil, !result.results.isEmpty else {
       let reasons = result.warnings.isEmpty ? "" : " (\(result.warnings.joined(separator: " ")))"
       return try unavailable(
         "No report or forecast covers \(airport.identifier) at \(time.ISO8601Format())"
