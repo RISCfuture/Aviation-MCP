@@ -1,3 +1,5 @@
+import "./coverage";
+
 export {};
 
 const header = document.querySelector<HTMLElement>(".header");

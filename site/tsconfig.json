@@ -9,5 +9,12 @@
     "skipLibCheck": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "worker", "tests", "*.ts", "worker-configuration.d.ts"]
+  "include": [
+    "src",
+    "worker",
+    "tests",
+    "scripts",
+    "*.ts",
+    "worker-configuration.d.ts"
+  ]
 }

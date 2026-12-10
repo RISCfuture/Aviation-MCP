@@ -4,7 +4,10 @@ The static Vite/TypeScript site explains the hosted MCP, provider setup, and
 examples using real airports, fixes, and routes. It uses self-hosted fonts, a generated contour
 illustration, and copy controls. The page explains MCP first, pairs each tool
 category with a question, then gives provider setup instructions. All eleven
-questions and the setup content are readable without JavaScript.
+questions, the source list, and the setup content are readable without JavaScript.
+The coverage section's map (MapLibre GL with OpenFreeMap tiles) loads lazily as the section
+nears the viewport. `pnpm coverage:generate` refreshes its data: OpenAIP's country list
+and simplified Natural Earth country boundaries.
 `/performance/` documents the aircraft performance tools in a tab for each aircraft. It is
 reachable only by URL: no page links to it, the sitemap leaves it out, and it carries
 `noindex`. Vite builds it as a second entry beside the home page.
@@ -74,6 +77,7 @@ Setup instructions were checked on November 20, 2026 against the
 [OpenAI plugins guide](https://help.openai.com/en/articles/20001256-plugins-in-chatgpt),
 [OpenAI custom MCP server guide](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt),
 and [Claude remote connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
-Review those links when provider menus change. Aviation data coverage is U.S.
-only, with worldwide terrain. Do not advertise aircraft registrations or
+Review those links when provider menus change. Aviation data comes from official
+and community sources worldwide, with worldwide terrain; route resolution, procedures,
+NOTAMs and FAA aircraft data stay U.S.-based. Do not advertise aircraft registrations or
 certified terrain clearance. The terrain illustration is decorative, not a chart.

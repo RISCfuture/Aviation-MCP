@@ -7,7 +7,7 @@
     <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Connect ChatGPT or Claude to U.S. aviation data and worldwide terrain through an open-source MCP server."
+      content="Connect ChatGPT or Claude to aviation data from official and community sources worldwide, plus terrain, through an open-source MCP server."
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://aviation-mcp.org/" />
@@ -19,7 +19,7 @@
     />
     <meta
       property="og:description"
-      content="Use ChatGPT or Claude to query U.S. aviation data and worldwide terrain."
+      content="Use ChatGPT or Claude to query aviation data from official and community sources worldwide, plus terrain."
     />
     <meta property="og:image" content="https://aviation-mcp.org/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -36,7 +36,7 @@
     />
     <meta
       name="twitter:description"
-      content="Use ChatGPT or Claude to query U.S. aviation data and worldwide terrain."
+      content="Use ChatGPT or Claude to query aviation data from official and community sources worldwide, plus terrain."
     />
     <meta
       name="twitter:image"
@@ -87,7 +87,7 @@
       >
       <nav aria-label="Main navigation">
         <a href="#about">About</a><a href="#tools">Tools</a
-        ><a href="#connect">Connect</a>
+        ><a href="#coverage">Coverage</a><a href="#connect">Connect</a>
         <a class="github-link" href="https://github.com/RISCfuture/Aviation-MCP"
           >GitHub
           <svg class="icon" aria-hidden="true">
@@ -117,8 +117,8 @@
           <div class="hero-copy">
             <h1 id="hero-title">What is<br /><em>Aviation MCP?</em></h1>
             <p>
-              Aviation MCP connects ChatGPT and Claude to U.S. aviation data and
-              worldwide terrain.
+              Aviation MCP connects ChatGPT and Claude to aviation data from
+              official and community sources worldwide, plus terrain.
             </p>
             <p class="about-detail">
               MCP — the Model Context Protocol — lets your assistant call tools,
@@ -187,7 +187,7 @@
       >
         <h2 id="tools-title">Tools and<br /><em>example questions</em></h2>
         <p class="section-deck showcase-deck">
-          17 tools for U.S. aviation data and worldwide terrain.
+          22 tools for aviation data, terrain, and aircraft performance.
         </p>
         <div class="tool-showcase">
           <article class="tool-row" aria-labelledby="airports-title">
@@ -195,8 +195,8 @@
               <span class="number">01 / Airports and runways</span>
               <h3 id="airports-title">Airports</h3>
               <p>
-                Find airports by identifier, location, runway length, and
-                surface. Retrieve runway details and published airport
+                Find airports worldwide by identifier, location, runway length,
+                and surface. Retrieve runway details and published airport
                 information.
               </p>
               <code>find_airports</code><code>get_airport</code>
@@ -222,8 +222,8 @@
               <h3 id="procedures-title">Procedures</h3>
               <p>
                 Inspect procedure legs, transitions, altitude constraints, and
-                speed restrictions. Missing legs and unresolved geometry are
-                reported.
+                speed restrictions from the FAA’s CIFP, which covers the U.S.
+                Missing legs and unresolved geometry are reported.
               </p>
               <code>find_procedures</code><code>get_procedure</code>
             </div>
@@ -248,9 +248,11 @@
               <span class="number">03 / Fixes, navaids and routes</span>
               <h3 id="navigation-title">Navigation</h3>
               <p>
-                Look up fixes, navaids, holds, ILS, FSS, and AWOS. Follow
-                ordered airway segments, find preferred and coded departure
-                routes, or resolve a U.S. route string into legs and a path.
+                Look up fixes, navaids, holds, ILS, FSS, and AWOS worldwide.
+                Follow ordered airway segments, find preferred and coded
+                departure routes, or resolve a route string into legs and a
+                path. Airways, preferred routes, and route resolution use FAA
+                data for the U.S.
               </p>
               <code>find_navigation</code><code>get_airway</code
               ><code>find_routes</code><code>resolve_route</code>
@@ -276,8 +278,8 @@
               <h3 id="airspace-title">Airspace</h3>
               <p>
                 Read controlled and special-use airspace definitions and
-                altitude limits, plus ARTCC, military route, and parachute-area
-                records.
+                altitude limits from official and community sources, plus U.S.
+                ARTCC, military route, and parachute-area records.
               </p>
               <code>query_airspace</code>
             </div>
@@ -302,7 +304,7 @@
               <span class="number">05 / Location and time windows</span>
               <h3 id="notams-title">NOTAMs</h3>
               <p>
-                Query notices by location, overlapping validity window, and
+                Query U.S. notices by location, overlapping validity window, and
                 scope. Preserve the original text and schedules, with ingestion
                 freshness and uncertain matches called out.
               </p>
@@ -357,8 +359,9 @@
               <h3 id="aircraft-title">Aircraft</h3>
               <p>
                 Look up published aircraft characteristics from the FAA Aircraft
-                Characteristics Database. This is type-level data, not an
-                aircraft registration search or an AFM performance calculator.
+                Characteristics Database. This is type-level data for aircraft
+                worldwide, not an aircraft registration search or an AFM
+                performance calculator.
               </p>
               <code>get_aircraft</code>
             </div>
@@ -382,8 +385,9 @@
               <span class="number">08 / Nearby and along a route</span>
               <h3 id="obstacles-title">Obstacles</h3>
               <p>
-                Search FAA obstacle records around coordinates or along
-                coordinate routes. Keep elevation above mean sea level separate
+                Search obstacle records around coordinates or along coordinate
+                routes: FAA records for the U.S., NATS for the UK, and community
+                data elsewhere. Keep elevation above mean sea level separate
                 from height above ground.
               </p>
               <code>query_obstacles</code>
@@ -489,8 +493,9 @@
         </div>
         <div class="coverage-note">
           <p>
-            Data availability and parsing gaps are reported at query time.
-            Aviation coverage is most complete for the U.S.; terrain coverage is
+            Data availability and parsing gaps are reported at query time. See
+            <a href="#coverage">coverage by source</a>: U.S. and UK data is
+            official, community data fills in elsewhere, and terrain is
             worldwide.
           </p>
           <p class="operational-note">
@@ -499,6 +504,236 @@
             certified obstacle clearance or aircraft performance.
           </p>
         </div>
+      </section>
+      <section
+        class="coverage-section section wrap"
+        id="coverage"
+        aria-labelledby="coverage-title"
+        data-coverage
+      >
+        <h2 id="coverage-title">Coverage<br /><em>by source</em></h2>
+        <p class="section-deck coverage-deck">
+          Official and community aviation data from sources around the world,
+          each labelled by authority and currency.
+        </p>
+        <ol class="priority" aria-label="Order in which sources answer">
+          <li class="priority-step">Current official</li>
+          <li class="priority-step">Current community</li>
+          <li class="priority-step">Expired official</li>
+          <li class="priority-step">Expired community</li>
+        </ol>
+        <p class="priority-note">
+          When sources overlap, the better one answers, in the order above.
+          Every result names its source’s authority and whether the data is
+          current, stale, or expired.
+        </p>
+        <div class="coverage-layout">
+          <figure class="coverage-figure">
+            <div
+              class="coverage-map"
+              id="coverage-map"
+              role="region"
+              aria-label="Coverage map"
+              aria-describedby="coverage-map-description"
+            >
+              <p class="map-status" id="coverage-map-status">
+                The interactive map needs JavaScript. The list shows what each
+                source covers.
+              </p>
+            </div>
+            <figcaption>
+              <p class="sr-only" id="coverage-map-description">
+                A world map shading the countries each source covers. Official
+                coverage is green and community-only coverage is teal. Choose a
+                source in the list to highlight its countries. The list holds
+                the same information as text.
+              </p>
+              <ul class="legend" aria-hidden="true">
+                <li class="legend-item">
+                  <span class="swatch official"></span>Official source
+                </li>
+                <li class="legend-item">
+                  <span class="swatch community"></span>Community sources only
+                </li>
+              </ul>
+              <p class="map-hint">
+                Hover, focus, or tap a source to see its countries.
+              </p>
+            </figcaption>
+          </figure>
+          <ul class="source-list" aria-label="Data sources">
+            <li class="source" data-source="nasr" data-authority="official">
+              <h3>FAA NASR</h3>
+              <p class="publisher">
+                <span class="badge official">Official</span>
+                Federal Aviation Administration
+              </p>
+              <p>
+                Airports, runways, navaids, fixes, airways, airspace, and
+                preferred routes.
+              </p>
+              <p class="covers">
+                <strong class="covers-label">Covers</strong> United States,
+                Puerto Rico, Guam, U.S. Virgin Islands, American Samoa, Northern
+                Mariana Islands.
+              </p>
+              <p class="terms">
+                28-day cycle. Public domain (U.S. Government work).
+              </p>
+            </li>
+            <li class="source" data-source="cifp" data-authority="official">
+              <h3>FAA CIFP</h3>
+              <p class="publisher">
+                <span class="badge official">Official</span>
+                Federal Aviation Administration
+              </p>
+              <p>
+                Instrument approaches, departures, and arrivals, with legs and
+                altitude and speed restrictions.
+              </p>
+              <p class="covers">
+                <strong class="covers-label">Covers</strong> United States and
+                territories, as above.
+              </p>
+              <p class="terms">
+                28-day cycle. Public domain (U.S. Government work).
+              </p>
+            </li>
+            <li class="source" data-source="dof" data-authority="official">
+              <h3>FAA Digital Obstacle File</h3>
+              <p class="publisher">
+                <span class="badge official">Official</span>
+                Federal Aviation Administration
+              </p>
+              <p>
+                Towers, masts, and other obstacles with MSL elevation and height
+                above ground.
+              </p>
+              <p class="covers">
+                <strong class="covers-label">Covers</strong> United States and
+                territories, as above.
+              </p>
+              <p class="terms">
+                56-day release. Public domain (U.S. Government work).
+              </p>
+            </li>
+            <li class="source" data-source="aircraft" data-authority="official">
+              <h3>FAA Aircraft Characteristics</h3>
+              <p class="publisher">
+                <span class="badge official">Official</span>
+                Federal Aviation Administration
+              </p>
+              <p>
+                Dimensions, weights, approach category, and wake category by
+                ICAO type designator.
+              </p>
+              <p class="covers">
+                <strong class="covers-label">Covers</strong> Aircraft types, not
+                places, so it highlights no countries.
+              </p>
+              <p class="terms">
+                Updated when the FAA republishes it. Public domain (U.S.
+                Government work).
+              </p>
+            </li>
+            <li class="source" data-source="uk-aip" data-authority="official">
+              <h3>NATS UK AIP</h3>
+              <p class="publisher">
+                <span class="badge official">Official</span>
+                NATS Aeronautical Information Service
+              </p>
+              <p>
+                Airports, navigation aids, and airspace from the UK Aeronautical
+                Information Publication.
+              </p>
+              <p class="covers">
+                <strong class="covers-label">Covers</strong> United Kingdom.
+              </p>
+              <p class="terms">AIRAC cycle. NATS UK AIP terms of use.</p>
+            </li>
+            <li
+              class="source"
+              data-source="uk-obstacles"
+              data-authority="official"
+            >
+              <h3>NATS UK obstacles</h3>
+              <p class="publisher">
+                <span class="badge official">Official</span>
+                NATS Aeronautical Information Service
+              </p>
+              <p>Obstacle records from the UK’s area 1 obstacle data.</p>
+              <p class="covers">
+                <strong class="covers-label">Covers</strong> United Kingdom.
+              </p>
+              <p class="terms">AIRAC cycle. NATS UK AIP terms of use.</p>
+            </li>
+            <li class="source" data-source="ofm" data-authority="community">
+              <h3>open flightmaps</h3>
+              <p class="publisher">
+                <span class="badge community">Community</span>
+                open flightmaps association
+              </p>
+              <p>
+                Aerodromes, navigation, and airspace published from official
+                AIPs.
+              </p>
+              <p class="covers">
+                <strong class="covers-label">Covers</strong> Austria, Belgium,
+                Bulgaria, Croatia, Czechia, Denmark, Finland, France, Germany,
+                Greece, Hungary, Italy, Luxembourg, Malta, Namibia, the
+                Netherlands, Poland, Romania, Slovakia, Slovenia, South Africa,
+                Sweden, and Switzerland.
+              </p>
+              <p class="terms">AIRAC cycle. open flightmaps terms of use.</p>
+            </li>
+            <li class="source" data-source="openaip" data-authority="community">
+              <h3>OpenAIP</h3>
+              <p class="publisher">
+                <span class="badge community">Community</span>
+                openAIP
+              </p>
+              <p>
+                Airports, runways, navaids, reporting points, airspace, and
+                obstacles, exported per country.
+              </p>
+              <p class="covers">
+                <strong class="covers-label">Covers</strong> Nearly every
+                country and territory.
+              </p>
+              <p class="terms">
+                Stale after 7 days without a refresh.
+                <a
+                  class="source-link"
+                  href="https://creativecommons.org/licenses/by-nc/4.0/"
+                  >CC BY-NC 4.0</a
+                >, non-commercial use.
+              </p>
+            </li>
+            <li
+              class="source"
+              data-source="ourairports"
+              data-authority="community"
+            >
+              <h3>OurAirports</h3>
+              <p class="publisher">
+                <span class="badge community">Community</span>
+                OurAirports
+              </p>
+              <p>Airports, runways, frequencies, and navaids.</p>
+              <p class="covers">
+                <strong class="covers-label">Covers</strong> Worldwide.
+              </p>
+              <p class="terms">
+                Stale after 30 days without a refresh. Public domain.
+              </p>
+            </li>
+          </ul>
+        </div>
+        <p class="coverage-footnote">
+          Route resolution, procedures, NOTAMs, and aircraft data come from the
+          FAA and cover the United States and its territories. Terrain covers
+          the world.
+        </p>
       </section>
       <section
         class="connect section"

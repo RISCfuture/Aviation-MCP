@@ -1,4 +1,52 @@
-import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
+
+const stubStyle = {
+  version: 8,
+  sources: {},
+  layers: [
+    {
+      id: "background",
+      type: "background",
+      paint: { "background-color": "#07110f" },
+    },
+  ],
+};
+
+/** Serves a minimal map style so the coverage map renders without reaching OpenFreeMap. */
+async function stubMapStyle(page: Page) {
+  await page.route("https://tiles.openfreemap.org/**", (route) =>
+    route.fulfill({ json: stubStyle }),
+  );
+}
+
+/** Applies the production Content-Security-Policy from public/_headers to the home page. */
+async function enforceProductionCsp(page: Page) {
+  const headers = await readFile(resolve("public/_headers"), "utf8");
+  const policy = /Content-Security-Policy: (.+)/
+    .exec(headers)?.[1]
+    .split("; ")
+    .filter((directive) => directive !== "upgrade-insecure-requests")
+    .join("; ");
+  if (!policy)
+    throw new Error("public/_headers has no Content-Security-Policy");
+  await page.route(/\/$/, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), "content-security-policy": policy },
+    });
+  });
+}
+
+async function waitForCoverageMap(page: Page) {
+  await page.locator("#coverage").scrollIntoViewIfNeeded();
+  await expect(page.locator("#coverage-map")).toHaveAttribute(
+    "data-map-ready",
+    "true",
+  );
+}
 
 test("shows the endpoint up front, tool questions before setup, and copies both", async ({
   page,
@@ -85,7 +133,19 @@ test("keeps core copy and setup usable without JavaScript", async ({
     await page
       .locator("main > section")
       .evaluateAll((sections) => sections.map((section) => section.id)),
-  ).toEqual(["about", "tools", "connect"]);
+  ).toEqual(["about", "tools", "coverage", "connect"]);
+  const sources = page.locator("#coverage .source");
+  await expect(sources).toHaveCount(9);
+  await expect(sources.getByRole("button")).toHaveCount(0);
+  await expect(sources.filter({ hasText: "open flightmaps" })).toContainText(
+    "Switzerland",
+  );
+  await expect(sources.filter({ hasText: "OpenAIP" })).toContainText(
+    "CC BY-NC 4.0",
+  );
+  await expect(page.locator("#coverage-map-status")).toContainText(
+    "needs JavaScript",
+  );
   const legalLinks = page
     .getByRole("navigation", { name: "Legal and support" })
     .getByRole("link");
@@ -161,4 +221,91 @@ test("shows every aircraft's tools and questions without JavaScript", async ({
     page.getByRole("navigation", { name: "Aircraft" }).getByRole("link"),
   ).toHaveText(["Cirrus SF50", "Cirrus SR22"]);
   await context.close();
+});
+
+test.describe("coverage map", () => {
+  test("highlights a source's countries on hover, focus, and click", async ({
+    page,
+  }) => {
+    await stubMapStyle(page);
+    await page.goto("/");
+    await waitForCoverageMap(page);
+    const coverage = page.locator("#coverage");
+    const highlighted = () =>
+      coverage
+        .getAttribute("data-highlighted-countries")
+        .then((value) => (value ?? "").split(",").filter(Boolean));
+    await expect(coverage).not.toHaveAttribute("data-highlighted-source", /.*/);
+
+    const flightmaps = page.getByRole("button", { name: "open flightmaps" });
+    await flightmaps.hover();
+    await expect(coverage).toHaveAttribute("data-highlighted-source", "ofm");
+    expect(await highlighted()).toEqual(
+      expect.arrayContaining(["AT", "BE", "LU", "ZA"]),
+    );
+    expect(await highlighted()).not.toContain("US");
+    await page.mouse.move(0, 0);
+    await expect(coverage).not.toHaveAttribute("data-highlighted-source", /.*/);
+
+    await page.getByRole("button", { name: "NATS UK AIP" }).focus();
+    await expect(coverage).toHaveAttribute("data-highlighted-source", "uk-aip");
+    expect(await highlighted()).toEqual(["GB"]);
+
+    await page.getByRole("button", { name: "OurAirports" }).click();
+    await page.mouse.move(0, 0);
+    await expect(coverage).toHaveAttribute(
+      "data-highlighted-source",
+      "ourairports",
+    );
+    expect((await highlighted()).length).toBeGreaterThan(200);
+    await expect(
+      page.getByRole("button", { name: "OurAirports" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "OurAirports" }).blur();
+    await expect(coverage).not.toHaveAttribute("data-highlighted-source", /.*/);
+
+    await page
+      .getByRole("button", { name: "FAA Aircraft Characteristics" })
+      .focus();
+    expect(await highlighted()).toEqual([]);
+  });
+
+  test("loads its map without Content-Security-Policy violations", async ({
+    page,
+  }) => {
+    const problems: string[] = [];
+    page.on("console", (message) => {
+      if (message.type() === "error") problems.push(message.text());
+    });
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.addInitScript(() =>
+      document.addEventListener("securitypolicyviolation", (event) =>
+        console.error(`CSP ${event.violatedDirective} ${event.blockedURI}`),
+      ),
+    );
+    await stubMapStyle(page);
+    await enforceProductionCsp(page);
+    await page.goto("/");
+    await waitForCoverageMap(page);
+    expect(problems).toEqual([]);
+  });
+
+  test("stacks the map above the list on narrow screens only", async ({
+    page,
+    viewport,
+  }) => {
+    await page.goto("/");
+    const layout = page.locator("#coverage .coverage-layout");
+    const columns = await layout.evaluate(
+      (element) =>
+        getComputedStyle(element).gridTemplateColumns.split(" ").length,
+    );
+    const narrow = (viewport?.width ?? 0) <= 1100;
+    expect(columns).toBe(narrow ? 1 : 2);
+    const map = await page.locator("#coverage-map").boundingBox();
+    const list = await page.locator("#coverage .source-list").boundingBox();
+    if (narrow) expect(map!.y + map!.height).toBeLessThanOrEqual(list!.y);
+    else expect(map!.x + map!.width).toBeLessThanOrEqual(list!.x);
+  });
 });
