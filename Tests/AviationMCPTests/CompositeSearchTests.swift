@@ -115,6 +115,27 @@ extension `Transactional publication` {
   }
 
   @Test
+  func `warns of community parse errors only when community records are returned`() async throws {
+    func expectCommunityWarning(_ expected: Bool, communityID: String) async throws {
+      try await withDatabase { store in
+        let cifp = Self.version(.cifp)
+        var openAIP = Self.freshVersion(.openaip, dataset: "US")
+        openAIP.validation = [
+          "parse_errors": ["count": 1, "samples": [["kind": "airspace", "record_id": "lost"]]]
+        ]
+        let community = Self.communityUSAirspace(openAIP).filter { $0.id == communityID }
+        try await store.publish([cifp, openAIP], records: Self.faaAirspace(cifp) + community)
+        let warnings = try await PeriodicQueries(store: store).search(
+          kinds: ["airspace"], sources: [.cifp], arguments: ToolArguments([:])
+        ).warnings
+        #expect(warnings.contains { $0.contains("openaip") } == expected)
+      }
+    }
+    try await expectCommunityWarning(false, communityID: "oa-b")
+    try await expectCommunityWarning(true, communityID: "oa-e")
+  }
+
+  @Test
   func `drops expired FAA airspace that current community airspace covers`() async throws {
     try await withDatabase { store in
       let cifp = Self.version(
