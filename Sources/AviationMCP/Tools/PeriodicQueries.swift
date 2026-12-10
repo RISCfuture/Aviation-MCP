@@ -56,7 +56,8 @@ struct PeriodicQueries: Sendable {
       var result = ToolResult(
         results: entities.map { ResultPresenter.present($0, sources: sources) },
         sources: sources.stamps)
-      result.warnings = warnings + context.warnings
+      result.warnings =
+        Self.omissions(composite, sources, kinds, entities) + warnings + context.warnings
       if rows.isEmpty { result.warnings += airports.emptyResultWarnings }
       if arguments.values["altitude_ft"] != nil {
         result.warnings.append(AirspaceAltitude.limitation)
@@ -106,10 +107,21 @@ struct PeriodicQueries: Sendable {
     if !result.warnings.isEmpty { result.completeness = "partial" }
   }
 
+  /// Parse-error warnings of the versions that contributed records, or of every version queried
+  /// when the result is empty.
+  private static func omissions(
+    _ composite: CompositeQuery, _ sources: ResultSources, _ kinds: [String],
+    _ entities: [CompositeEntity]
+  ) -> [String] {
+    composite.versions.map(\.version)
+      .filter { entities.isEmpty || sources.position(of: $0.id) != nil }
+      .flatMap { $0.omissionWarnings(for: kinds) }
+  }
+
   private static func coverage(
     versions: [SourceVersion], kinds: [String], spatial: Bool
   ) throws -> [String] {
-    var warnings = versions.flatMap { $0.omissionWarnings(for: kinds) }
+    var warnings: [String] = []
     var covered = 0
     for kind in kinds {
       let total = versions.reduce(0) {

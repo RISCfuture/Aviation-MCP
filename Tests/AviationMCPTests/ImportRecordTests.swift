@@ -318,7 +318,7 @@ extension `Normalized source imports` {
   }
 
   @Test
-  func `reports only parse errors that may have dropped records of the requested kind`() {
+  func `reports only parse errors that may have dropped records of the requested kind`() throws {
     var diagnostics = NASRDiagnostics()
     diagnostics.record(
       .fieldError(
@@ -342,6 +342,10 @@ extension `Normalized source imports` {
   func `orders military centerlines and leaves missing positions disconnected`() throws {
     let route = try JSONDecoder().decode(
       MilitaryTrainingRoute.self,
+    var parseErrors = try #require(version.validation?["parse_errors"]?.objectValue)
+    parseErrors["count"] = .int((parseErrors["count"]?.intValue ?? 0) + 3)
+    version.validation?["parse_errors"] = .object(parseErrors)
+    #expect(version.omissionWarnings(for: ["airport"]) == airportWarnings)
       from: Data(
         #"""
         {"routeType":"IR","routeIdentifier":"1","ARTCCIdentifiers":[],"FSSIdentifiers":[],
