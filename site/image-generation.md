@@ -13,7 +13,8 @@ an operational aviation chart.
   hero resized with ImageMagick and re-encoded with `cwebp -q 86`.
 - `public/og-image.png` (1200 × 630) is a headless-Chromium render of the hero,
   the compass mark, the site fonts, and the endpoint URL, quantized with
-  `pngquant`.
+  `pngquant`. Its source is `image-sources/og-image.html`; `pnpm og:render`
+  re-renders it and runs `pngquant --quality=70-95`. It needs Chromium and `pngquant`.
 - `public/favicon.ico` (16, 32, and 48 px) is rendered from `public/favicon.svg`.
   `public/apple-touch-icon.png`, `public/icon-192.png`, and `public/icon-512.png`
   use the same mark on a full-bleed square, scaled into the central 80% so

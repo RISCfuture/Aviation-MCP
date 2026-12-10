@@ -18,7 +18,8 @@
     "test:e2e": "playwright test",
     "deploy": "wrangler deploy",
     "types": "wrangler types",
-    "coverage:generate": "node scripts/generate-coverage.ts"
+    "coverage:generate": "node scripts/generate-coverage.ts",
+    "og:render": "node scripts/render-og-image.ts"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.0",
