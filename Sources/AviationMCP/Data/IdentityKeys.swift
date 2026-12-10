@@ -66,6 +66,15 @@ enum Territory {
   private static let guamPrefix = "PGU"
   private static let marianasPrefix = "PG"
 
+  private static let isoCodes = Set(Locale.Region.isoRegions.map(\.identifier))
+  private static let associatedStateCountries = ["CN": "CA"]
+  private static let usTerritoryCodes: Set<String> = ["PR", "GU", "VI", "AS", "MP", "UM"]
+  private static let usStateCodes: Set<String> = [
+    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN", "IA",
+    "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH", "NJ", "NM",
+    "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT", "VT", "VA", "WA",
+    "WV", "WI", "WY"
+  ]
   private static let regionsByName: [String: String] = {
     let english = Locale(identifier: "en_US")
     return Dictionary(
@@ -81,6 +90,22 @@ enum Territory {
   static func fromStateCode(_ code: String?) -> String {
     guard let code = code?.uppercased(), separateCodes.contains(code) else { return unitedStates }
     return code
+  }
+
+  /// The country for a NASR airport. A U.S. airport has a state code. A foreign one has none and
+  /// names its country in the code of its associated state. That code is a U.S. postal code for
+  /// a U.S. airport (`CA` is California), Canada's `CN`, or otherwise an ISO country code. Any
+  /// other code falls back to the ICAO identifier's country; nil when neither names one.
+  static func fromAirport(stateCode: String?, associatedStateCode: String?, icao: String?)
+    -> String?
+  {
+    if let stateCode, !stateCode.isEmpty { return fromStateCode(stateCode) }
+    let code = associatedStateCode?.uppercased()
+    if let code, usStateCodes.contains(code) { return unitedStates }
+    if let code, usTerritoryCodes.contains(code) { return code }
+    if let code, let country = associatedStateCountries[code] { return country }
+    if let code, isoCodes.contains(code) { return code }
+    return AIXMCountries.country(icao: icao, fallback: nil)
   }
 
   /// The country for NASR records that name their state and, outside the U.S., their country.

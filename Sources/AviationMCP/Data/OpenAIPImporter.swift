@@ -9,7 +9,7 @@ import Synchronization
 /// country is republished only when one of its export files changed. Records stream in chunks, one
 /// export file at a time, so the whole world never has to fit in memory.
 enum OpenAIPImporter {
-  static let revision = "openaip-adapter-3/swiftopenaip-1.0.0"
+  static let revision = "openaip-adapter-4/swiftopenaip-1.0.0"
   static let licenseName = "CC BY-NC 4.0"
   static let licenseURL = "https://creativecommons.org/licenses/by-nc/4.0/"
   static let attribution = "Aeronautical data © OpenAIP contributors (openaip.net), CC BY-NC 4.0."
@@ -90,8 +90,13 @@ struct OpenAIPPartition: Sendable {
   private static func checksum(_ files: [ExportFile]) -> String {
     Normalization.checksum(
       Data(
-        files.map { "\($0.id)|\($0.lastModified.ISO8601Format())|\($0.size)" }
+        files.map { "\($0.id)|\(changeToken($0))|\($0.size)" }
           .joined(separator: "\n").utf8))
+  }
+
+  /// The file's entity tag when the listing gives one, otherwise its modification time.
+  private static func changeToken(_ file: ExportFile) -> String {
+    file.entityTag.map { "etag:\($0)" } ?? "modified:\(file.lastModified.ISO8601Format())"
   }
 
   private static func metadata(country: String, files: [ExportFile]) -> [String: Value] {
@@ -106,10 +111,12 @@ struct OpenAIPPartition: Sendable {
           uniqueKeysWithValues: files.map {
             (
               $0.layer.rawValue,
-              .object([
-                "last_modified": .string($0.lastModified.ISO8601Format()),
-                "size": .int(Int($0.size))
-              ])
+              .object(
+                [
+                  "last_modified": .string($0.lastModified.ISO8601Format()),
+                  "size": .int(Int($0.size)),
+                  "entity_tag": $0.entityTag.map(Value.string)
+                ].compactMapValues(\.self))
             )
           }))
     ]

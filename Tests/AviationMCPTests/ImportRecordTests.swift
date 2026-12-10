@@ -252,6 +252,12 @@ extension `Normalized source imports` {
       ["CA", "GU", "VI", "AS", "MP"].map { Territory.fromStateCode($0) } == [
         "US", "GU", "VI", "AS", "MP"
       ])
+    #expect(
+      [
+        ("CA", "CA", nil), (nil, "CN", "CAJ4"), (nil, "BS", "MYNN"), (nil, "MH", nil),
+        ("", "AN", "TNCM"), ("", "AN", "TNCC"), (nil, "AN", nil), ("", "CA", nil), ("", "PR", nil)
+      ].map { Territory.fromAirport(stateCode: $0, associatedStateCode: $1, icao: $2) }
+        == ["US", "CA", "BS", "MH", "SX", "CW", nil, "US", "PR"])
     #expect(Territory.fromNames(stateName: "PUERTO RICO", countryName: nil) == "PR")
     #expect(Territory.fromNames(stateName: "GEORGIA", countryName: nil) == "US")
     #expect(Territory.fromNames(stateName: nil, countryName: "Canada") == "CA")
@@ -326,7 +332,7 @@ extension `Normalized source imports` {
   }
 
   @Test
-  func `reports only parse errors that may have dropped records of the requested kind`() {
+  func `reports only parse errors that may have dropped records of the requested kind`() throws {
     var diagnostics = NASRDiagnostics()
     diagnostics.record(
       .fieldError(
@@ -344,6 +350,13 @@ extension `Normalized source imports` {
     let airportWarnings = version.omissionWarnings(for: ["airport"])
     #expect(airportWarnings.count == 1)
     #expect(airportWarnings.first?.contains(": 1 airport source record(s) could not") == true)
+    var parseErrors = try #require(version.validation?["parse_errors"]?.objectValue)
+    parseErrors["count"] = .int((parseErrors["count"]?.intValue ?? 0) + 3)
+    version.validation?["parse_errors"] = .object(parseErrors)
+    let unattributed = "3 records of nasr cycle 2026-10-29 could not be read and may be missing."
+    #expect(version.omissionWarnings(for: ["airport"]) == airportWarnings + [unattributed])
+    #expect(version.omissionWarnings(for: ["navaid"]) == [unattributed])
+    #expect(version.omissionWarnings(for: ["airport"], countries: ["CA"]).isEmpty)
   }
 
   @Test

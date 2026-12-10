@@ -117,11 +117,14 @@ extension `Normalized source imports` {
       try SourceDiscovery.openAIP(listingPages: ["<ListBucketResult/>"])
     }
 
-    func file(_ country: String, _ layer: Layer, modified: TimeInterval) -> ExportFile {
+    func file(
+      _ country: String, _ layer: Layer, modified: TimeInterval, entityTag: String? = nil
+    ) -> ExportFile {
       ExportFile(
         country: Locale.Region(country), layer: layer,
         lastModified: Date(timeIntervalSince1970: modified), size: 10,
-        url: URL(string: "https://example.com/\(country)_\(layer.rawValue).json")!)
+        url: URL(string: "https://example.com/\(country)_\(layer.rawValue).json")!,
+        entityTag: entityTag)
     }
     let files = [
       file("CH", .airports, modified: 1000), file("CH", .airspaces, modified: 2000),
@@ -139,6 +142,12 @@ extension `Normalized source imports` {
     #expect(
       OpenAIPImporter.changedPartitions(revised, published: [all[0].version]).map(\.country)
         == ["CH", "DE"])
+    let tagged = [file("CH", .airports, modified: 1000, entityTag: "abc-2")]
+    let published = OpenAIPImporter.changedPartitions(tagged, published: []).map(\.version)
+    let rewritten = [file("CH", .airports, modified: 1000, entityTag: "def-2")]
+    #expect(
+      OpenAIPImporter.changedPartitions(rewritten, published: published).map(\.country) == ["CH"])
+    #expect(OpenAIPImporter.changedPartitions(tagged, published: published).isEmpty)
   }
   @Test
   func `discovers an OurAirports release without an effective period`() throws {

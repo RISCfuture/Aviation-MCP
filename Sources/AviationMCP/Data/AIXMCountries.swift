@@ -39,6 +39,7 @@ enum AIXMCountries {
     "EP": "PL", "ES": "SE", "FA": "ZA", "FX": "LS", "FD": "SZ", "FY": "NA", "LB": "BG",
     "LY": "RS", "LYPG": "ME", "LYTV": "ME", "LD": "HR", "LQ": "BA", "LF": "FR", "LG": "GR",
     "LH": "HU", "LI": "IT", "LJ": "SI", "LA": "AL", "LK": "CZ", "LM": "MT", "LO": "AT",
-    "LR": "RO", "LS": "CH", "LZ": "SK", "LW": "MK", "LXGB": "GI"
+    "LR": "RO", "LS": "CH", "LZ": "SK", "LW": "MK", "LXGB": "GI",
+    "TNCB": "BQ", "TNCC": "CW", "TNCE": "BQ", "TNCM": "SX", "TNCS": "BQ"
   ]
 }

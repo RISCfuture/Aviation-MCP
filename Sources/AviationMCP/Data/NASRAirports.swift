@@ -13,7 +13,9 @@ enum NASRAirports {
         name: airport.name),
       position: airport.referencePoint)
     record.airport = record.identifier
-    record.country = Territory.fromStateCode(airport.stateCode)
+    record.country = Territory.fromAirport(
+      stateCode: airport.stateCode, associatedStateCode: airport.countyStateCode,
+      icao: airport.ICAOIdentifier)
     record.identityKeys = [
       IdentityKeys.icao(airport.ICAOIdentifier),
       IdentityKeys.lid(country: record.country, airport.LID)
