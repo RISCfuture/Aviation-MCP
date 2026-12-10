@@ -37,6 +37,25 @@ function render() {
 }
 
 /** Replaces each source heading's text with a button, so the controls exist only with scripting. */
+const narrowLayout = window.matchMedia("(width <= 1100px)");
+
+/** Scrolls `item` below the pinned map and legend, which cover the top of the page when narrow. */
+function revealBelowMap(item: HTMLElement) {
+  const figure = section?.querySelector<HTMLElement>(".coverage-figure");
+  if (!narrowLayout.matches || !figure) return;
+  if (item.getBoundingClientRect().top < figure.getBoundingClientRect().bottom)
+    item.scrollIntoView({ block: "start" });
+}
+
+/** Publishes the pinned map block's height so list items can scroll clear of it. */
+function trackFigureHeight() {
+  const figure = section?.querySelector<HTMLElement>(".coverage-figure");
+  if (!figure) return;
+  new ResizeObserver(() =>
+    section?.style.setProperty("--figure-height", `${figure.offsetHeight}px`),
+  ).observe(figure);
+}
+
 function enhanceItem(item: HTMLElement) {
   const id = item.dataset.source ?? "";
   const heading = item.querySelector("h3");
@@ -58,6 +77,7 @@ function enhanceItem(item: HTMLElement) {
   });
   button.addEventListener("focus", () => {
     interaction.focused = id;
+    revealBelowMap(item);
     render();
   });
   button.addEventListener("blur", () => {
@@ -66,11 +86,13 @@ function enhanceItem(item: HTMLElement) {
   });
   button.addEventListener("click", () => {
     interaction.pinned = interaction.pinned === id ? undefined : id;
+    revealBelowMap(item);
     render();
   });
 }
 
 function enhanceList() {
+  trackFigureHeight();
   for (const item of section?.querySelectorAll<HTMLElement>("[data-source]") ??
     [])
     enhanceItem(item);

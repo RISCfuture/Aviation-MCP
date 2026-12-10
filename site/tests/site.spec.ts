@@ -285,6 +285,31 @@ test.describe("coverage map", () => {
     await expect(page.locator("#coverage-map")).toBeInViewport({ ratio: 1 });
   });
 
+  test("scrolls a tapped source clear of the pinned map", async ({
+    page,
+    viewport,
+  }) => {
+    test.skip(
+      (viewport?.width ?? 0) > 1100,
+      "the map is pinned only when narrow",
+    );
+    await stubMapStyle(page);
+    await page.goto("/");
+    await waitForCoverageMap(page);
+    const item = page.locator('#coverage [data-source="openaip"]');
+    await item.evaluate((element) =>
+      element.scrollIntoView({ behavior: "instant", block: "start" }),
+    );
+    await item.getByRole("button").click();
+    await expect
+      .poll(async () => {
+        const figure = await page.locator(".coverage-figure").boundingBox();
+        const heading = await item.getByRole("heading").boundingBox();
+        return heading!.y >= figure!.y + figure!.height;
+      })
+      .toBe(true);
+  });
+
   test("loads its map without Content-Security-Policy violations", async ({
     page,
   }) => {

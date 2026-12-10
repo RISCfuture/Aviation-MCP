@@ -16,6 +16,7 @@ const worldBounds: [[number, number], [number, number]] = [
   [-180, -58],
   [180, 84],
 ];
+const fullCircle = 360;
 const worldFit = { padding: 20, animate: false };
 const palette = {
   background: "#07110f",
@@ -95,6 +96,15 @@ function collapseAttribution(container: HTMLElement) {
   attribution?.removeAttribute("open");
 }
 
+/** Fits the world, then zooms in if the view would show more than one world's longitude. */
+function fitWorld(map: MapLibreMap) {
+  map.fitBounds(worldBounds, worldFit);
+  const bounds = map.getBounds();
+  const span = bounds.getEast() - bounds.getWest();
+  if (span > fullCircle)
+    map.jumpTo({ zoom: map.getZoom() + Math.log2(span / fullCircle) });
+}
+
 /** Refits the whole world when the container resizes, until the visitor moves the map. */
 function keepWorldInView(map: MapLibreMap, container: HTMLElement) {
   let moved = false;
@@ -102,7 +112,7 @@ function keepWorldInView(map: MapLibreMap, container: HTMLElement) {
     if (event.originalEvent) moved = true;
   });
   new ResizeObserver(() => {
-    if (!moved) map.fitBounds(worldBounds, worldFit);
+    if (!moved) fitWorld(map);
   }).observe(container);
 }
 

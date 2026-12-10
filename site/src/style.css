@@ -1017,6 +1017,12 @@ code {
     clip-path: inset(0 -100vmax);
   }
 
+  .source {
+    scroll-margin-top: calc(
+      var(--nav-height) + var(--figure-height, 0px) + 12px
+    );
+  }
+
   .coverage-map {
     height: min(35vh, 320px);
     min-height: 0;
