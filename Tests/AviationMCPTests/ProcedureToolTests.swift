@@ -17,9 +17,14 @@ extension `Transactional publication` {
       let summary = try #require(Self.results(summaries).first?.objectValue)
       #expect(summary["legs"] == nil)
       #expect(summary["fixes"] != nil)
+      #expect(summary["source"]?.stringValue?.hasPrefix("cifp:") == true)
       let sources = try #require(
         summaries.structuredContent?.objectValue?["sources"]?.arrayValue?.first?.objectValue)
-      #expect(Set(sources.keys) == ["source", "cycle", "effectiveFrom", "effectiveUntil"])
+      #expect(
+        Set(sources.keys) == [
+          "source", "cycle", "effectiveFrom", "effectiveUntil", "authority", "status", "license",
+          "attribution", "ref"
+        ])
       let expanded = try await catalog.call(
         .init(
           name: "get_procedure",

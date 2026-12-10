@@ -26,7 +26,7 @@ struct `Transactional publication` {
   }
 
   @Test
-  func `keeps the service ready while individual datasets are unavailable`() async throws {
+  func `keeps the service ready and reports the status of each source`() async throws {
     try await withDatabase { store in
       try await withApp { app in
         registerOperations(
@@ -37,16 +37,26 @@ struct `Transactional publication` {
           let body = try response.content.decode([String: String].self)
           #expect(body["status"] == "ready")
           #expect(body["data_status"] == "degraded")
-          #expect(body["unavailable_sources"] == "nasr")
+          #expect(body["source_status"] == "")
         }
         let nasr = Self.version(.nasr)
-        let cifp = Self.version(.cifp)
-        try await store.publish([nasr, cifp], records: [.fixture(nasr), .fixture(cifp)])
+        try await store.publish(
+          [nasr],
+          records: [
+            AviationRecord(
+              versionID: nasr.id, kind: "airport", id: "OAK", identifier: "KOAK", name: "Oakland")
+          ])
         try await app.testing().test(.GET, "/ready") { response in
           #expect(response.status == .ok)
           let body = try response.content.decode([String: String].self)
           #expect(body["data_status"] == "available")
-          #expect(body["unavailable_sources"] == "")
+          #expect(body["source_status"] == "nasr=current")
+        }
+        try await Self.expire(.nasr, in: store)
+        try await app.testing().test(.GET, "/ready") { response in
+          let body = try response.content.decode([String: String].self)
+          #expect(body["data_status"] == "degraded")
+          #expect(body["source_status"] == "nasr=expired")
         }
       }
     }
@@ -60,8 +70,8 @@ struct `Transactional publication` {
       let cifp = Self.version(.cifp)
       try await store.publish([nasr, cifp], records: [.fixture(nasr), .fixture(cifp)])
       let snapshot = try await store.snapshot()
-      #expect(snapshot.versions[.nasr]?.id == nasr.id)
-      #expect(snapshot.versions[.cifp]?.id == cifp.id)
+      #expect(snapshot.best(.nasr)?.version.id == nasr.id)
+      #expect(snapshot.best(.cifp)?.version.id == cifp.id)
       let sql = try store.database.sqlDatabase()
       let validation = try await sql.raw(
         "SELECT validation FROM source_versions WHERE id = \(bind: nasr.id)"
@@ -142,8 +152,8 @@ struct `Transactional publication` {
       async let second: Void = store.publish([aircraft], records: [.fixture(aircraft)])
       _ = try await (first, second)
       let snapshot = try await store.snapshot()
-      #expect(snapshot.versions[.dof]?.id == dof.id)
-      #expect(snapshot.versions[.aircraft]?.id == aircraft.id)
+      #expect(snapshot.best(.dof)?.version.id == dof.id)
+      #expect(snapshot.best(.aircraft)?.version.id == aircraft.id)
     }
   }
 
@@ -163,48 +173,51 @@ struct `Transactional publication` {
     try await withDatabase { store in
       try await Self.publishObstacles(store)
       let queries = PeriodicQueries(store: store)
+      func obstacles(_ values: [String: Value], sources: [SourceName] = [.dof]) async throws
+        -> ToolResult
+      {
+        try await queries.search(
+          kinds: ["obstacle"], sources: sources, arguments: ToolArguments(values))
+      }
+      func top(_ result: ToolResult) -> Value? { result.results.first?.objectValue?["identifier"] }
       for context: [String: Value] in [
         ["airport": "KOAK", "radius_nm": 5],
         ["airport": "KOAK", "latitude": 37.7, "longitude": -122.2, "radius_nm": 5]
       ] {
-        await #expect(throws: MCPError.self) {
-          try await queries.search(
-            kinds: ["obstacle"], sources: [.dof], arguments: ToolArguments(context))
-        }
+        await #expect(throws: MCPError.self) { try await obstacles(context) }
       }
-      var args: [String: Value] = [
+      let search: [String: Value] = [
         "latitude": .double(37.7), "longitude": .double(-122.2),
         "radius_nm": 5, "order": "highest", "limit": 1
       ]
-      let first = try await queries.search(
-        kinds: ["obstacle"], sources: [.dof], arguments: ToolArguments(args))
-      #expect(first.results.first?.objectValue?["identifier"]?.stringValue == "HIGH")
+      var args = search
+      let first = try await obstacles(args)
+      #expect(top(first) == "HIGH")
       args["cursor"] = .string(try #require(first.nextCursor))
-      let second = try await queries.search(
-        kinds: ["obstacle"], sources: [.dof], arguments: ToolArguments(args))
-      #expect(second.results.first?.objectValue?["identifier"]?.stringValue == "LOW")
+      #expect(top(try await obstacles(args)) == "LOW")
       try await Self.publishDepartureAirport(store)
-      let departure = try await queries.search(
-        kinds: ["obstacle"], sources: [.dof, .nasr],
-        arguments: ToolArguments(["airport": "KOAK", "runway": "29", "radius_nm": 5]))
+      let runway: [String: Value] = ["airport": "KOAK", "runway": "29", "radius_nm": 5]
+      let departure = try await obstacles(runway, sources: [.dof, .nasr])
       #expect(departure.results.compactMap { $0.objectValue?["identifier"] } == ["HIGH", "LOW"])
-      let highest = try #require(departure.results.first?.objectValue)
-      #expect(highest["bearing_true_deg"] == 270)
-      #expect((0.46...0.49).contains(try #require(highest["distance_nm"]?.doubleValue)))
+      let nearest = try #require(departure.results.first?.objectValue)
+      #expect(nearest["bearing_true_deg"] == 270)
+      #expect((0.46...0.49).contains(try #require(nearest["distance_nm"]?.doubleValue)))
       #expect(Set(departure.sources.map(\.source)) == ["dof", "nasr"])
-      let circle = try await queries.search(
-        kinds: ["obstacle"], sources: [.dof, .nasr],
-        arguments: ToolArguments([
-          "airport": "KOAK", "runway": "29", "radius_nm": 5, "departure_area": "circle"
-        ]))
+      let circle = try await obstacles(
+        runway.merging(["departure_area": "circle"]) { $1 }, sources: [.dof, .nasr])
       #expect(circle.results.count == 3)
       let replacement = Self.version(.dof)
       try await store.publish([replacement], records: [.fixture(replacement)])
       let resumed = args
-      await #expect(throws: StorageError.self) {
-        try await queries.search(
-          kinds: ["obstacle"], sources: [.dof], arguments: ToolArguments(resumed))
-      }
+      await #expect(throws: StorageError.self) { try await obstacles(resumed) }
+      try await Self.publishObstacles(store)
+      args["cursor"] = .string(try #require(try await obstacles(search).nextCursor))
+      let unrelated = Self.version(.openaip, dataset: "CH")
+      try await store.publish([unrelated], records: [Self.airportWithMixedRunways(unrelated)])
+      #expect(top(try await obstacles(args)) == "LOW")
+      try await Self.expire(.dof, in: store)
+      let flipped = args
+      await #expect(throws: StorageError.self) { try await obstacles(flipped) }
     }
   }
 
@@ -234,40 +247,6 @@ struct `Transactional publication` {
 
 extension `Transactional publication` {
   @Test
-  func `resolves station coordinates from the active cycle without guessing ambiguous airports`()
-    async throws
-  {
-    try await withDatabase { store in
-      let nasr = Self.version(.nasr)
-      let cifp = Self.version(.cifp)
-      var airport = AviationRecord(
-        versionID: nasr.id, kind: "airport", id: "OAK", identifier: "KOAK", name: "Oakland")
-      airport.geometry = Normalization.point(latitude: 37.7, longitude: -122.2)
-      try await store.publish([nasr, cifp], records: [airport, .fixture(cifp)])
-      let query = try WeatherQuery(arguments: ToolArguments(["station": "KOAK"]))
-      let resolved = try await WeatherLocation(store: store).resolve(query)
-      #expect(resolved.latitude == 37.7)
-      #expect(resolved.longitude == -122.2)
-      #expect(resolved.locationSource?.cycle == nasr.cycle)
-      let sql = try store.database.sqlDatabase()
-      try await sql.raw(
-        """
-        INSERT INTO aviation_records (version_id, kind, id, identifier, name, data, geometry)
-        SELECT version_id, kind, 'ambiguous', identifier, name, data,
-          ST_SetSRID(ST_MakePoint(-123,38),4326)::geography
-        FROM aviation_records WHERE id = 'OAK'
-        """
-      ).run()
-      let ambiguous = try await WeatherLocation(store: store).resolve(query)
-      #expect(ambiguous.latitude == nil)
-      #expect(ambiguous.locationProblem != nil)
-    }
-  }
-
-}
-
-extension `Transactional publication` {
-  @Test
   func `omits disabled domains and returns structured source availability errors`() async throws {
     try await withDatabase { store in
       let catalog = ToolCatalog(
@@ -278,6 +257,8 @@ extension `Transactional publication` {
         .init(name: "get_airport", arguments: ["identifier": "KOAK"]))
       #expect(result.isError == true)
       #expect(result.structuredContent?.objectValue?["completeness"] == "unavailable")
+      let failure = try #require(result.structuredContent?.objectValue?["error"]?.objectValue)
+      #expect(failure["message"]?.stringValue == "No published source holds airport records.")
       await #expect(throws: MCPError.self) {
         try await catalog.call(.init(name: "get_weather", arguments: ["station": "KOAK"]))
       }
@@ -298,11 +279,7 @@ extension `Transactional publication` {
       let matching = try await catalog.call(.init(name: "find_airports", arguments: unpaved))
       #expect(matching.structuredContent?.objectValue?["results"]?.arrayValue?.count == 1)
       let spatial = try await catalog.call(
-        .init(
-          name: "find_airports",
-          arguments: [
-            "latitude": 37, "longitude": -122
-          ]))
+        .init(name: "find_airports", arguments: ["latitude": 37, "longitude": -122]))
       #expect(spatial.isError == true)
       let mixed = try await PeriodicQueries(store: store).search(
         kinds: ["airport", "hold"], sources: [.nasr], arguments: ToolArguments([:]))
@@ -313,10 +290,8 @@ extension `Transactional publication` {
         try await PeriodicQueries(store: store).search(
           kinds: ["hold"], sources: [.nasr], arguments: ToolArguments([:]))
       }
-
     }
   }
-
 }
 
 extension `Transactional publication` {
@@ -394,7 +369,7 @@ extension `Transactional publication` {
         #expect(error is CancellationError)
       }
       let snapshot = try await store.snapshot()
-      #expect(snapshot.versions.isEmpty)
+      #expect(snapshot.ranked.isEmpty)
     }
   }
 }

@@ -6,15 +6,16 @@ struct StagedImport: Codable, Sendable {
   let versions: [SourceVersion]
   let records: [AviationRecord]
 
-  /// Whether each version repeats the cycle, content and parser of a published version.
-  func isPublished(in published: [SourceVersion]) -> Bool {
-    !versions.isEmpty
-      && versions.allSatisfy { version in
-        published.contains {
-          $0.source == version.source && $0.cycle == version.cycle
-            && $0.checksum == version.checksum && $0.parserRevision == version.parserRevision
-        }
+  /// The published versions that repeat the dataset, cycle, content and parser of a version, or
+  /// nil when some version repeats none.
+  func repeated(in published: [SourceVersion]) -> [SourceVersion]? {
+    let matches = versions.compactMap { version in
+      published.first {
+        $0.partition == version.partition && $0.cycle == version.cycle
+          && $0.checksum == version.checksum && $0.parserRevision == version.parserRevision
       }
+    }
+    return !versions.isEmpty && matches.count == versions.count ? matches : nil
   }
 }
 

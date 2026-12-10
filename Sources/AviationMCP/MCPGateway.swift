@@ -16,12 +16,22 @@ struct MCPGateway: Sendable {
   private static let unsupportedProtocolVersionCode = -32022
   /// Guidance sent to clients at initialization.
   private static let instructions = """
-    U.S. aviation data from FAA sources. Airports take an FAA location identifier or ICAO code \
-    (SFO or KSFO). Approaches use CIFP identifiers: I04R is ILS RWY 4R and R30-Y is RNAV (GPS) \
-    Y RWY 30. Use find_* tools to list records and get_* tools for detail; when an identifier \
-    is ambiguous, pass the id of one candidate as record_id. Every result names its source cycles \
-    and completeness, and expired data is never returned: a source without an effective \
-    release is reported as unavailable with the reason. Error text begins with the error code. \
+    Aviation data for the United States and, from official and community sources, much of the \
+    world. Airports take an ICAO code, an FAA location identifier or an IATA code (KSFO, SFO). \
+    Approaches use CIFP identifiers: I04R is ILS RWY 4R and R30-Y is RNAV (GPS) Y RWY 30. Use \
+    find_* tools to list records and get_* tools for detail; when an identifier is ambiguous, \
+    pass the id of one candidate as record_id. Each record comes whole from the best source \
+    available: a current official source first, then a current community source, then an \
+    expired official source, then an expired community one. Every result lists its sources \
+    with a ref, authority (official or community), standing (current, stale or expired) and \
+    cycle; each record names its source ref in `source` and the refs of fields merged from \
+    other sources in `fieldSources`, and `notices` explain data that is expired, stale or \
+    community-maintained. Results also carry completeness; say \
+    which sources an answer used, and state when data is community maintained, stale or expired rather than \
+    presenting it as current. Community data is stale \
+    when it has not been refreshed within its threshold; official data is expired after its \
+    effective period. A source with no data at all is reported as unavailable with the reason. \
+    Error text begins with the error code. \
     The takeoff, landing, climb and takeoff-limit tools are pre-flight planning aids for the \
     Cirrus SF50 and SR22, not approved performance data; each takes an aircraft object whose \
     type selects the aircraft; the sf50_* tools are deprecated aliases of them. Not for \

@@ -1,5 +1,5 @@
 {
-  "originHash" : "f2cd2e153418d7fe718734fb6305c60d2b9cc21b822324a6a58e348cdbe10725",
+  "originHash" : "2cc02d6a180e4b3e675854dd653ce4b56a5eae45f8c0a03f11a4831299e7786c",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -303,8 +303,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-nio.git",
       "state" : {
-        "revision" : "7b21dca05cdb80b9806b3000ccc375d3306544e5",
-        "version" : "2.105.3"
+        "revision" : "7934ad32eaff7925ae07ec4eb1b06e7cfaabd0c8",
+        "version" : "2.106.0"
       }
     },
     {
@@ -416,6 +416,15 @@
       }
     },
     {
+      "identity" : "swiftaixm",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RISCfuture/SwiftAIXM.git",
+      "state" : {
+        "revision" : "451fa6eef7a9dd32423c52dff1def10a08114ba1",
+        "version" : "1.1.0"
+      }
+    },
+    {
       "identity" : "swiftcifp",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RISCfuture/SwiftCIFP.git",
@@ -458,6 +467,15 @@
       "state" : {
         "revision" : "974fa36df8f34adc65f43f5267cfde5b8517d3dc",
         "version" : "5.0.1"
+      }
+    },
+    {
+      "identity" : "swiftopenaip",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RISCfuture/SwiftOpenAIP.git",
+      "state" : {
+        "revision" : "c271b43877d9665fa9bd1870e34b1d4e56730322",
+        "version" : "1.0.0"
       }
     },
     {

@@ -11,50 +11,62 @@ struct PeriodicQueries: Sendable {
 
   let store: AviationStore
 
-  func search(kinds: [String], sources: [SourceName], arguments: ToolArguments) async throws
-    -> ToolResult
-  {
+  /// Searches the best data of every source holding `kinds`, one record per entity. `sources`
+  /// names the sources the search depends on, each of which must have been published; the result
+  /// lists them even when they hold none of the kinds.
+  ///
+  /// - Parameter only: Restricts the search to the data of these sources, for a caller that
+  ///   depends on fields only they publish.
+  func search(
+    kinds: [String], sources: [SourceName], only: Set<SourceName>? = nil,
+    arguments: ToolArguments
+  ) async throws -> ToolResult {
     let limit = try arguments.limit()
     let includeGeometry = try arguments.boolean("include_geometry") ?? false
     let cursor = try arguments.string("cursor").map(QueryCursor.decode)
     let signature = try QueryCursor.signature(arguments.values)
-    return try await store.withSnapshot { sql, snapshot in
-      if let cursor, cursor.versionToken != snapshot.token || cursor.query != signature {
+    return try await store.withSnapshot { sql, published in
+      let snapshot = only.map(published.limited(to:)) ?? published
+      let composite = try CompositeQuery(kinds: kinds, sources: sources, snapshot: snapshot)
+      if let cursor, cursor.versionToken != composite.versionToken || cursor.query != signature {
         throw StorageError.expiredCursor
       }
-      let versions = try sources.map(snapshot.require)
+      guard !composite.versions.isEmpty else { throw StorageError.noRecords(kinds) }
       let context = try await SpatialContext.resolve(
         Self.spatialArguments(arguments, kinds: kinds), on: sql, snapshot: snapshot)
       if !context.candidates.isEmpty {
         return ToolResult(
-          results: context.candidates, sources: versions.map(SourceStamp.init),
+          results: context.candidates, sources: composite.sources(for: []).stamps,
           completeness: "partial", warnings: context.warnings)
       }
       let airports = try await AirportReferences.resolve(
         arguments, kinds: kinds, on: sql, snapshot: snapshot)
-      let warnings = try Self.coverage(
-        versions: versions, kinds: kinds,
-        spatial: context.geometry != nil)
-      var query = try Self.query(
-        kinds: kinds, versionIDs: versions.map(\.id), arguments: arguments, context: context,
-        airports: airports)
-      query += " LIMIT \(bind: limit + 1) OFFSET \(bind: cursor?.offset ?? 0)"
+      let warnings = try Self.coverage(composite, spatial: context.geometry != nil)
+      let query = try Self.query(
+        composite, arguments: arguments, context: context, airports: airports,
+        page: (limit: limit + 1, offset: cursor?.offset ?? 0))
       let rows = try await sql.raw(query).all()
+      let entities = try await composite.merge(
+        try rows.prefix(limit).map { try Self.entity($0, includeGeometry: includeGeometry) },
+        on: sql)
+      var sources = composite.sources(for: entities)
+      for version in context.versions { sources.include(version) }
       var result = ToolResult(
-        results: try rows.prefix(limit).map {
-          try Self.present($0, includeGeometry: includeGeometry)
-        },
-        sources: versions.map(SourceStamp.init))
-      result.warnings = warnings + context.warnings
+        results: entities.map { ResultPresenter.present($0, sources: sources) },
+        sources: sources.stamps)
+      let scope = try QueryScope(
+        kinds: kinds, entities: entities, airports: airports, context: context,
+        arguments: arguments)
+      result.warnings =
+        try await Self.omissions(composite, scope, on: sql) + warnings + context.warnings
       if rows.isEmpty { result.warnings += airports.emptyResultWarnings }
-      if arguments.values["altitude_ft"] != nil {
-        result.warnings.append(AirspaceAltitude.limitation)
-      }
+      if arguments.values["altitude_ft"] != nil { result.warnings += [AirspaceAltitude.limitation] }
       Self.annotate(&result)
       if rows.count > limit {
-        try result.offerPage(
-          at: QueryCursor(
-            versionToken: snapshot.token, query: signature, offset: (cursor?.offset ?? 0) + limit))
+        let next = QueryCursor(
+          versionToken: composite.versionToken, query: signature,
+          offset: (cursor?.offset ?? 0) + limit)
+        try result.offerPage(at: next)
       }
       return result
     }
@@ -95,9 +107,10 @@ struct PeriodicQueries: Sendable {
   }
 
   private static func coverage(
-    versions: [SourceVersion], kinds: [String], spatial: Bool
+    _ composite: CompositeQuery, spatial: Bool
   ) throws -> [String] {
-    var warnings = versions.flatMap { $0.omissionWarnings(for: kinds) }
+    let (versions, kinds) = (composite.versions.map(\.version), composite.kinds)
+    var warnings: [String] = []
     var covered = 0
     for kind in kinds {
       let total = versions.reduce(0) {
@@ -135,22 +148,21 @@ struct PeriodicQueries: Sendable {
   }
 
   private static func query(
-    kinds: [String], versionIDs: [UUID], arguments: ToolArguments, context: SpatialContext,
-    airports: AirportReferences
+    _ composite: CompositeQuery, arguments: ToolArguments, context: SpatialContext,
+    airports: AirportReferences, page: (limit: Int, offset: Int)
   ) throws -> SQLQueryString {
+    let kinds = composite.kinds
     let altitude = try arguments.number("altitude_ft", range: -2_000...100_000).map(
       AirspaceAltitude.match)
-    var query: SQLQueryString = """
-      SELECT id, kind, identifier, name, airport, sequence,
+    var query = composite.commonTableExpression
+    query += """
+      SELECT version_id, id, kind, identifier, name, airport, sequence, country,
         elevation_msl_ft, height_agl_ft, data::text AS payload,
         ST_AsGeoJSON(geometry)::text AS geometry
       """
     query += try context.measurementColumns()
     if let altitude { query += ", \(altitude) AS altitude_match" }
-    query += """
-       FROM aviation_records WHERE version_id IN (\(binds: versionIDs))
-        AND kind IN (\(binds: kinds))
-      """
+    query += composite.restriction
     query += try filters(arguments, kinds: kinds)
     query += airports.predicate
     query += try context.filter(radiusNM: radius(arguments, kinds: kinds))
@@ -158,11 +170,12 @@ struct PeriodicQueries: Sendable {
     query += try ordering(
       order(arguments, kinds: kinds, context: context), context: context,
       searchText: arguments.string("query"))
+    query += " LIMIT \(bind: page.limit) OFFSET \(bind: page.offset)"
     return query
   }
 
   /// Obstacle searches stop at 50 NM so a single search stays within the statement timeout.
-  private static func radius(_ arguments: ToolArguments, kinds: [String]) throws -> Double {
+  static func radius(_ arguments: ToolArguments, kinds: [String]) throws -> Double {
     let limit = kinds.contains("obstacle") ? obstacleRadiusLimitNM : radiusLimitNM
     return try arguments.number("radius_nm", default: defaultRadiusNM, range: 0.01...limit)
       ?? defaultRadiusNM
@@ -172,7 +185,7 @@ struct PeriodicQueries: Sendable {
     throws -> SQLQueryString
   {
     var query: SQLQueryString = ""
-    if let identifier = try arguments.string("identifier")?.uppercased() {
+    if kinds != ["airport"], let identifier = try arguments.string("identifier")?.uppercased() {
       query +=
         " AND (upper(identifier) = \(bind: identifier) OR upper(data->>'faa_lid') = \(bind: identifier))"
     }
@@ -224,17 +237,30 @@ struct PeriodicQueries: Sendable {
     }
     return " ORDER BY upper(identifier), sequence NULLS LAST, id, kind, version_id"
   }
+}
 
+extension PeriodicQueries {
   private static let lineGeometryFields = [
     "missed_approach_geometry", "geometry_gaps", "missed_approach_geometry_gaps",
     "geometry_gap_sequences", "geometry_scope", "geometry_limitations"
   ]
 
-  private static func present(_ row: any SQLRow, includeGeometry: Bool) throws -> Value {
+  private static func entity(_ row: any SQLRow, includeGeometry: Bool) throws -> CompositeEntity {
+    CompositeEntity(
+      versionID: try row.decode(column: "version_id", as: UUID.self),
+      kind: try row.decode(column: "kind", as: String.self),
+      id: try row.decode(column: "id", as: String.self),
+      record: try record(row, includeGeometry: includeGeometry))
+  }
+
+  private static func record(_ row: any SQLRow, includeGeometry: Bool) throws -> [String: Value] {
     let payload = try row.decode(column: "payload", as: String.self)
     var object = try JSONDecoder().decode([String: Value].self, from: Data(payload.utf8))
     object["id"] = .string(try row.decode(column: "id", as: String.self))
     object["record_kind"] = .string(try row.decode(column: "kind", as: String.self))
+    if let country = try row.decode(column: "country", as: String?.self) {
+      object[SafeFields.country] = .string(country)
+    }
     object["identifier"] = .string(try row.decode(column: "identifier", as: String.self))
     object["name"] = .string(try row.decode(column: "name", as: String.self))
     if let msl = try row.decode(column: "elevation_msl_ft", as: Double?.self) {
@@ -250,7 +276,7 @@ struct PeriodicQueries: Sendable {
     let geometry = try row.decode(column: "geometry", as: String?.self)
     guard includeGeometry || geometry.map(isPoint) == true else {
       for field in lineGeometryFields { object.removeValue(forKey: field) }
-      return .object(object)
+      return object
     }
     if let geometry {
       if geometry.utf8.count <= 32_768 {
@@ -259,7 +285,7 @@ struct PeriodicQueries: Sendable {
         object["geometry_omitted"] = true
       }
     }
-    return .object(object)
+    return object
   }
 
   private static func isPoint(_ geoJSON: String) -> Bool {

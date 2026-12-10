@@ -1,7 +1,7 @@
 # Aviation MCP plugin
 
 This plugin connects Claude or ChatGPT to [Aviation MCP](https://aviation-mcp.org), a
-public, read-only MCP server for U.S. aviation data from FAA sources: airports, runways,
+public, read-only MCP server for aviation data from official and community sources, most complete for the U.S.: airports, runways,
 navigation, airspace, instrument procedures, obstacles, aircraft characteristics, weather
 and NOTAMs. It also covers worldwide Copernicus terrain and Cirrus SF50 Vision Jet and SR22
 takeoff, landing, climb and takeoff-limit calculations. Every result names its source cycles,

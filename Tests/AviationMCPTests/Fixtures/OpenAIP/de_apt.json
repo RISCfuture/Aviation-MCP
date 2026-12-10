@@ -1,0 +1,204 @@
+[
+ {
+  "_id": "62614a45cb27f42509444477",
+  "name": "BIELEFELD",
+  "icaoCode": "EDLI",
+  "type": 2,
+  "trafficType": [
+   0
+  ],
+  "magneticDeclination": 4,
+  "country": "DE",
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    8.5447,
+    51.96476
+   ]
+  },
+  "elevation": {
+   "value": 138,
+   "unit": 0,
+   "referenceDatum": 1
+  },
+  "ppr": false,
+  "private": false,
+  "skydiveActivity": false,
+  "winchOnly": false,
+  "frequencies": [
+   {
+    "value": "118.355",
+    "unit": 2,
+    "type": 16,
+    "name": "BIELEFELD RADIO",
+    "primary": true,
+    "publicUse": true,
+    "_id": "6970cb057dbd73f0b604a77e"
+   }
+  ],
+  "runways": [
+   {
+    "designator": "11",
+    "trueHeading": 108,
+    "alignedTrueNorth": false,
+    "operations": 0,
+    "mainRunway": true,
+    "turnDirection": 2,
+    "takeOffOnly": false,
+    "landingOnly": false,
+    "surface": {
+     "composition": [
+      0
+     ],
+     "mainComposite": 0,
+     "condition": 0,
+     "mtow": {
+      "value": 5.7,
+      "unit": 9
+     }
+    },
+    "dimension": {
+     "length": {
+      "value": 1256,
+      "unit": 0
+     },
+     "width": {
+      "value": 20,
+      "unit": 0
+     }
+    },
+    "declaredDistance": {
+     "tora": {
+      "value": 1040,
+      "unit": 0
+     },
+     "lda": {
+      "value": 866,
+      "unit": 0
+     }
+    },
+    "thresholdLocation": {
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       8.54036,
+       51.96574
+      ]
+     },
+     "elevation": {
+      "value": 125,
+      "unit": 0,
+      "referenceDatum": 1
+     }
+    },
+    "pilotCtrlLighting": false,
+    "lightingSystem": [
+     1,
+     2,
+     9
+    ],
+    "visualApproachAids": [
+     1
+    ],
+    "_id": "6970cb057dbd73f0b604a77f"
+   },
+   {
+    "designator": "29",
+    "trueHeading": 288,
+    "alignedTrueNorth": false,
+    "operations": 0,
+    "mainRunway": true,
+    "turnDirection": 2,
+    "takeOffOnly": false,
+    "landingOnly": false,
+    "surface": {
+     "composition": [
+      0
+     ],
+     "mainComposite": 0,
+     "condition": 0,
+     "mtow": {
+      "value": 5.7,
+      "unit": 9
+     }
+    },
+    "dimension": {
+     "length": {
+      "value": 1256,
+      "unit": 0
+     },
+     "width": {
+      "value": 20,
+      "unit": 0
+     }
+    },
+    "declaredDistance": {
+     "tora": {
+      "value": 866,
+      "unit": 0
+     },
+     "lda": {
+      "value": 1040,
+      "unit": 0
+     }
+    },
+    "thresholdLocation": {
+     "geometry": {
+      "type": "Point",
+      "coordinates": [
+       8.54922,
+       51.96375
+      ]
+     },
+     "elevation": {
+      "value": 124,
+      "unit": 0,
+      "referenceDatum": 1
+     }
+    },
+    "pilotCtrlLighting": false,
+    "lightingSystem": [
+     1,
+     2,
+     9
+    ],
+    "visualApproachAids": [
+     1
+    ],
+    "_id": "6970cb057dbd73f0b604a780"
+   }
+  ],
+  "createdAt": "2022-04-21T12:12:53.182Z",
+  "updatedAt": "2026-01-21T12:48:23.252Z",
+  "createdBy": "AUTO-IMPORTER",
+  "updatedBy": "eBT9qSrxquPVguazo7MwJzzaf2p1",
+  "services": {
+   "fuelTypes": [
+    0,
+    1,
+    3
+   ],
+   "gliderTowing": [
+    0,
+    1,
+    2
+   ],
+   "handlingFacilities": [
+    2
+   ],
+   "passengerFacilities": [
+    1,
+    2,
+    5,
+    6,
+    7
+   ]
+  },
+  "iataCode": "BFE",
+  "contact": "Tel +49 521 959 470\nMail info@edli.de\nWeb www.edli.de",
+  "elevationGeoid": {
+   "geoidHeight": 44,
+   "hae": 182
+  }
+ }
+]

@@ -1,0 +1,11 @@
+{
+  "openai_model": "",
+  "spend_usd": 22.67,
+  "spend_by_model": {
+    "claude-sonnet-5-5": 5.41,
+    "claude-opus-5-5": 17.25
+  },
+  "cap_usd": 25.0,
+  "stopped_at_cap": "",
+  "models_out_of_quota": []
+}

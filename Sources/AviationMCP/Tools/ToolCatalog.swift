@@ -12,7 +12,9 @@ struct ToolCatalog: Sendable {
   var terrain: TerrainService?
   var reporter: any ErrorReporter = DisabledErrorReporter()
 
-  var tools: [Tool] { ToolDefinition.allCases.filter { groups.contains($0.group) }.map(\.tool) }
+  var tools: [Tool] {
+    ToolDefinition.allCases.filter { groups.contains($0.group) }.map(\.tool)
+  }
 
   func call(_ parameters: CallTool.Parameters) async throws -> CallTool.Result {
     guard let tool = ToolDefinition(rawValue: parameters.name), groups.contains(tool.group) else {
@@ -20,7 +22,7 @@ struct ToolCatalog: Sendable {
     }
     do {
       let arguments = try ToolSchemas.validated(ToolArguments(parameters.arguments), for: tool)
-      return try await execute(tool, arguments: arguments).response()
+      return try ResultPresenter.finish(try await execute(tool, arguments: arguments)).response()
     } catch let error as TerrainFailure {
       return try Self.failure("terrain_unavailable", message: error.reason)
     } catch let error as WeatherFailure {
@@ -134,18 +136,12 @@ struct ToolCatalog: Sendable {
     if tool == .queryObstacles, values["order"] == nil { values["order"] = "highest" }
     // ProcedureExpansion selects the transition, so it can list every published one.
     if tool == .getProcedure { values["transition"] = nil }
-    var sources = tool.periodicSources
-    if tool == .queryObstacles {
-      if values["runway"] != nil { sources.append(.nasr) }
-      if values["procedure_id"] != nil { sources.append(.cifp) }
-    }
     let result = try await PeriodicQueries(store: store).search(
-      kinds: kinds,
-      sources: sources, arguments: ToolArguments(values))
-    return try Self.shape(result, for: tool, arguments: arguments)
+      kinds: kinds, sources: [], arguments: ToolArguments(values))
+    return try shape(result, for: tool, arguments: arguments)
   }
 
-  private static func shape(
+  private func shape(
     _ found: ToolResult, for tool: ToolDefinition, arguments: ToolArguments
   ) throws -> ToolResult {
     var result = found
@@ -155,7 +151,10 @@ struct ToolCatalog: Sendable {
       result = try ProcedureExpansion.apply(
         result, transition: arguments.string("transition"),
         includeGeometry: arguments.boolean("include_geometry") ?? false)
-    case .findProcedures: result.results = result.results.map(ProcedureSummary.summary)
+    case .findProcedures:
+      result.results = result.results.map {
+        ProcedureSummary.summary($0, keeping: ResultPresenter.provenanceFields)
+      }
     default: break
     }
     if [.getAirport, .getAirway, .getProcedure].contains(tool), result.results.count > 1 {
@@ -169,29 +168,59 @@ struct ToolCatalog: Sendable {
 
   private func status() async throws -> ToolResult {
     let snapshot = try await store.snapshot()
-    var values: [Value] = try SourceName.allCases.map { source in
-      var value: [String: Value] = ["source": .string(source.rawValue)]
-      if let version = snapshot.versions[source] {
-        value["status"] = "available"
-        value["coverage"] = version.parseErrorCount > 0 ? "partial" : "complete"
-        value["version"] = try .encoded(SourceProvenance(version))
-      } else {
-        value["status"] = "unavailable"
-        value["reason"] = snapshot.unavailability(of: source).map(Value.string)
-      }
-      value["nextVersion"] = try snapshot.next[source].map { try .encoded(SourceProvenance($0)) }
-      return .object(value)
-    }
+    var values: [Value] = try SourceName.allCases.map { try Self.status(of: $0, in: snapshot) }
     if groups.contains(.terrain) {
       values.append(
         try await store.database.withReadOnlySQLTransaction {
           try await TerrainCatalog(database: $0).status()
         })
     }
-    let warnings = (Array(snapshot.versions.values) + Array(snapshot.next.values))
-      .flatMap(\.coverageWarnings)
+    let versions = snapshot.ranked.values.map(\.version) + Array(snapshot.next.values)
+    let warnings = versions.flatMap(\.coverageWarnings) + snapshot.notices(for: versions)
     return ToolResult(
-      results: values, sources: snapshot.versions.values.map(SourceStamp.init),
+      results: values,
+      sources: SourceName.allCases.compactMap { snapshot.partitions(of: $0).first }.map {
+        SourceStamp($0)
+      },
       completeness: warnings.isEmpty ? "complete" : "partial", warnings: warnings)
+  }
+
+  /// A source's standing: its best partition's status, `unavailable` when it has none, and a
+  /// `datasets` entry for each partition of a partitioned source.
+  private static func status(of source: SourceName, in snapshot: SourceSnapshot) throws -> Value {
+    let partitions = snapshot.partitions(of: source)
+    var value: [String: Value] = ["source": .string(source.rawValue)]
+    guard let best = partitions.first else {
+      value["status"] = "unavailable"
+      value["reason"] = snapshot.unavailability(of: source).map(Value.string)
+      value["nextVersion"] = try snapshot.next[SourcePartition(source)].map {
+        try .encoded(SourceProvenance($0))
+      }
+      return .object(value)
+    }
+    value["status"] = .string(best.status.rawValue)
+    value["coverage"] =
+      partitions.contains { $0.version.parseErrorCount > 0 } ? "partial" : "complete"
+    value["version"] = try .encoded(SourceProvenance(best.version))
+    value["reason"] = snapshot.unavailability(of: source).map(Value.string)
+    value["nextVersion"] = try snapshot.next.values.filter { $0.source == source }
+      .min { $0.effectiveFrom < $1.effectiveFrom }.map { try .encoded(SourceProvenance($0)) }
+    if source.partitioned {
+      value["datasets"] = .array(try partitions.map { try datasetStatus($0, in: snapshot) })
+    }
+    return .object(value)
+  }
+
+  private static func datasetStatus(_ ranked: RankedVersion, in snapshot: SourceSnapshot) throws
+    -> Value
+  {
+    var value: [String: Value] = [
+      "dataset": .string(ranked.version.dataset), "status": .string(ranked.status.rawValue),
+      "version": try .encoded(SourceProvenance(ranked.version))
+    ]
+    value["nextVersion"] = try snapshot.next[ranked.version.partition].map {
+      try .encoded(SourceProvenance($0))
+    }
+    return .object(value)
   }
 }

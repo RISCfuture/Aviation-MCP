@@ -2,7 +2,9 @@ import Foundation
 import SQLKit
 
 /// The FAA location identifiers and ICAO codes under which datasets may record one requested
-/// airport, resolved through the effective NASR airport records.
+/// airport, resolved through the identity keys that tie the airport's records in every ranked
+/// airport source together. An IATA code is accepted as the requested identifier, but is an alias
+/// and never one of the codes searched.
 struct AirportCodes: Sendable {
   enum Resolution: Sendable {
     case matched, unknown, unverifiable
@@ -13,27 +15,92 @@ struct AirportCodes: Sendable {
   /// Every code to match, beginning with the requested identifier.
   let codes: [String]
   let resolution: Resolution
+  /// The countries of the airports the identifier names.
+  var countries: Set<String> = []
+  /// The identity keys of every ranked record of the airports the identifier names, which tie
+  /// the best record of each airport to the identifier even when it carries none of the codes.
+  var identityKeys: [String] = []
 
-  /// The codes a FAA LID or ICAO identifier stands for in the effective NASR cycle; only the
-  /// requested identifier when NASR is unavailable or no airport matches.
+  /// The codes an identifier stands for across the published airport sources; only the requested
+  /// identifier when no source publishes airports or none lists a matching airport.
   static func resolve(
     _ identifier: String, on sql: any SQLDatabase, snapshot: SourceSnapshot
   ) async throws -> Self {
     let requested = identifier.uppercased()
-    guard let version = snapshot.versions[.nasr] else {
+    let versions = snapshot.ranking(kinds: ["airport"]).map(\.version.id)
+    guard !versions.isEmpty else {
       return Self(requested: requested, codes: [requested], resolution: .unverifiable)
     }
+    let radius = EntityMatch.airport.radiusMeters
     let rows = try await sql.raw(
       """
-      SELECT identifier, data->>'faa_lid' AS faa_lid, data->>'icao_identifier' AS icao
-      FROM aviation_records WHERE version_id = \(bind: version.id) AND kind = 'airport'
-        AND (upper(identifier) = \(bind: requested) OR upper(data->>'faa_lid') = \(bind: requested))
+      SELECT DISTINCT p.identifier, p.data->>'faa_lid' AS faa_lid,
+        p.data->>'icao_identifier' AS icao, p.country, p.identity_keys
+      FROM aviation_records s
+      JOIN aviation_records p ON p.kind = 'airport' AND p.version_id IN (\(binds: versions))
+        AND (p.id = s.id AND p.version_id = s.version_id
+          OR (p.identity_keys && s.identity_keys AND ST_DWithin(p.geometry, s.geometry, \(bind: radius))))
+      WHERE s.kind = 'airport' AND s.version_id IN (\(binds: versions))
+        AND \(Self.matching(requested, in: "s"))
       """
     ).all(decoding: AirportCodeRow.self)
     let aliases = Set(rows.flatMap(\.codes)).subtracting([requested]).sorted()
     return Self(
       requested: requested, codes: [requested] + aliases,
-      resolution: rows.isEmpty ? .unknown : .matched)
+      resolution: rows.isEmpty ? .unknown : .matched,
+      countries: Set(rows.compactMap(\.country)),
+      identityKeys: Array(Set(rows.flatMap { $0.identityKeys ?? [] })).sorted())
+  }
+
+  /// Whether every airport the identifier names lies outside the United States and its
+  /// territories, which are the only places the NOTAM feed covers.
+  var isOutsideNOTAMCoverage: Bool {
+    !countries.isEmpty
+      && countries.isDisjoint(with: SourceName.nasr.coverage(kind: "airport").countries ?? [])
+  }
+
+  /// A condition that holds for the airport records `code` names under their identifier, FAA
+  /// location identifier, ICAO identity key or IATA alias.
+  static func matching(_ code: String, in table: String = "aviation_records") -> SQLQueryString {
+    let keys = [IdentityKeys.icao(code)].compactMap(\.self)
+    return """
+      (upper(\(unsafeRaw: table).identifier) = \(bind: code)
+        OR upper(\(unsafeRaw: table).data->>'faa_lid') = \(bind: code)
+        OR \(unsafeRaw: table).data ? 'iata_code'
+          AND upper(\(unsafeRaw: table).data->>'iata_code') = \(bind: code)
+        OR \(unsafeRaw: table).identity_keys && \(bind: keys)::text[])
+      """
+  }
+
+  /// A condition that holds for the best record of each airport the identifier names, whichever
+  /// source's record carries the identifier: it matches the requested identifier, the codes
+  /// the airport's other records publish, and the airport's identity keys.
+  var predicate: SQLQueryString {
+    let keys = ([IdentityKeys.icao(requested)].compactMap(\.self) + identityKeys)
+    return """
+      (upper(aviation_records.identifier) IN (\(binds: codes))
+        OR upper(aviation_records.data->>'faa_lid') IN (\(binds: codes))
+        OR aviation_records.data ? 'iata_code'
+          AND upper(aviation_records.data->>'iata_code') = \(bind: requested)
+        OR aviation_records.identity_keys && \(bind: keys)::text[])
+      """
+  }
+
+  /// The best record of each airport that `code` names, with the columns `columns` and the
+  /// airport's `version_id`; empty when no source publishes airports.
+  static func records(
+    matching code: String, columns: SQLQueryString, limit: Int, on sql: any SQLDatabase,
+    snapshot: SourceSnapshot
+  ) async throws -> [any SQLRow] {
+    let composite = try CompositeQuery(kinds: ["airport"], sources: [], snapshot: snapshot)
+    guard !composite.versions.isEmpty else { return [] }
+    let airport = try await resolve(code, on: sql, snapshot: snapshot)
+    return try await sql.raw(
+      """
+      \(composite.commonTableExpression) SELECT version_id, \(columns)\(composite.restriction)
+        AND \(airport.predicate) ORDER BY id LIMIT \(bind: limit)
+      """
+    ).all()
   }
 
   /// Explains an empty result when the identifier could not be cross-referenced.
@@ -41,9 +108,9 @@ struct AirportCodes: Sendable {
     switch resolution {
     case .matched: nil
     case .unknown:
-      "No airport \(requested) exists in the effective NASR cycle; check the \(role) identifier."
+      "No airport \(requested) is listed by any published source; check the \(role) identifier."
     case .unverifiable:
-      "No effective NASR cycle can cross-reference \(requested) to its FAA and ICAO identifiers; "
+      "No airport source is published to cross-reference \(requested) to its other identifiers; "
         + "only \(requested) was searched."
     }
   }
@@ -53,6 +120,8 @@ struct AirportCodes: Sendable {
 struct AirportReferences: Sendable {
   private static let routeKinds: Set = ["preferred_route", "coded_departure_route"]
 
+  /// The airports an `identifier` argument names, when the search is for airports alone.
+  var identified: AirportCodes?
   var airport: AirportCodes?
   var origin: AirportCodes?
   var destination: AirportCodes?
@@ -68,14 +137,24 @@ struct AirportReferences: Sendable {
       return try await AirportCodes.resolve(identifier, on: sql, snapshot: snapshot)
     }
     return Self(
+      identified: kinds == ["airport"] ? try await codes("identifier") : nil,
       airport: kinds.contains("obstacle") ? nil : try await codes("airport"),
       origin: try await codes("origin"), destination: try await codes("destination"),
       routes: Set(kinds).isSubset(of: routeKinds))
   }
 
+  /// Every airport reference the arguments carry.
+  var all: [AirportCodes] { [identified, airport, origin, destination].compactMap(\.self) }
+
+  /// The countries of every airport the arguments name.
+  var countries: Set<String> {
+    all.reduce(into: []) { $0.formUnion($1.countries) }
+  }
+
   /// SQL conditions restricting records to the requested airports.
   var predicate: SQLQueryString {
     var query: SQLQueryString = ""
+    if let identified { query += " AND \(identified.predicate)" }
     if let airport {
       query +=
         routes
@@ -108,6 +187,8 @@ private struct AirportCodeRow: Decodable {
   let identifier: String
   let faaLID: String?
   let icao: String?
+  let country: String?
+  let identityKeys: [String]?
 
   var codes: [String] { [identifier, faaLID, icao].compactMap { $0?.uppercased() } }
 
@@ -115,5 +196,7 @@ private struct AirportCodeRow: Decodable {
     case identifier
     case faaLID = "faa_lid"
     case icao
+    case country
+    case identityKeys = "identity_keys"
   }
 }

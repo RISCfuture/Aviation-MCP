@@ -3,7 +3,7 @@ import MCP
 import SwiftDOF
 
 enum DOFImporter {
-  static let revision = "dof-adapter-4/5afe24c34e7ee72c9f31ae8ac23e754bc6ba1217"
+  static let revision = "dof-adapter-5/5afe24c34e7ee72c9f31ae8ac23e754bc6ba1217"
 
   static func parse(
     _ data: Data, effectiveFrom: Date, effectiveUntil: Date
@@ -39,6 +39,8 @@ enum DOFImporter {
     var record = AviationRecord(
       versionID: versionID, kind: "obstacle", id: obstacle.oasNumber,
       identifier: obstacle.oasNumber, name: obstacle.type + " – " + obstacle.city)
+    record.country = Territory.fromDOF(country: obstacle.country, state: obstacle.state)
+    record.identityKeys = [IdentityKeys.obstacle(obstacle.oasNumber)]
     record.elevationMSLFeet = Double(obstacle.heightFtMSL)
     record.heightAGLFeet = Double(obstacle.heightFtAGL)
     record.geometry = Normalization.point(

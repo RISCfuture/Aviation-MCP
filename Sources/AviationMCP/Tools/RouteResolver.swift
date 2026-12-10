@@ -27,7 +27,7 @@ struct RouteResolver: Sendable {
       var assembly = try RouteAssembly(
         words: words,
         navigation: try await Self.navigation(
-          Self.names(words), version: try snapshot.require(.nasr), on: sql),
+          Self.names(words), version: try snapshot.requireBest(.nasr), on: sql),
         selections: selections, departureRunway: departureRunway, arrivalRunway: arrivalRunway)
       try await Self.loadProcedures(into: &assembly, snapshot: snapshot, on: sql)
       try assembly.assemble()
@@ -42,7 +42,7 @@ struct RouteResolver: Sendable {
   ) async throws {
     let requests = assembly.procedureRequests
     guard !requests.isEmpty else { return }
-    guard let cifp = snapshot.versions[.cifp] else {
+    guard let cifp = snapshot.best(.cifp)?.version else {
       assembly.procedureUnavailability =
         snapshot.unavailability(of: .cifp) ?? "No effective CIFP cycle is published."
       return
@@ -56,12 +56,13 @@ struct RouteResolver: Sendable {
     _ assembly: RouteAssembly, snapshot: SourceSnapshot, includeGeometry: Bool,
     on sql: any SQLDatabase
   ) async throws -> ToolResult {
-    let nasr = try snapshot.require(.nasr)
-    let cifp = assembly.usedProcedures ? snapshot.versions[.cifp] : nil
+    let nasr = try snapshot.requireBest(.nasr)
+    let cifp = assembly.usedProcedures ? snapshot.best(.cifp)?.version : nil
     let measures = try await Self.measure(assembly.runs, on: sql)
     var record = Self.record(assembly, measures: measures)
     var warnings =
-      assembly.warnings + nasr.omissionWarnings(for: Self.navigationKinds)
+      assembly.warnings + snapshot.notices(for: [nasr, cifp].compactMap(\.self))
+      + nasr.omissionWarnings(for: Self.navigationKinds)
       + (cifp?.omissionWarnings(for: ["procedure"]) ?? [])
     if !assembly.gaps.isEmpty {
       warnings.append(
@@ -79,7 +80,7 @@ struct RouteResolver: Sendable {
       }
     }
     var result = ToolResult(
-      results: [.object(record)], sources: [nasr, cifp].compactMap(\.self).map(SourceStamp.init))
+      results: [.object(record)], sources: [nasr, cifp].compactMap(\.self).map(snapshot.stamp))
     result.completeness = warnings.isEmpty ? "complete" : "partial"
     result.warnings = warnings
     // A long path is complete; it only has to be split before another tool takes it.

@@ -14,6 +14,10 @@ struct AviationRecord: Codable, Sendable {
   var elevationMSLFeet: Double?
   var heightAGLFeet: Double?
   var geometry: Value?
+  /// Keys such as `icao:KSQL` shared by records of different sources that describe one entity.
+  var identityKeys: [String]?
+  /// The ISO territory of the record, which differs from the issuing country for territories.
+  var country: String?
   var data: [String: Value] = [:]
 }
 
@@ -37,9 +41,32 @@ struct AviationStore: Sendable {
     }
   }
 
+  /// Publishes versions with their records, which arrive in chunks too large to hold together.
   func publish(_ versions: [SourceVersion], records: [AviationRecord]) async throws {
-    try Self.validate(versions, records: records)
-    let records = SpatialOrder.sorted(records)
+    let chunks = AsyncThrowingStream<[AviationRecord], any Error> { continuation in
+      continuation.yield(SpatialOrder.sorted(records))
+      continuation.finish()
+    }
+    try await publish(versions: versions, chunks: chunks)
+  }
+
+  /// Publishes versions in one transaction, inserting each chunk as it arrives. Fails, publishing
+  /// nothing, when a chunk references an unknown version, a version has no records, or `verify`
+  /// throws.
+  ///
+  /// - Parameters:
+  ///   - finalValidation: Called once every chunk is inserted; its validation entries are merged
+  ///     into the version with the matching identifier.
+  ///   - verify: Called with the inserted versions, whose validation holds their record counts.
+  ///   - reclaimsSpace: Whether to vacuum afterwards. A caller publishing many times vacuums once
+  ///     with ``purge()``.
+  func publish(
+    versions: [SourceVersion], chunks: some AsyncSequence<[AviationRecord], any Error> & Sendable,
+    finalValidation: @escaping @Sendable () -> [UUID: [String: Value]] = { [:] },
+    verify: (@Sendable ([SourceVersion]) throws -> Void)? = nil,
+    reclaimsSpace: Bool = true
+  ) async throws {
+    try Self.validate(versions)
     try await database.withSQLTransaction { database in
       let sql = try database.sqlDatabase()
       try await sql.raw("SELECT pg_advisory_xact_lock(13799201)").run()
@@ -48,16 +75,16 @@ struct AviationStore: Sendable {
       for version in versions {
         try await Self.insert(version, on: sql)
       }
-      for offset in stride(from: 0, to: records.count, by: 1000) {
-        try await Self.insert(Array(records[offset..<min(offset + 1000, records.count)]), on: sql)
-      }
+      try await Self.insert(chunks, of: versions, on: sql)
+      try await Self.merge(finalValidation(), on: sql)
       try await sql.raw("ANALYZE aviation_records").run()
       for version in versions { try await Self.recordValidation(version.id, on: sql) }
+      if let verify { try verify(try await Self.versions(versions.map(\.id), on: sql)) }
       try await Self.activate(
         SourceCatalog(versions: existing + versions).retained(at: instant), on: sql)
       try await Self.purge(on: sql)
     }
-    await reclaimPurgedSpace()
+    if reclaimsSpace { await reclaimPurgedSpace() }
   }
 
   func purge() async throws {
@@ -101,6 +128,13 @@ struct AviationStore: Sendable {
     ).run()
   }
 
+  /// Records that a check just found these published versions to be the newest data.
+  func confirmCurrent(_ versionIDs: [UUID]) async throws {
+    try await database.sqlDatabase().raw(
+      "UPDATE source_versions SET checked_at = now() WHERE id = ANY(\(bind: versionIDs))"
+    ).run()
+  }
+
   private static func publishedVersions(on sql: any SQLDatabase) async throws -> [SourceVersion] {
     try await sql.raw(
       """
@@ -125,14 +159,38 @@ struct AviationStore: Sendable {
     try await sql.raw(
       """
       INSERT INTO source_versions
-        (id, source, cycle, effective_from, effective_until, checksum, parser_revision,
+        (id, source, dataset, cycle, effective_from, effective_until, checksum, parser_revision,
          validated, imported_at, validation)
-      VALUES (\(bind: version.id), \(bind: version.source.rawValue), \(bind: version.cycle),
+      VALUES (\(bind: version.id), \(bind: version.source.rawValue), \(bind: version.dataset),
+        \(bind: version.cycle),
         \(bind: version.effectiveFrom), \(bind: version.effectiveUntil), \(bind: version.checksum),
         \(bind: version.parserRevision), TRUE, \(bind: version.importedAt),
         \(bind: try Normalization.jsonText(.object(version.validation ?? [:])))::jsonb)
       """
     ).run()
+  }
+
+  private static let insertBatchSize = 1000
+
+  private static func insert(
+    _ chunks: some AsyncSequence<[AviationRecord], any Error>, of versions: [SourceVersion],
+    on sql: any SQLDatabase
+  ) async throws {
+    let identifiers = Set(versions.map(\.id))
+    var populated = Set<UUID>()
+    for try await chunk in chunks {
+      guard chunk.allSatisfy({ identifiers.contains($0.versionID) }) else {
+        throw StorageError.invalidImport("Records reference an unknown source version.")
+      }
+      populated.formUnion(chunk.map(\.versionID))
+      for offset in stride(from: 0, to: chunk.count, by: insertBatchSize) {
+        try await insert(Array(chunk[offset..<min(offset + insertBatchSize, chunk.count)]), on: sql)
+      }
+    }
+    guard populated == identifiers else {
+      throw StorageError.invalidImport(
+        "Publication requires validated, nonempty data and source metadata.")
+    }
   }
 
   private static func insert(_ records: [AviationRecord], on sql: any SQLDatabase) async throws {
@@ -143,14 +201,16 @@ struct AviationStore: Sendable {
       """
       INSERT INTO aviation_records
         (version_id, kind, id, identifier, name, airport, sequence,
-         elevation_msl_ft, height_agl_ft, geometry, data)
+         elevation_msl_ft, height_agl_ft, geometry, identity_keys, country, data)
       SELECT "versionID", kind, id, identifier, name, airport, sequence,
         "elevationMSLFeet", "heightAGLFeet",
-        ST_SetSRID(ST_GeomFromGeoJSON(geometry::text), 4326)::geography, data
+        ST_SetSRID(ST_GeomFromGeoJSON(geometry::text), 4326)::geography,
+        "identityKeys", country, data
       FROM jsonb_to_recordset(\(bind: json)::jsonb) AS r(
         "versionID" uuid, kind text, id text, identifier text, name text,
         airport text, sequence integer, "elevationMSLFeet" double precision,
-        "heightAGLFeet" double precision, geometry jsonb, data jsonb)
+        "heightAGLFeet" double precision, geometry jsonb, "identityKeys" text[],
+        country text, data jsonb)
       """
     ).run()
   }
@@ -193,12 +253,6 @@ struct AviationStore: Sendable {
       """
     ).run()
     try await sql.raw(
-      """
-      DELETE FROM aviation_records WHERE version_id IN (
-        SELECT id FROM source_versions WHERE effective_until <= transaction_timestamp())
-      """
-    ).run()
-    try await sql.raw(
       "DELETE FROM source_versions WHERE id NOT IN (SELECT version_id FROM manifest_versions)"
     ).run()
     try await sql.raw("DELETE FROM provider_budgets WHERE window_end <= now()").run()
@@ -213,20 +267,16 @@ struct AviationStore: Sendable {
     ).run()
   }
 
-  private static func validate(_ versions: [SourceVersion], records: [AviationRecord]) throws {
-    guard !versions.isEmpty, Set(versions.map(\.source)).count == versions.count else {
+  private static func validate(_ versions: [SourceVersion]) throws {
+    guard !versions.isEmpty, Set(versions.map(\.partition)).count == versions.count else {
       throw StorageError.invalidImport("Each publication requires distinct sources.")
-    }
-    let identifiers = Set(versions.map(\.id))
-    guard records.allSatisfy({ identifiers.contains($0.versionID) }) else {
-      throw StorageError.invalidImport("Records reference an unknown source version.")
     }
     for version in versions {
       guard version.validated, !version.cycle.isEmpty, !version.parserRevision.isEmpty,
         version.checksum.count == 64, version.checksum.allSatisfy(\.isHexDigit),
-        records.contains(where: { $0.versionID == version.id }),
         version.effectiveUntil.map({ $0 > version.effectiveFrom }) != false,
-        version.source == .aircraft || version.effectiveUntil != nil
+        !version.source.requiresExpiry || version.effectiveUntil != nil,
+        version.source.partitioned != version.dataset.isEmpty
       else {
         throw StorageError.invalidImport(
           "Publication requires validated, nonempty data and source metadata.")
@@ -242,6 +292,29 @@ struct AviationStore: Sendable {
     else {
       throw StorageError.invalidImport(
         "NASR and CIFP published together must share the same effective cycle.")
+    }
+  }
+}
+
+extension AviationStore {
+  private static func versions(_ identifiers: [UUID], on sql: any SQLDatabase) async throws
+    -> [SourceVersion]
+  {
+    try await sql.raw("SELECT * FROM source_versions WHERE id = ANY(\(bind: identifiers))")
+      .all(decoding: SourceVersion.self, keyDecodingStrategy: .convertFromSnakeCase)
+  }
+
+  private static func merge(_ validation: [UUID: [String: Value]], on sql: any SQLDatabase)
+    async throws
+  {
+    for (identifier, entries) in validation where !entries.isEmpty {
+      try await sql.raw(
+        """
+        UPDATE source_versions SET validation = COALESCE(validation, '{}'::jsonb)
+          || \(bind: try Normalization.jsonText(.object(entries)))::jsonb
+        WHERE id = \(bind: identifier)
+        """
+      ).run()
     }
   }
 }

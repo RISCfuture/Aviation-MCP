@@ -52,10 +52,10 @@ struct `Normalized source imports` {
       id: UUID(), source: .aircraft, cycle: aircraft.cycle, effectiveFrom: now, effectiveUntil: nil,
       checksum: "fixture", parserRevision: AircraftImporter.revision, validated: true)
     version.validation = ["download": try .encoded(aircraft)]
-    #expect(RemoteIngestion.isPublished(aircraft, in: [version]))
+    #expect(RemoteIngestion.publishedVersion(of: aircraft, in: [version]) != nil)
     var changed = aircraft
     changed.etag = "updated"
-    #expect(!RemoteIngestion.isPublished(changed, in: [version]))
+    #expect(RemoteIngestion.publishedVersion(of: changed, in: [version]) == nil)
     #expect(throws: StorageError.self) { try RemoteIngestion.validate([nasr[0]]) }
   }
 
@@ -67,8 +67,10 @@ struct `Normalized source imports` {
         checksum: checksum, parserRevision: DOFImporter.revision, validated: true)
     }
     let published = version("fixture")
-    #expect(StagedImport(versions: [version("fixture")], records: []).isPublished(in: [published]))
-    #expect(!StagedImport(versions: [version("revised")], records: []).isPublished(in: [published]))
+    #expect(
+      StagedImport(versions: [version("fixture")], records: []).repeated(in: [published]) != nil)
+    #expect(
+      StagedImport(versions: [version("revised")], records: []).repeated(in: [published]) == nil)
   }
 
   @Test
@@ -194,7 +196,14 @@ struct `Normalized source imports` {
     #expect(obstacle.elevationMSLFeet == 241)
     #expect(obstacle.heightAGLFeet == 240)
     #expect(obstacle.geometry?.objectValue?["type"] == "Point")
+    #expect(obstacle.identityKeys == ["oas:01-001459"])
     #expect(batch.versions.first?.checksum.count == 64)
+    for (state, country) in [("US AL", "US"), ("US PR", "PR"), ("CA   ", "CA")] {
+      let other = try DOFImporter.parse(
+        Data(source.replacingOccurrences(of: "US AL", with: state).utf8),
+        effectiveFrom: start, effectiveUntil: end)
+      #expect(other.records.first?.country == country)
+    }
     let partial = try DOFImporter.parse(
       Data((source + "\nmalformed obstacle record").utf8), effectiveFrom: start,
       effectiveUntil: end)
@@ -217,6 +226,8 @@ struct `Normalized source imports` {
     #expect(
       airspaces.allSatisfy { $0.airport == "KRIV" && $0.data["geometry_status"] == "polygon" })
     let completeProcedure = try #require(complete.records.first { $0.kind == "procedure" })
+    #expect(completeProcedure.country == (airport == "KHAF" ? "US" : nil))
+    #expect(airspaces.allSatisfy { $0.country == "US" })
     #expect(completeProcedure.geometry != nil)
     #expect(completeProcedure.data["approach_name"] == "RNAV (GPS) RWY 30")
     let corrupted = source.split(separator: "\n").map { line in
@@ -234,25 +245,4 @@ struct `Normalized source imports` {
     #expect(procedure.data["geometry_scope"] == "unavailable_due_to_parse_errors")
   }
 
-  @Test
-  func `orders military centerlines and leaves missing positions disconnected`() throws {
-    let route = try JSONDecoder().decode(
-      MilitaryTrainingRoute.self,
-      from: Data(
-        #"""
-        {"routeType":"IR","routeIdentifier":"1","ARTCCIdentifiers":[],"FSSIdentifiers":[],
-         "operatingProcedures":[],"routeWidthDescriptions":["Width varies"],
-         "terrainFollowingOperations":[],"agencies":[],"routePoints":[
-          {"pointId":"B","sequenceNumber":20,"position":{"latitudeArcsec":136800,"longitudeArcsec":-439200}},
-          {"pointId":"A","sequenceNumber":10,"position":{"latitudeArcsec":133200,"longitudeArcsec":-439200}},
-          {"pointId":"C","sequenceNumber":30},
-          {"pointId":"D","sequenceNumber":40,"position":{"latitudeArcsec":144000,"longitudeArcsec":-439200}}
-         ]}
-        """#.utf8))
-    let record = try NASRAirspace.military(route, versionID: UUID())
-    #expect(record.geometry?.objectValue?["coordinates"]?.arrayValue?.count == 1)
-    #expect(record.data["geometry_gap_sequences"] == .array([20, 30]))
-    #expect(record.data["geometry_scope"] == "centerline_only")
-    #expect(record.data["width_descriptions"] == .array(["Width varies"]))
-  }
 }

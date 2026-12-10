@@ -1,6 +1,9 @@
 const assert = require("node:assert/strict");
 const { test } = require("node:test");
 const {
+  DAILY_SOURCES,
+  FAA_SOURCES,
+  WEEKLY_SOURCES,
   REGULAR_SCHEDULE,
   RELEASE_WINDOW_SCHEDULE,
   plan,
@@ -26,6 +29,8 @@ test("polls frequently only around a scheduled DOF release", () => {
       maintenance: false,
       dofRelease: "",
       dofWindow: "",
+      checkSources: "[]",
+      ingestSources: "[]",
     });
     for (const time of [
       "2026-11-22T00:00:00Z",
@@ -38,6 +43,8 @@ test("polls frequently only around a scheduled DOF release", () => {
         maintenance: false,
         dofRelease: "2026-11-24",
         dofWindow: "2026-11-24",
+        checkSources: JSON.stringify(FAA_SOURCES),
+        ingestSources: '["navigation","dof","aircraft"]',
       });
     assert.equal(poll("2026-12-08T00:00:00Z").check, false);
   }
@@ -59,6 +66,8 @@ test("runs maintenance once a day, polls DOF from ingesting runs, and only check
     maintenance: false,
     dofRelease: "",
     dofWindow: "2026-11-24",
+    checkSources: JSON.stringify(FAA_SOURCES),
+    ingestSources: '["navigation","dof","aircraft"]',
   });
   for (const eventName of ["push", "pull_request"]) {
     assert.deepEqual(
@@ -69,7 +78,64 @@ test("runs maintenance once a day, polls DOF from ingesting runs, and only check
         maintenance: false,
         dofRelease: "",
         dofWindow: "",
+        checkSources: JSON.stringify([
+          ...FAA_SOURCES,
+          ...DAILY_SOURCES,
+          ...WEEKLY_SOURCES,
+        ]),
+        ingestSources: "[]",
       },
     );
   }
+});
+
+test("checks community sources on their own cadence and every source on demand", () => {
+  const checked = (eventName, time, extra = {}) =>
+    JSON.parse(
+      plan({
+        eventName,
+        schedule: REGULAR_SCHEDULE,
+        now: Date.parse(time),
+        ...extra,
+      }).checkSources,
+    );
+  const everything = [...FAA_SOURCES, ...DAILY_SOURCES, ...WEEKLY_SOURCES];
+  assert.deepEqual(checked("schedule", "2026-11-23T00:40:00Z"), everything);
+  assert.deepEqual(checked("schedule", "2026-11-24T00:40:00Z"), [
+    ...FAA_SOURCES,
+    ...DAILY_SOURCES,
+  ]);
+  assert.deepEqual(checked("schedule", "2026-11-23T12:40:00Z"), FAA_SOURCES);
+  assert.deepEqual(
+    checked("workflow_dispatch", "2026-11-24T12:40:00Z"),
+    everything,
+  );
+  assert.deepEqual(
+    JSON.parse(
+      plan({
+        eventName: "schedule",
+        schedule: RELEASE_WINDOW_SCHEDULE,
+        now: Date.parse("2026-11-23T00:40:00Z"),
+      }).checkSources,
+    ),
+    FAA_SOURCES,
+  );
+  assert.deepEqual(
+    JSON.parse(
+      plan({
+        eventName: "workflow_dispatch",
+        now: Date.parse("2026-11-24T12:40:00Z"),
+      }).ingestSources,
+    ),
+    [
+      "navigation",
+      "dof",
+      "aircraft",
+      "openaip",
+      "uk_aip",
+      "uk_obstacles",
+      "ofm",
+      "ourairports",
+    ],
+  );
 });

@@ -143,7 +143,8 @@ struct WeatherService: Sendable {
     } catch is CancellationError {
       throw CancellationError()
     } catch {
-      return query.unlocated("The station could not be looked up in NASR; supply coordinates.")
+      return query.unlocated(
+        "The station could not be looked up in the airport data; supply coordinates.")
     }
   }
 }

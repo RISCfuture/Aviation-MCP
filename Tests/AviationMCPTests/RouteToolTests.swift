@@ -57,6 +57,26 @@ extension `Transactional publication` {
   }
 
   @Test
+  func `resolves a route from lapsed releases, labelled as expired`() async throws {
+    try await withDatabase { store in
+      let catalog = Self.routeCatalog(store)
+      try await Self.publishRoute(store)
+      try await Self.expire(.nasr, in: store)
+      try await Self.expire(.cifp, in: store)
+      let response = try await catalog.call(
+        .init(name: "resolve_route", arguments: ["route_string": "KOAK TEST1 SNS V25 PRB"]))
+      let content = try #require(response.structuredContent?.objectValue)
+      #expect(response.isError != true)
+      let sources = try #require(content["sources"]?.arrayValue)
+      #expect(sources.map { $0.objectValue?["status"] } == ["expired", "expired"])
+      let warnings = content["warnings"]?.arrayValue?.compactMap(\.stringValue) ?? []
+      #expect(warnings.contains { $0.hasPrefix("nasr release fixture expired") })
+      #expect(warnings.contains { $0.hasPrefix("cifp release fixture expired") })
+      #expect(Self.results(response).first?.objectValue?["paths"] != nil)
+    }
+  }
+
+  @Test
   func `returns candidates and accepts a selection`()
     async throws
   {

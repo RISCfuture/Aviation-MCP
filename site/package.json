@@ -17,11 +17,14 @@
     "test:unit": "vitest run",
     "test:e2e": "playwright test",
     "deploy": "wrangler deploy",
-    "types": "wrangler types"
+    "types": "wrangler types",
+    "coverage:generate": "node scripts/generate-coverage.ts",
+    "og:render": "node scripts/render-og-image.ts"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.0",
-    "@fontsource/ibm-plex-mono": "^5.3.0"
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "maplibre-gl": "^6.21.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

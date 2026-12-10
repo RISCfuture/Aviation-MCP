@@ -57,31 +57,34 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   var description: String {
     switch self {
     case .findAirports:
-      "Search current FAA airports by identifier, name, position, runway length or surface. "
-        + "Records include runways, elevation in feet MSL and CTAF/UNICOM frequencies."
+      "Search airports worldwide by ICAO, FAA or IATA identifier, name, position, runway length or "
+        + "surface. Records include runways, elevation in feet MSL and CTAF/UNICOM frequencies, and "
+        + "come from the best available source, each result naming its authority and standing."
     case .getAirport:
-      "Get one airport and its runways by FAA location identifier or ICAO code (SQL or KSQL). "
+      "Get one airport and its runways by ICAO code, FAA location identifier or IATA code (KSQL, SQL). "
         + "An identifier shared by several airports returns candidates; select one with record_id."
     case .findNavigation:
-      "Find navaids, fixes, ILS facilities, holds, flight service stations and AWOS/ASOS "
-        + "stations in the current cycle by identifier, name or position."
+      "Find navaids, fixes, ILS facilities, holds, flight service stations, AWOS/ASOS "
+        + "stations and reporting points by identifier, name or position, from the best available "
+        + "source for each."
     case .getAirway:
       "Get an airway's ordered fixes with MEA, MOCA, distance and magnetic course per segment. "
         + "Supply entry_fix and exit_fix to return only that portion, in travel order."
     case .findRoutes:
-      "Find preferred IFR routes and coded departure routes by origin, destination or identifier; "
+      "Find preferred U.S. IFR routes and coded departure routes by origin, destination or identifier; "
         + "airport matches either end."
     case .resolveRoute:
-      "Resolve a U.S. route string of airports, fixes, navaids, airways, departures, arrivals "
+      "Resolve a route string of airports, fixes, navaids, airways, departures, arrivals "
         + "and coordinates into ordered legs with distance and course, and [longitude, latitude] "
         + "paths usable as the route of query_airspace, query_obstacles and query_terrain. "
-        + "Covers FAA data only, so foreign elements are unresolved; approaches are not "
-        + "included. Ambiguous identifiers return candidates and are never guessed; choose "
+        + "Resolves against the FAA's U.S. navigation data, so elements outside it are unresolved; "
+        + "approaches are not included. Ambiguous identifiers return candidates and are never guessed; choose "
         + "them with selections."
     case .queryAirspace:
       "Find airspace containing or near a position or route, optionally at an MSL altitude, "
-        + "or by identifier or airport. Results give distance_nm and whether the reference is "
-        + "inside; ARTCC facility and boundary point records do not establish containment."
+        + "or by identifier or airport, from official and community sources. Results give "
+        + "distance_nm and whether the reference is inside; ARTCC facility and boundary point records do not "
+        + "establish containment."
     case .findProcedures:
       "List an airport's approaches, departures and arrivals as summaries: identifier, "
         + "approach name, runways, transition and fix sequence, one record per transition. "
@@ -92,7 +95,8 @@ enum ToolDefinition: String, CaseIterable, Sendable {
         + "altitude. Approaches use CIFP identifiers: I04R is ILS RWY 4R."
     case .queryObstacles:
       "Find obstacles near coordinates, a route, an airport/runway departure sector or an exact "
-        + "procedure_id; highest ordering uses MSL elevation."
+        + "procedure_id; highest ordering uses MSL elevation. Coverage varies by source: U.S. "
+        + "records are exhaustive, others list only what their source publishes."
     case .getAircraft:
       "Get FAA Aircraft Characteristics Database data for an ICAO type designator: dimensions, "
         + "maximum takeoff weight, approach category, design groups and wake category. "
@@ -105,14 +109,15 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .parseWeather:
       "Parse supplied METAR, TAF or winds-aloft text with an explicit reference date."
     case .queryNOTAMs:
-      "Find NOTAMs overlapping a time window for an airport or position, including overlying-ARTCC "
+      "Find U.S. NOTAMs overlapping a time window for an airport or position, including overlying-ARTCC "
         + "area NOTAMs such as TFRs; runway and procedure text matches are listed first."
     case .convertCoordinates: "Convert WGS84 latitude/longitude, UTM, UPS and MGRS coordinates."
     case .computeGeometry:
       "Compute WGS84 geodesic distances and initial true bearings, destination points, "
         + "or densified route paths."
     case .getDataStatus:
-      "Report each source's effective cycle, availability, parse errors and next version."
+      "Report each source's authority, effective cycle, standing (current, stale or expired), "
+        + "availability, parse errors and next version."
     case .queryTerrain:
       "Find native-cell terrain maxima within a coordinate route corridor, "
         + "with optional conservative supplied-gradient comparison in EGM2008."
@@ -198,6 +203,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     }
   }
 
+  /// The tool's declaration.
   var tool: Tool {
     Tool(
       name: rawValue, title: title, description: description, inputSchema: ToolSchemas.input(self),
@@ -207,21 +213,17 @@ enum ToolDefinition: String, CaseIterable, Sendable {
       outputSchema: ToolSchemas.output)
   }
 
-  var periodicSources: [SourceName] {
-    switch group {
-    case .airports, .navigation, .performance: [.nasr]
-    case .airspace: [.nasr, .cifp]
-    case .procedures: [.cifp]
-    case .obstacles: [.dof]
-    case .aircraft: [.aircraft]
-    default: []
+  /// The sources whose published data holds records of the tool's kinds, best first.
+  func periodicSources(in snapshot: SourceSnapshot) -> [SourceName] {
+    snapshot.ranking(kinds: kinds).map(\.version.source).reduce(into: []) {
+      if !$0.contains($1) { $0.append($1) }
     }
   }
 
   var kinds: [String] {
     switch self {
     case .findAirports, .getAirport: ["airport"]
-    case .findNavigation: ["navaid", "fix", "ils", "hold", "fss", "awos"]
+    case .findNavigation: ["navaid", "fix", "ils", "hold", "fss", "awos", "reporting_point"]
     case .getAirway: ["airway"]
     case .findRoutes: ["preferred_route", "coded_departure_route"]
     case .queryAirspace:

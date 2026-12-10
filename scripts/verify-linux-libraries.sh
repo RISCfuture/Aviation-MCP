@@ -13,6 +13,8 @@ readonly libraries=(
   RISCfuture/SwiftDOF/SwiftDOF
   RISCfuture/SwiftACD/SwiftACD
   RISCfuture/SwiftMETAR/SwiftMETAR
+  RISCfuture/SwiftOpenAIP/SwiftOpenAIP
+  RISCfuture/SwiftAIXM/SwiftAIXM
   RISCfuture/SwiftGeographic/SwiftGeographic
   SF50-TOLD/SF50-Performance/AircraftPerformance
   RISCfuture/MeasurementKit/MeasurementKit

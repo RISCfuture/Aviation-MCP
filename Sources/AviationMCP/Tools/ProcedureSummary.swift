@@ -9,9 +9,10 @@ enum ProcedureSummary {
     "source_warnings"
   ]
 
-  static func summary(_ record: Value) -> Value {
+  /// The summary of a procedure record, keeping its `provenance` members as well.
+  static func summary(_ record: Value, keeping provenance: [String]) -> Value {
     let source = record.objectValue ?? [:]
-    var summary = source.filter { fields.contains($0.key) }
+    var summary = source.filter { fields.contains($0.key) || provenance.contains($0.key) }
     summary["fixes"] = .array(
       (source["legs"]?.arrayValue ?? []).compactMap { $0.objectValue?["fix"] })
     return .object(summary)

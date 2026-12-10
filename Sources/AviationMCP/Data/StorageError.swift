@@ -7,6 +7,8 @@ enum StorageError: AviationStorageError, LocalizedError {
   case invalidImport(String)
   case sourceRejected(String)
   case unavailable(SourceName, reason: String? = nil)
+  /// No published source version holds records of the kinds.
+  case noRecords([String])
   case expiredCursor
 
   var errorDescription: String? { "Aviation data request failed." }
@@ -19,6 +21,8 @@ enum StorageError: AviationStorageError, LocalizedError {
       (["No effective validated \(source.rawValue) data is available."]
         + [reason].compactMap(\.self))
         .joined(separator: " ")
+    case .noRecords(let kinds):
+      "No published source holds \(kinds.joined(separator: ", ")) records."
     case .expiredCursor: "The query's source versions changed or expired. Restart the query."
     }
   }

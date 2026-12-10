@@ -24,7 +24,8 @@ struct AviationSchema: AsyncMigration {
       """
       CREATE TABLE IF NOT EXISTS source_versions (
         id UUID PRIMARY KEY,
-        source TEXT NOT NULL CHECK (source IN ('nasr', 'cifp', 'dof', 'aircraft')),
+        source TEXT NOT NULL CHECK (source IN (
+          'nasr', 'cifp', 'dof', 'aircraft', 'uk_aip', 'uk_obstacles', 'ofm')),
         cycle TEXT NOT NULL, effective_from TIMESTAMPTZ NOT NULL,
         effective_until TIMESTAMPTZ,
         checksum TEXT NOT NULL, parser_revision TEXT NOT NULL,

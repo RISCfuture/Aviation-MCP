@@ -115,8 +115,47 @@ and parser revision match a published version is recorded as an `unchanged` run
 and not republished, because the FAA's CDN serves identical files with differing
 `ETag` and `Last-Modified` validators. DOF releases keep
 their release-date-midnight boundaries. When a source has no effective
-version, tool errors and `get_data_status` name when it expired and any staged
-successor; expired records are never served.
+version, `get_data_status` names when it expired and any staged successor.
+Queries still answer from the latest lapsed version of that source when no
+better-ranked source covers the record, and label it `expired`.
+
+## Source priority and labels
+
+Records are stored per source and composed at query time. Each real-world
+entity comes whole from the best-ranked source that has it: a current official
+source, then a current community source (fresh before stale), then an expired
+official source, then an expired community source. A lower-ranked record that
+matches a higher-ranked one by identity key within 5 NM (airports) or 10 NM
+(navaids and reporting points) is dropped, and a record with no match is dropped
+where a better-tier source is exhaustive for its country and kind (NASR airports
+and DOF obstacles for the United States and its territories). Safe, independent
+fields (codes, aliases, municipality, country, links) are merged from the other
+sources with per-field provenance; runways, positions, elevations, frequencies,
+procedures and geometry are never merged. IATA codes are aliases, never identity.
+
+| Source | Authority | Partition | Standing rule |
+| --- | --- | --- | --- |
+| `nasr`, `cifp`, `dof` | official | none | expired after `effectiveUntil` |
+| `aircraft` | official | none | no expiry date |
+| `uk_aip`, `uk_obstacles` | official | none | expired after the AIRAC cycle |
+| `ofm` (open flightmaps) | community | region | expired after the AIRAC cycle |
+| `openaip` | community | country | stale 7 days after its last export |
+| `ourairports` | community | none | stale 30 days after its last snapshot |
+
+Every result's `sources` metadata names each source version's authority, status
+(`current`, `stale`, `expired` or `next`), `staleSince`, dataset, license and
+attribution. Stale is community data older than its threshold; expired is data
+past a published effective date. Each partition keeps its current version, any
+next version and, only while it has no current version, the latest lapsed
+version with its records, so an expired source is a whole-source fallback that
+never resurrects entities a current cycle dropped. Pagination cursors bind to
+the ranked versions of the query's kinds, so a status flip invalidates them and
+an unrelated source publish does not.
+
+OpenAIP (CC BY-NC 4.0), open flightmaps and NATS publish under their own terms,
+which each result's license and attribution fields carry. OpenAIP is ingested
+per country with `APP_ROLE=ingest aviation-mcp ingest-openaip [--countries CC,..]`,
+and only countries whose export changed are republished.
 
 Before publishing, each staged version is compared with the newest published
 version of its source. Publication is withheld when a record family failed to
@@ -137,9 +176,10 @@ APP_ROLE=ingest aviation-mcp purge
 Publication inserts the batch, refreshes PostgreSQL statistics, computes source
 counts, swaps the manifest and purges obsolete data in one transaction.
 Failed transactions leave the active manifest unchanged and record a failed
-ingestion run. Only current and next versions are retained. Expired data is
-unavailable on queries even if scheduled maintenance has not run; clients must
-restart expired pagination cursors. Cursors are authenticated with a key held
+ingestion run. Each partition retains its current and next versions and, while it
+has no current version, its latest lapsed version; purge deletes the rest, and
+the retention rule applies on queries even if scheduled maintenance has not run.
+Clients must restart pagination cursors whose ranked versions changed. Cursors are authenticated with a key held
 only by the serving process, so a restart also expires them, and paging stops
 at offset 10,000: a query matching more reports partial completeness and must
 be narrowed.
@@ -171,7 +211,9 @@ Do not run concurrent index creation alongside ingestion: its snapshot wait can
 deadlock with the publication transaction's `ANALYZE` lock.
 
 The ingestion workflow checks NASR, CIFP, DOF and aircraft independently every
-six hours and preloads available next-cycle releases. A second schedule polls
+six hours and preloads available next-cycle releases. The first regular run of
+each day also checks OpenAIP, UK AIP, UK obstacles and open flightmaps, and the
+first run of each Monday checks OurAirports. A second schedule polls
 every 20 minutes from two days before each DOF release, on the FAA's 56-day
 cadence, until that release is published or two weeks have passed. GitHub
 delays and drops scheduled runs, so every ingesting run in that window waits
@@ -239,8 +281,8 @@ that package's `AVIATION-MCP-BUGS.md`.
 
 AWC batches retain usable METARs and TAFs when neighboring reports are malformed.
 Weather responses expose `parsing_gaps` and partial completeness. A batch with
-no usable reports remains unavailable. The workflow purges expired data even
-after ingestion failure.
+no usable reports remains unavailable. The workflow applies the retention rule
+even after ingestion failure.
 
 The server retries an upstream weather request up to twice, after about 1 s and
 2 s, when it gets a 5xx without `Retry-After`, a timeout or a connection error.
@@ -321,8 +363,9 @@ Swift runtime image. `fly.toml` targets `aviation-mcp-server` in the Aviation MC
 organization and uses `/ready` for serving health checks. `/ready` requires
 working database queries. Missing effective datasets return HTTP 200 with
 `data_status: degraded` and `unavailable_sources`, keeping unaffected tools and
-source status reachable. Tools requiring missing or expired data return an
-unavailable result; they never serve expired data. Readiness does not establish
+source status reachable. Tools requiring a source with no version at all return an
+unavailable result. Expired data is served, labelled `expired`, only where no
+better-ranked source answers. Readiness does not establish
 source semantic parity or full geometry coverage.
 
 The GitHub workflows build all six pinned aviation libraries independently,

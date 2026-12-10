@@ -11,6 +11,13 @@ struct ToolResult: Codable, Sendable {
   var rateLimits: Value?
   var liveSources: [LiveSourceStamp] = []
   var error: Value?
+  /// Plain-language statements about the standing of the data.
+  var notices: [String]?
+
+  private enum CodingKeys: String, CodingKey {
+    case results, sources, completeness, warnings, nextCursor, retrievedAt, rateLimits
+    case liveSources, error, notices
+  }
 
   func response() throws -> CallTool.Result {
     var bounded = self
@@ -31,7 +38,7 @@ struct ToolResult: Codable, Sendable {
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
     encoder.dateEncodingStrategy = .iso8601
-    let json = String(bytes: try encoder.encode(self), encoding: .utf8)
+    let json = try String(bytes: encoder.encode(self), encoding: .utf8)
     let summary = error.map(ToolErrorSummary.text)
     return [summary, json].compactMap { $0 }.map { .text(text: $0, annotations: nil, _meta: nil) }
   }
@@ -69,18 +76,73 @@ struct LiveSourceStamp: Codable, Sendable {
   var validUntil: String?
 }
 
-/// The source cycle a result was drawn from; get_data_status reports the full provenance.
+/// The source version a result was drawn from, with the standing that let it answer;
+/// get_data_status reports the full provenance.
 struct SourceStamp: Codable, Sendable {
   let source: String
+  /// The independently published part of a partitioned source, such as an OpenAIP country.
+  let dataset: String?
   let cycle: String
   let effectiveFrom: String
   let effectiveUntil: String?
+  /// `official` for an aviation authority's data, `community` for a community project's.
+  let authority: String
+  /// `current`, `stale`, `expired` or `next`.
+  let status: String
+  /// When community data went stale, for a stale version.
+  let staleSince: String?
+  let license: String
+  let attribution: String
+  /// A short unique name a record can cite.
+  var ref: String?
 
-  init(_ version: SourceVersion) {
+  init(_ ranked: RankedVersion) {
+    self.init(ranked.version, status: ranked.status)
+  }
+
+  init(_ version: SourceVersion, status: VersionStatus) {
     source = version.source.rawValue
+    dataset = version.dataset.isEmpty ? nil : version.dataset
     cycle = version.cycle
     effectiveFrom = version.effectiveFrom.ISO8601Format()
     effectiveUntil = version.effectiveUntil?.ISO8601Format()
+    authority = version.source.authority.rawValue
+    self.status = status.rawValue
+    staleSince = status == .stale ? version.staleSince?.ISO8601Format() : nil
+    license = version.source.license
+    attribution = version.source.attribution
+  }
+}
+
+extension SourceSnapshot {
+  /// The stamp of a version with its standing in this snapshot; a version the snapshot does not
+  /// rank is upcoming.
+  func stamp(_ version: SourceVersion) -> SourceStamp {
+    let ranked = ranked[version.partition].flatMap { $0.version.id == version.id ? $0 : nil }
+    return SourceStamp(version, status: ranked?.status ?? .next)
+  }
+
+  /// The ranked version with `id`, if the snapshot ranks it.
+  func rankedVersion(_ id: UUID) -> RankedVersion? {
+    ranked.values.first { $0.version.id == id }
+  }
+
+  /// A warning for each of `versions` that answers although it is expired or stale.
+  func notices(for versions: [SourceVersion]) -> [String] {
+    versions.compactMap { version in
+      let name = [version.source.rawValue, version.dataset].filter { !$0.isEmpty }.joined(
+        separator: " ")
+      switch stamp(version).status {
+      case VersionStatus.expired.rawValue:
+        return "\(name) release \(version.cycle) expired"
+          + (version.effectiveUntil.map { " at \($0.ISO8601Format())" } ?? "")
+          + "; no current release is published, so it answers and may be out of date."
+      case VersionStatus.stale.rawValue:
+        return "\(name) release \(version.cycle) is community data that has been stale "
+          + "since \(version.staleSince?.ISO8601Format() ?? "its freshness interval ended")."
+      default: return nil
+      }
+    }
   }
 }
 

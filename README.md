@@ -8,6 +8,13 @@ obstacles, aircraft, weather, NOTAMs, geography, terrain, Cirrus SF50 and SR22
 performance planning and source status, plus four deprecated `sf50_*` aliases of
 the performance tools that keep their SF50-only arguments and results for older
 clients until those clients move.
+Airports, navigation, airspace and obstacles combine official FAA and UK AIP data
+with community data from OurAirports, OpenAIP (CC BY-NC 4.0) and open flightmaps.
+Each record comes from the best-ranked source (current official, current
+community, expired official, expired community), and every result labels its
+sources with authority, current/stale/expired standing, license and attribution.
+Procedures, routes, NOTAMs and obstacle completeness remain U.S.-centric; see
+[docs/operations.md](docs/operations.md).
 Recoverable parsing errors retain valid records and flag partial coverage.
 Complete source coverage and all five original acceptance cases have not yet
 been established.

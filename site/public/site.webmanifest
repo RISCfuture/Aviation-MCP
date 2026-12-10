@@ -1,7 +1,7 @@
 {
   "name": "Aviation MCP",
   "short_name": "Aviation MCP",
-  "description": "Connect ChatGPT or Claude to U.S. aviation data and worldwide terrain.",
+  "description": "Connect ChatGPT or Claude to aviation data from official and community sources worldwide, plus terrain.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

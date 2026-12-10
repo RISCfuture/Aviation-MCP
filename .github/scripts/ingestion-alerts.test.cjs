@@ -10,7 +10,12 @@ const { tmpdir } = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { test } = require("node:test");
-const { summarizeReleases, notify } = require("./ingestion-alerts.cjs");
+const { FAA_SOURCES } = require("./ingestion-plan.cjs");
+const {
+  summarizeReleases,
+  coverageProblems,
+  notify,
+} = require("./ingestion-alerts.cjs");
 
 const current = {
   source: "nasr",
@@ -205,6 +210,7 @@ test("lists published DOF coverage when its discovery fails, waits a day for a r
     },
   ]);
   const dofUnposted = {
+    DUE_SOURCES: JSON.stringify(FAA_SOURCES),
     CHECK_RESULT: "failure",
     IMAGE_RESULT: "success",
     INGEST_RESULT: "success",
@@ -300,3 +306,48 @@ function alertHarness() {
   };
   return { issues, comments, dependencies };
 }
+
+test("reports stale community data and expired official data that is still served", () => {
+  const now = Date.parse("2026-10-20T12:00:00Z");
+  const lapsed = coverageProblems(
+    [
+      { source: "nasr", status: "expired", version: current },
+      {
+        source: "openaip",
+        status: "current",
+        version: { cycle: "2026-10-19" },
+        datasets: [
+          { dataset: "ch", status: "stale" },
+          { dataset: "de", status: "current" },
+        ],
+      },
+      {
+        source: "ourairports",
+        status: "stale",
+        version: { cycle: "2026-09-01" },
+      },
+      {
+        source: "ofm",
+        status: "current",
+        datasets: [{ dataset: "ed", status: "expired" }],
+      },
+      {
+        source: "uk_aip",
+        status: "current",
+        version: { ...current, effectiveUntil: "2026-10-25T00:00:00Z" },
+      },
+    ],
+    now,
+  );
+  assert.deepEqual(
+    lapsed.map(({ key, status }) => [key, status]),
+    [
+      ["nasr/coverage", "serving expired data"],
+      ["openaip/coverage", "serving stale data"],
+      ["ourairports/coverage", "serving stale data"],
+      ["ofm/coverage", "serving expired data"],
+      ["uk_aip/coverage", "expiring without successor"],
+    ],
+  );
+  assert.match(lapsed[1].detail, /1 dataset\(s\) lapsed: ch \(stale\)/);
+});

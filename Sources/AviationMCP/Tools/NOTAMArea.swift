@@ -3,11 +3,14 @@ import MCP
 import SQLKit
 
 /// The NOTAM locations a search covers: the requested airport under its FAA and ICAO
-/// identifiers (or the airports near a position), plus the overlying ARTCCs whose area NOTAMs,
+/// identifiers (or the U.S. airports near a position), plus the overlying ARTCCs whose area NOTAMs,
 /// such as TFRs, are centered near it.
 struct NOTAMArea: Sendable {
   private static let defaultRadiusNM = 30.0
   private static let maximumNearbyAirports = 25
+  private static let foreignAirportWarning =
+    "NOTAMs are published for the United States and its territories only, so none are expected "
+    + "for this airport."
 
   /// NOTAM locations whose NOTAMs are included regardless of position.
   var locations: [String] = []
@@ -17,7 +20,8 @@ struct NOTAMArea: Sendable {
   var radiusNM = defaultRadiusNM
   var warnings: [String] = []
 
-  /// Resolves `location`, `latitude`/`longitude` and `radius_nm` through the effective NASR cycle.
+  /// Resolves `location`, `latitude`/`longitude` and `radius_nm` through the published airports
+  /// and the best NASR cycle. The NOTAM feed covers the United States and its territories only.
   static func resolve(_ arguments: ToolArguments, store: AviationStore) async throws -> Self {
     let location = try arguments.string("location")
     let coordinate = try arguments.coordinate().map {
@@ -34,24 +38,27 @@ struct NOTAMArea: Sendable {
         let airport = try await AirportCodes.resolve(location, on: sql, snapshot: snapshot)
         area.locations = airport.codes
         area.reference = coordinate
+        if airport.isOutsideNOTAMCoverage { area.warnings.append(Self.foreignAirportWarning) }
       }
-      guard let version = snapshot.versions[.nasr] else {
+      guard let nasr = snapshot.best(.nasr)?.version else {
         guard location != nil else {
           throw StorageError.unavailable(.nasr, reason: snapshot.unavailability(of: .nasr))
         }
         area.warnings.append(
-          "No effective NASR cycle can locate the overlying ARTCC; area NOTAMs such as TFRs "
+          "No NASR cycle is published to locate the overlying ARTCC; area NOTAMs such as TFRs "
             + "are not included.")
         return area
       }
+      area.warnings += snapshot.notices(for: [nasr])
+      let version = nasr.id
       if let location, coordinate == nil {
-        area.reference = try await airportPosition(location, version: version.id, on: sql)
+        area.reference = try await airportPosition(location, snapshot: snapshot, on: sql)
       }
       if location == nil, let coordinate {
         area.locations = try await nearbyAirports(
-          coordinate, radiusNM: radius, version: version.id, on: sql)
+          coordinate, radiusNM: radius, version: version, on: sql)
       }
-      try await area.resolveCenters(version: version.id, on: sql)
+      try await area.resolveCenters(version: version, on: sql)
       return area
     }
   }
@@ -86,20 +93,16 @@ struct NOTAMArea: Sendable {
   }
 
   private static func airportPosition(
-    _ location: String, version: UUID, on sql: any SQLDatabase
+    _ location: String, snapshot: SourceSnapshot, on sql: any SQLDatabase
   ) async throws -> GeoPoint? {
-    let rows = try await sql.raw(
-      """
-      SELECT ST_Y(geometry::geometry) AS latitude, ST_X(geometry::geometry) AS longitude
-      FROM aviation_records WHERE version_id = \(bind: version) AND kind = 'airport'
-        AND geometry IS NOT NULL
-        AND (upper(identifier) = \(bind: location.uppercased())
-          OR upper(data->>'faa_lid') = \(bind: location.uppercased()))
-      LIMIT 2
-      """
-    ).all(decoding: Position.self)
-    return rows.count == 1
-      ? GeoPoint(latitude: rows[0].latitude, longitude: rows[0].longitude) : nil
+    let rows = try await AirportCodes.records(
+      matching: location,
+      columns: "ST_Y(geometry::geometry) AS latitude, ST_X(geometry::geometry) AS longitude",
+      limit: 2, on: sql, snapshot: snapshot)
+    guard rows.count == 1, let latitude = try rows[0].decode(column: "latitude", as: Double?.self),
+      let longitude = try rows[0].decode(column: "longitude", as: Double?.self)
+    else { return nil }
+    return GeoPoint(latitude: latitude, longitude: longitude)
   }
 
   private static func nearbyAirports(
@@ -139,9 +142,4 @@ private struct AirportRow: Decodable {
     case identifier
     case faaLID = "faa_lid"
   }
-}
-
-private struct Position: Decodable {
-  let latitude: Double
-  let longitude: Double
 }
