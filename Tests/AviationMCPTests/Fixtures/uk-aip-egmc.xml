@@ -13,6 +13,28 @@
                           gml:id="id303005"
                           xsi:schemaLocation="http://www.aixm.aero/schema/5.1/message http://www.aixm.aero/schema/5.1/message/AIXM_BasicMessage.xsd">
    <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+   <aixm:messageMetadata>
+      <gmd:MD_Metadata>
+         <gmd:identificationInfo xlink:type="simple">
+            <gmd:MD_DataIdentification>
+               <gmd:extent xlink:type="simple">
+                  <gmd:EX_Extent>
+                     <gmd:temporalElement xlink:type="simple">
+                        <gmd:EX_TemporalExtent>
+                           <gmd:extent xlink:type="simple">
+                              <gml:TimePeriod gml:id="id347309">
+                                 <gml:beginPosition>2026-11-26T00:00:00Z</gml:beginPosition>
+                                 <gml:endPosition indeterminatePosition="unknown"/>
+                              </gml:TimePeriod>
+                           </gmd:extent>
+                        </gmd:EX_TemporalExtent>
+                     </gmd:temporalElement>
+                  </gmd:EX_Extent>
+               </gmd:extent>
+            </gmd:MD_DataIdentification>
+         </gmd:identificationInfo>
+      </gmd:MD_Metadata>
+   </aixm:messageMetadata>
    
    <message:hasMember xlink:type="simple">
       <aixm:AirportHeliport gml:id="id145676">
@@ -715,5 +737,1766 @@
             </aixm:RunwayDirectionTimeSlice>
          </aixm:timeSlice>
       </aixm:RunwayDirection>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:Airspace gml:id="id236928">
+         <gml:identifier codeSpace="urn:uuid:">12efccac-6498-4a2c-9328-64e2de01260c</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:AirspaceTimeSlice gml:id="id212206">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id212228">
+                     <gml:beginPosition>2022-03-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>2</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id235264">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:type>UIR</aixm:type>
+               <aixm:designator>EGPX002</aixm:designator>
+               <aixm:localType xsi:nil="true" nilReason="unknown"/>
+               <aixm:name>SCOTTISH UIR</aixm:name>
+               <aixm:designatorICAO>NO</aixm:designatorICAO>
+               <aixm:controlType xsi:nil="true" nilReason="unknown"/>
+               <aixm:upperLowerSeparation xsi:nil="true" nilReason="unknown"/>
+               <aixm:class>
+                  <aixm:AirspaceLayerClass gml:id="id212212">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:classification>C</aixm:classification>
+                  </aixm:AirspaceLayerClass>
+               </aixm:class>
+               <aixm:protectedRoute xsi:nil="true" nilReason="unknown"/>
+               <aixm:geometryComponent>
+                  <aixm:AirspaceGeometryComponent gml:id="id212223">
+                     <aixm:operation>BASE</aixm:operation>
+                     <aixm:operationSequence>1</aixm:operationSequence>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:theAirspaceVolume>
+                        <aixm:AirspaceVolume gml:id="id212224">
+                           <aixm:upperLimit uom="FL">660</aixm:upperLimit>
+                           <aixm:upperLimitReference>STD</aixm:upperLimitReference>
+                           <aixm:lowerLimit uom="FL">245</aixm:lowerLimit>
+                           <aixm:lowerLimitReference>STD</aixm:lowerLimitReference>
+                           <aixm:horizontalProjection>
+                              <aixm:Surface gml:id="id212225">
+                                 <gml:patches/>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Surface>
+                           </aixm:horizontalProjection>
+                           <aixm:centreline xsi:nil="true" nilReason="unknown"/>
+                           <aixm:contributorAirspace>
+                              <aixm:AirspaceVolumeDependency gml:id="id212226">
+                                 <aixm:dependency>HORZ_PROJECTION</aixm:dependency>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:theAirspace xlink:type="simple"
+                                                   xlink:href="urn:uuid:46cab452-04f4-4d04-bc70-bd20e10b8faa"/>
+                              </aixm:AirspaceVolumeDependency>
+                           </aixm:contributorAirspace>
+                           <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                        </aixm:AirspaceVolume>
+                     </aixm:theAirspaceVolume>
+                  </aixm:AirspaceGeometryComponent>
+               </aixm:geometryComponent>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id212207">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id212208">
+                           <aixm:note lang="eng">All the Airspace at and above FL 245 within the same horizontal limits as the Scottish FIR.
+
+Airspace btn FL 290 and FL 410 inclusive is notified as RVSM airspace.
+
+Airspace btn FL 290 and FL 410 inclusive is notified for the purpose of transitioning non-RVSM approved aircraft operating to and from the North Atlantic Region.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id212209">
+                     <aixm:propertyName>designatorICAO</aixm:propertyName>
+                     <aixm:purpose>WARNING</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id212210">
+                           <aixm:note lang="eng">Code Location Indicator: EGPX</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+            </aixm:AirspaceTimeSlice>
+         </aixm:timeSlice>
+      </aixm:Airspace>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:Airspace gml:id="id237082">
+         <gml:identifier codeSpace="urn:uuid:">58cbfbe4-bbc6-43a0-9ba9-e53f4295856d</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:AirspaceTimeSlice gml:id="id232864">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id232907">
+                     <gml:beginPosition>2020-10-08T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>2</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id235587">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:type>CTR</aixm:type>
+               <aixm:designator>EGMC002</aixm:designator>
+               <aixm:localType xsi:nil="true" nilReason="unknown"/>
+               <aixm:name>SOUTHEND CTR 1</aixm:name>
+               <aixm:designatorICAO>NO</aixm:designatorICAO>
+               <aixm:controlType xsi:nil="true" nilReason="unknown"/>
+               <aixm:upperLowerSeparation xsi:nil="true" nilReason="unknown"/>
+               <aixm:class>
+                  <aixm:AirspaceLayerClass gml:id="id232872">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:classification>D</aixm:classification>
+                  </aixm:AirspaceLayerClass>
+               </aixm:class>
+               <aixm:protectedRoute xsi:nil="true" nilReason="unknown"/>
+               <aixm:geometryComponent>
+                  <aixm:AirspaceGeometryComponent gml:id="id232895">
+                     <aixm:operation>BASE</aixm:operation>
+                     <aixm:operationSequence>1</aixm:operationSequence>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:theAirspaceVolume>
+                        <aixm:AirspaceVolume gml:id="id232896">
+                           <aixm:upperLimit uom="FT">3500</aixm:upperLimit>
+                           <aixm:upperLimitReference>MSL</aixm:upperLimitReference>
+                           <aixm:lowerLimit uom="FT">0</aixm:lowerLimit>
+                           <aixm:lowerLimitReference>SFC</aixm:lowerLimitReference>
+                           <aixm:horizontalProjection>
+                              <aixm:Surface srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id232897">
+                                 <gml:patches>
+                                    <gml:PolygonPatch interpolation="planar">
+                                       <gml:exterior>
+                                          <gml:Ring>
+                                             <gml:curveMember xlink:type="simple">
+                                                <gml:Curve gml:id="id232898">
+                                                   <gml:segments>
+                                                      <gml:GeodesicString interpolation="geodesic">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id232899">
+                                                               <gml:pos>51.579187000 0.484100056</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id232900">
+                                                               <gml:pos>51.7015556 0.7558333</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id232901">
+                                                               <gml:pos>51.5713889 0.8333333</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id232902">
+                                                               <gml:pos>51.5308333 0.8333333</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id232903">
+                                                               <gml:pos>51.455181000 0.665313694</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id232904">
+                                                               <gml:pos>51.450183000 0.608284167</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                      </gml:GeodesicString>
+                                                      <gml:ArcByCenterPoint interpolation="circularArcCenterPointWithRadius" numArc="1">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id232905">
+                                                               <gml:pos>51.565923861 0.683322556</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:radius uom="[nmi_i]">7.5</gml:radius>
+                                                         <gml:startAngle uom="deg">202.056532034238671258208341896533966064453125</gml:startAngle>
+                                                         <gml:endAngle uom="deg">276.17620372491063562847557477653026580810546875</gml:endAngle>
+                                                      </gml:ArcByCenterPoint>
+                                                   </gml:segments>
+                                                </gml:Curve>
+                                             </gml:curveMember>
+                                          </gml:Ring>
+                                       </gml:exterior>
+                                    </gml:PolygonPatch>
+                                 </gml:patches>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Surface>
+                           </aixm:horizontalProjection>
+                           <aixm:centreline xsi:nil="true" nilReason="unknown"/>
+                           <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                        </aixm:AirspaceVolume>
+                     </aixm:theAirspaceVolume>
+                  </aixm:AirspaceGeometryComponent>
+               </aixm:geometryComponent>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id232865">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id232866">
+                           <aixm:note lang="eng">H24.
+
+LTMA airspace 3500 FT upwards.
+
+Aircraft given approval to enter or leave the Southend CTR when en-route to, or departing from unlicensed aerodromes or landing sites within the CTR, are to maintain a continuous listening watch on the appropriate ATC radio frequency. A change to 'SAFETYCOM' or other air/ground frequency is only permitted when specific approval has been given by ATC.
+
+See EGMC 2.22 Section 7 for details of the Stoke Local Flying Zone (LFZ) and Canewdon paramotor/powered paraglider sites.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id232867">
+                     <aixm:propertyName>designatorICAO</aixm:propertyName>
+                     <aixm:purpose>WARNING</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id232868">
+                           <aixm:note lang="eng">Code Location Indicator: EGMC</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+            </aixm:AirspaceTimeSlice>
+         </aixm:timeSlice>
+      </aixm:Airspace>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:Airspace gml:id="id237281">
+         <gml:identifier codeSpace="urn:uuid:">1dfcd932-90b0-47d7-8744-283805a4f52d</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:AirspaceTimeSlice gml:id="id209479">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id210102">
+                     <gml:beginPosition>2022-01-27T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>2</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id234465">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:type>D_OTHER</aixm:type>
+               <aixm:designator>EGVHANG007</aixm:designator>
+               <aixm:localType xsi:nil="true" nilReason="unknown"/>
+               <aixm:name>DARLEY MOOR HANGGLIDER SITE, DERBYSHIRE (AD)</aixm:name>
+               <aixm:designatorICAO>NO</aixm:designatorICAO>
+               <aixm:controlType xsi:nil="true" nilReason="unknown"/>
+               <aixm:upperLowerSeparation xsi:nil="true" nilReason="unknown"/>
+               <aixm:protectedRoute xsi:nil="true" nilReason="unknown"/>
+               <aixm:geometryComponent>
+                  <aixm:AirspaceGeometryComponent gml:id="id209854">
+                     <aixm:operation>BASE</aixm:operation>
+                     <aixm:operationSequence>1</aixm:operationSequence>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:theAirspaceVolume>
+                        <aixm:AirspaceVolume gml:id="id209855">
+                           <aixm:upperLimit uom="FT">2000</aixm:upperLimit>
+                           <aixm:upperLimitReference>SFC</aixm:upperLimitReference>
+                           <aixm:lowerLimit uom="FT">0</aixm:lowerLimit>
+                           <aixm:lowerLimitReference>SFC</aixm:lowerLimitReference>
+                           <aixm:horizontalProjection>
+                              <aixm:Surface srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id209856">
+                                 <gml:patches>
+                                    <gml:PolygonPatch interpolation="planar">
+                                       <gml:exterior>
+                                          <gml:Ring>
+                                             <gml:curveMember xlink:type="simple">
+                                                <gml:Curve gml:id="id209857">
+                                                   <gml:segments>
+                                                      <gml:CircleByCenterPoint interpolation="circularArcCenterPointWithRadius" numArc="1">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id209858">
+                                                               <gml:pos>52.97056 -1.74833</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:radius uom="[nmi_i]">2</gml:radius>
+                                                      </gml:CircleByCenterPoint>
+                                                   </gml:segments>
+                                                </gml:Curve>
+                                             </gml:curveMember>
+                                          </gml:Ring>
+                                       </gml:exterior>
+                                    </gml:PolygonPatch>
+                                 </gml:patches>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Surface>
+                           </aixm:horizontalProjection>
+                           <aixm:centreline xsi:nil="true" nilReason="unknown"/>
+                           <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                        </aixm:AirspaceVolume>
+                     </aixm:theAirspaceVolume>
+                  </aixm:AirspaceGeometryComponent>
+               </aixm:geometryComponent>
+               <aixm:activation>
+                  <aixm:AirspaceActivation gml:id="id209706">
+                     <aixm:timeInterval>
+                        <aixm:Timesheet gml:id="id209826">
+                           <aixm:startEvent>SR</aixm:startEvent>
+                           <aixm:endEvent>SS</aixm:endEvent>
+                           <aixm:excluded>NO</aixm:excluded>
+                           <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                        </aixm:Timesheet>
+                     </aixm:timeInterval>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:activity>HANGGLIDING</aixm:activity>
+                     <aixm:status>ACTIVE</aixm:status>
+                  </aixm:AirspaceActivation>
+               </aixm:activation>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id209480">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id209481">
+                           <aixm:note lang="eng">Site elevation: 580 FT AMSL.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+            </aixm:AirspaceTimeSlice>
+         </aixm:timeSlice>
+      </aixm:Airspace>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:Airspace gml:id="id237720">
+         <gml:identifier codeSpace="urn:uuid:">cda4740e-807a-43b3-8e25-c636ad90230b</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:AirspaceTimeSlice gml:id="id217676">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id218861">
+                     <gml:beginPosition>2026-10-29T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>5</aixm:sequenceNumber>
+               <aixm:correctionNumber>1</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id234674">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:type>RAS</aixm:type>
+               <aixm:designator>EGMC001</aixm:designator>
+               <aixm:localType>ATZ</aixm:localType>
+               <aixm:name>SOUTHEND ATZ</aixm:name>
+               <aixm:designatorICAO>NO</aixm:designatorICAO>
+               <aixm:controlType xsi:nil="true" nilReason="unknown"/>
+               <aixm:upperLowerSeparation xsi:nil="true" nilReason="unknown"/>
+               <aixm:class>
+                  <aixm:AirspaceLayerClass gml:id="id217890">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:classification>D</aixm:classification>
+                  </aixm:AirspaceLayerClass>
+               </aixm:class>
+               <aixm:protectedRoute xsi:nil="true" nilReason="unknown"/>
+               <aixm:geometryComponent>
+                  <aixm:AirspaceGeometryComponent gml:id="id218349">
+                     <aixm:operation>BASE</aixm:operation>
+                     <aixm:operationSequence>1</aixm:operationSequence>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:theAirspaceVolume>
+                        <aixm:AirspaceVolume gml:id="id218350">
+                           <aixm:upperLimit uom="FT">2058</aixm:upperLimit>
+                           <aixm:upperLimitReference>MSL</aixm:upperLimitReference>
+                           <aixm:lowerLimit uom="FT">0</aixm:lowerLimit>
+                           <aixm:lowerLimitReference>SFC</aixm:lowerLimitReference>
+                           <aixm:horizontalProjection>
+                              <aixm:Surface srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id218351">
+                                 <gml:patches>
+                                    <gml:PolygonPatch interpolation="planar">
+                                       <gml:exterior>
+                                          <gml:Ring>
+                                             <gml:curveMember xlink:type="simple">
+                                                <gml:Curve gml:id="id218352">
+                                                   <gml:segments>
+                                                      <gml:CircleByCenterPoint interpolation="circularArcCenterPointWithRadius" numArc="1">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id218353">
+                                                               <gml:pos>51.57028 0.69333</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation>
+                                                                  <aixm:Note gml:id="id218354">
+                                                                     <aixm:purpose>REMARK</aixm:purpose>
+                                                                     <aixm:translatedNote>
+                                                                        <aixm:LinguisticNote gml:id="id218355">
+                                                                           <aixm:note lang="eng">on longest notified runway (05/23)</aixm:note>
+                                                                        </aixm:LinguisticNote>
+                                                                     </aixm:translatedNote>
+                                                                  </aixm:Note>
+                                                               </aixm:annotation>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:radius uom="[nmi_i]">2.5</gml:radius>
+                                                      </gml:CircleByCenterPoint>
+                                                   </gml:segments>
+                                                </gml:Curve>
+                                             </gml:curveMember>
+                                          </gml:Ring>
+                                       </gml:exterior>
+                                    </gml:PolygonPatch>
+                                 </gml:patches>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Surface>
+                           </aixm:horizontalProjection>
+                           <aixm:centreline xsi:nil="true" nilReason="unknown"/>
+                           <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                        </aixm:AirspaceVolume>
+                     </aixm:theAirspaceVolume>
+                  </aixm:AirspaceGeometryComponent>
+               </aixm:geometryComponent>
+               <aixm:activation>
+                  <aixm:AirspaceActivation gml:id="id217974">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:activity>AD_TFC</aixm:activity>
+                     <aixm:status>ACTIVE</aixm:status>
+                  </aixm:AirspaceActivation>
+               </aixm:activation>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id217677">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id217678">
+                           <aixm:note lang="eng">ATZ 2000 FT AAL.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+            </aixm:AirspaceTimeSlice>
+         </aixm:timeSlice>
+      </aixm:Airspace>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:Airspace gml:id="id238826">
+         <gml:identifier codeSpace="urn:uuid:">018fddc2-a29e-4457-bf7e-f02f2856cd86</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:AirspaceTimeSlice gml:id="id217752">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id218865">
+                     <gml:beginPosition>2026-10-29T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>10</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id235086">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:type>D</aixm:type>
+               <aixm:designator>EGD401</aixm:designator>
+               <aixm:localType xsi:nil="true" nilReason="unknown"/>
+               <aixm:name>BALLYKINLER</aixm:name>
+               <aixm:designatorICAO>NO</aixm:designatorICAO>
+               <aixm:controlType xsi:nil="true" nilReason="unknown"/>
+               <aixm:upperLowerSeparation xsi:nil="true" nilReason="unknown"/>
+               <aixm:protectedRoute xsi:nil="true" nilReason="unknown"/>
+               <aixm:geometryComponent>
+                  <aixm:AirspaceGeometryComponent gml:id="id218531">
+                     <aixm:operation>BASE</aixm:operation>
+                     <aixm:operationSequence>1</aixm:operationSequence>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:theAirspaceVolume>
+                        <aixm:AirspaceVolume gml:id="id218532">
+                           <aixm:upperLimit uom="FT">3200</aixm:upperLimit>
+                           <aixm:upperLimitReference>MSL</aixm:upperLimitReference>
+                           <aixm:lowerLimit uom="FT">0</aixm:lowerLimit>
+                           <aixm:lowerLimitReference>SFC</aixm:lowerLimitReference>
+                           <aixm:horizontalProjection>
+                              <aixm:Surface srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id218533">
+                                 <gml:patches>
+                                    <gml:PolygonPatch interpolation="planar">
+                                       <gml:exterior>
+                                          <gml:Ring>
+                                             <gml:curveMember xlink:type="simple">
+                                                <gml:Curve gml:id="id218534">
+                                                   <gml:segments>
+                                                      <gml:GeodesicString interpolation="geodesic">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id218535">
+                                                               <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">54.22611 -5.77000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id218536">
+                                                               <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">54.21556 -5.79278</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id218537">
+                                                               <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">54.22111 -5.84389</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id218538">
+                                                               <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">54.24444 -5.82778</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation>
+                                                                  <aixm:Note gml:id="id218539">
+                                                                     <aixm:purpose>REMARK</aixm:purpose>
+                                                                     <aixm:translatedNote>
+                                                                        <aixm:LinguisticNote gml:id="id218540">
+                                                                           <aixm:note lang="eng">then along the river</aixm:note>
+                                                                        </aixm:LinguisticNote>
+                                                                     </aixm:translatedNote>
+                                                                  </aixm:Note>
+                                                               </aixm:annotation>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                      </gml:GeodesicString>
+                                                   </gml:segments>
+                                                </gml:Curve>
+                                             </gml:curveMember>
+                                             <gml:curveMember xlink:type="simple"
+                                                              xlink:href="urn:uuid:88fae693-c53c-491f-8df1-dd5a2400f14e"/>
+                                             <gml:curveMember xlink:type="simple">
+                                                <gml:Curve gml:id="id218541">
+                                                   <gml:segments>
+                                                      <gml:GeodesicString interpolation="geodesic">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id218542">
+                                                               <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">54.25722 -5.83611</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id218543">
+                                                               <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">54.25694 -5.78833</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id218544">
+                                                               <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">54.22611 -5.77000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                      </gml:GeodesicString>
+                                                   </gml:segments>
+                                                </gml:Curve>
+                                             </gml:curveMember>
+                                          </gml:Ring>
+                                       </gml:exterior>
+                                    </gml:PolygonPatch>
+                                 </gml:patches>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Surface>
+                           </aixm:horizontalProjection>
+                           <aixm:centreline xsi:nil="true" nilReason="unknown"/>
+                           <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                        </aixm:AirspaceVolume>
+                     </aixm:theAirspaceVolume>
+                  </aixm:AirspaceGeometryComponent>
+               </aixm:geometryComponent>
+               <aixm:activation>
+                  <aixm:AirspaceActivation gml:id="id218045">
+                     <aixm:annotation>
+                        <aixm:Note gml:id="id218046">
+                           <aixm:propertyName>timeInterval</aixm:propertyName>
+                           <aixm:purpose>OTHER:AIXM45_MAPPING</aixm:purpose>
+                           <aixm:translatedNote>
+                              <aixm:LinguisticNote gml:id="id218047">
+                                 <aixm:note lang="eng">0800-2359 (0700-2300).</aixm:note>
+                              </aixm:LinguisticNote>
+                           </aixm:translatedNote>
+                        </aixm:Note>
+                     </aixm:annotation>
+                     <aixm:annotation>
+                        <aixm:Note gml:id="id218048">
+                           <aixm:propertyName>timeInterval</aixm:propertyName>
+                           <aixm:purpose>WARNING</aixm:purpose>
+                           <aixm:translatedNote>
+                              <aixm:LinguisticNote gml:id="id218049">
+                                 <aixm:note lang="eng">OTHER</aixm:note>
+                              </aixm:LinguisticNote>
+                           </aixm:translatedNote>
+                        </aixm:Note>
+                     </aixm:annotation>
+                     <aixm:status>ACTIVE</aixm:status>
+                  </aixm:AirspaceActivation>
+               </aixm:activation>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id217753">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id217754">
+                           <aixm:note lang="eng">Activity: Ordnance, Munitions and Explosives / Unmanned Aircraft System (UAS).
+
+Service: SUAAIS: Scottish Information on 127.275 MHz.
+
+Contact: Pre-flight information / Booking: TSO, Tel: 07825-681726; Range Control, Tel: 07825-681726; Regional Ops Room, Tel: 07717-542336.
+
+
+SI 1940/756.
+
+SUA Authority: DAATM (DIO).</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+            </aixm:AirspaceTimeSlice>
+         </aixm:timeSlice>
+      </aixm:Airspace>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:Airspace gml:id="id238940">
+         <gml:identifier codeSpace="urn:uuid:">46cab452-04f4-4d04-bc70-bd20e10b8faa</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:AirspaceTimeSlice gml:id="id193795">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id194030">
+                     <gml:beginPosition>2024-07-11T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>5</aixm:sequenceNumber>
+               <aixm:correctionNumber>1</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id235263">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:type>FIR</aixm:type>
+               <aixm:designator>EGPX001</aixm:designator>
+               <aixm:localType xsi:nil="true" nilReason="unknown"/>
+               <aixm:name>SCOTTISH FIR</aixm:name>
+               <aixm:designatorICAO>NO</aixm:designatorICAO>
+               <aixm:controlType xsi:nil="true" nilReason="unknown"/>
+               <aixm:upperLowerSeparation xsi:nil="true" nilReason="unknown"/>
+               <aixm:class>
+                  <aixm:AirspaceLayerClass gml:id="id193833">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:classification>G</aixm:classification>
+                     <aixm:associatedLevels>
+                        <aixm:AirspaceLayer gml:id="id193847">
+                           <aixm:upperLimit uom="FL">195</aixm:upperLimit>
+                           <aixm:upperLimitReference>STD</aixm:upperLimitReference>
+                           <aixm:lowerLimit uom="FT">0</aixm:lowerLimit>
+                           <aixm:lowerLimitReference>SFC</aixm:lowerLimitReference>
+                           <aixm:discreteLevelSeries xsi:nil="true" nilReason="unknown"/>
+                           <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                        </aixm:AirspaceLayer>
+                     </aixm:associatedLevels>
+                  </aixm:AirspaceLayerClass>
+               </aixm:class>
+               <aixm:class>
+                  <aixm:AirspaceLayerClass gml:id="id193834">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:classification>C</aixm:classification>
+                     <aixm:associatedLevels>
+                        <aixm:AirspaceLayer gml:id="id193848">
+                           <aixm:upperLimit uom="FL">245</aixm:upperLimit>
+                           <aixm:upperLimitReference>STD</aixm:upperLimitReference>
+                           <aixm:lowerLimit uom="FL">195</aixm:lowerLimit>
+                           <aixm:lowerLimitReference>STD</aixm:lowerLimitReference>
+                           <aixm:discreteLevelSeries xsi:nil="true" nilReason="unknown"/>
+                           <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                        </aixm:AirspaceLayer>
+                     </aixm:associatedLevels>
+                  </aixm:AirspaceLayerClass>
+               </aixm:class>
+               <aixm:protectedRoute xsi:nil="true" nilReason="unknown"/>
+               <aixm:geometryComponent>
+                  <aixm:AirspaceGeometryComponent gml:id="id193915">
+                     <aixm:operation>BASE</aixm:operation>
+                     <aixm:operationSequence>1</aixm:operationSequence>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:theAirspaceVolume>
+                        <aixm:AirspaceVolume gml:id="id193916">
+                           <aixm:upperLimit uom="FL">245</aixm:upperLimit>
+                           <aixm:upperLimitReference>STD</aixm:upperLimitReference>
+                           <aixm:lowerLimit uom="FT">0</aixm:lowerLimit>
+                           <aixm:lowerLimitReference>SFC</aixm:lowerLimitReference>
+                           <aixm:horizontalProjection>
+                              <aixm:Surface srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id193917">
+                                 <gml:patches>
+                                    <gml:PolygonPatch interpolation="planar">
+                                       <gml:exterior>
+                                          <gml:Ring>
+                                             <gml:curveMember xlink:type="simple">
+                                                <gml:Curve gml:id="id193918">
+                                                   <gml:segments>
+                                                      <gml:GeodesicString interpolation="geodesic">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193919">
+                                                               <gml:pos>61.00000 0.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193920">
+                                                               <gml:pos>60.00000 0.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193921">
+                                                               <gml:pos>57.00000 5.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193922">
+                                                               <gml:pos>55.00000 5.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation>
+                                                                  <aixm:Note gml:id="id193923">
+                                                                     <aixm:purpose>REMARK</aixm:purpose>
+                                                                     <aixm:translatedNote>
+                                                                        <aixm:LinguisticNote gml:id="id193924">
+                                                                           <aixm:note lang="eng">following the line of latitude to</aixm:note>
+                                                                        </aixm:LinguisticNote>
+                                                                     </aixm:translatedNote>
+                                                                  </aixm:Note>
+                                                               </aixm:annotation>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                      </gml:GeodesicString>
+                                                      <gml:LineStringSegment interpolation="linear">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193925">
+                                                               <gml:pos>55.00000 5.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation>
+                                                                  <aixm:Note gml:id="id193926">
+                                                                     <aixm:purpose>REMARK</aixm:purpose>
+                                                                     <aixm:translatedNote>
+                                                                        <aixm:LinguisticNote gml:id="id193927">
+                                                                           <aixm:note lang="eng">following the line of latitude to</aixm:note>
+                                                                        </aixm:LinguisticNote>
+                                                                     </aixm:translatedNote>
+                                                                  </aixm:Note>
+                                                               </aixm:annotation>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193928">
+                                                               <gml:pos>55.00000 -5.50000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                      </gml:LineStringSegment>
+                                                      <gml:GeodesicString interpolation="geodesic">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193929">
+                                                               <gml:pos>55.00000 -5.50000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193930">
+                                                               <gml:pos>53.91667 -5.50000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193931">
+                                                               <gml:pos>54.41667 -8.16667</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193932">
+                                                               <gml:pos>55.33333 -6.91667</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193933">
+                                                               <gml:pos>55.41667 -7.33333</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193934">
+                                                               <gml:pos>55.33333 -8.25000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193935">
+                                                               <gml:pos>54.75000 -9.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193936">
+                                                               <gml:pos>54.56667 -10.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193937">
+                                                               <gml:pos>61.00000 -10.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation>
+                                                                  <aixm:Note gml:id="id193938">
+                                                                     <aixm:purpose>REMARK</aixm:purpose>
+                                                                     <aixm:translatedNote>
+                                                                        <aixm:LinguisticNote gml:id="id193939">
+                                                                           <aixm:note lang="eng">following the line of latitude to</aixm:note>
+                                                                        </aixm:LinguisticNote>
+                                                                     </aixm:translatedNote>
+                                                                  </aixm:Note>
+                                                               </aixm:annotation>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                      </gml:GeodesicString>
+                                                      <gml:LineStringSegment interpolation="linear">
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193940">
+                                                               <gml:pos>61.00000 -10.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation>
+                                                                  <aixm:Note gml:id="id193941">
+                                                                     <aixm:purpose>REMARK</aixm:purpose>
+                                                                     <aixm:translatedNote>
+                                                                        <aixm:LinguisticNote gml:id="id193942">
+                                                                           <aixm:note lang="eng">following the line of latitude to</aixm:note>
+                                                                        </aixm:LinguisticNote>
+                                                                     </aixm:translatedNote>
+                                                                  </aixm:Note>
+                                                               </aixm:annotation>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                         <gml:pointProperty xlink:type="simple">
+                                                            <aixm:Point gml:id="id193943">
+                                                               <gml:pos>61.00000 0.00000</gml:pos>
+                                                               <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                                               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                                                            </aixm:Point>
+                                                         </gml:pointProperty>
+                                                      </gml:LineStringSegment>
+                                                   </gml:segments>
+                                                </gml:Curve>
+                                             </gml:curveMember>
+                                          </gml:Ring>
+                                       </gml:exterior>
+                                    </gml:PolygonPatch>
+                                 </gml:patches>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Surface>
+                           </aixm:horizontalProjection>
+                           <aixm:centreline xsi:nil="true" nilReason="unknown"/>
+                           <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                        </aixm:AirspaceVolume>
+                     </aixm:theAirspaceVolume>
+                  </aixm:AirspaceGeometryComponent>
+               </aixm:geometryComponent>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id193796">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id193797">
+                           <aixm:note lang="eng">Note 1: Callsign Scottish Control will be used when Control service is being provided, otherwise callsign Scottish Information will be used.
+Traffic flying within or beneath the Scottish TMA requiring FIS should call Scottish Information.
+
+Note 2: FIS boundaries do not coincide with FIR boundaries.
+
+Note 3: FIS sectors are depicted at ENR 6-33.
+
+Note 4: Aircraft in the Shetland area experiencing difficulty with Scottish FIS may call Sumburgh Approach on 131.300 MHz during its hours of operation.
+
+Note 5: Frequencies may not be available H24 at all levels in all relevant sectors, see ENR 6-33.
+
+Note 6: Available at or below FL 55.
+Outside of these hours, if contact cannot be established on the nominated frequency for Area H (see ENR 6-33) then contact 119.875 MHz which is monitored H24.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id193798">
+                     <aixm:propertyName>designatorICAO</aixm:propertyName>
+                     <aixm:purpose>WARNING</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id193799">
+                           <aixm:note lang="eng">Code Location Indicator: EGPX</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+            </aixm:AirspaceTimeSlice>
+         </aixm:timeSlice>
+      </aixm:Airspace>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:DesignatedPoint gml:id="id252393">
+         <gml:identifier codeSpace="urn:uuid:">d92dd40c-a693-4255-913b-4541ebf922d7</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:DesignatedPointTimeSlice gml:id="id245239">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id249804">
+                     <gml:beginPosition>2025-10-02T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>4</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id251249">
+                     <gml:beginPosition>2019-04-25T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:designator>SODVU</aixm:designator>
+               <aixm:type>ICAO</aixm:type>
+               <aixm:name>SODVU</aixm:name>
+               <aixm:location>
+                  <aixm:Point srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id245240">
+                     <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">51.5876333 0.5796667</gml:pos>
+                     <aixm:horizontalAccuracy uom="M">30</aixm:horizontalAccuracy>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                  </aixm:Point>
+               </aixm:location>
+               <aixm:aimingPoint xsi:nil="true" nilReason="unknown"/>
+               <aixm:airportHeliport xlink:type="simple"
+                                     xlink:href="urn:uuid:03cbf5d9-44c1-46e4-b4a3-0db12dbd4e36"/>
+               <aixm:runwayPoint xsi:nil="true" nilReason="unknown"/>
+               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+               <!--aixm:extension<nats:DesignatedPointExtension>
+                            
+                        </nats:DesignatedPointExtension>-->
+            </aixm:DesignatedPointTimeSlice>
+         </aixm:timeSlice>
+      </aixm:DesignatedPoint>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:DME gml:id="id256452">
+         <gml:identifier codeSpace="urn:uuid:">e8f561b6-75cc-4ce8-9511-314ce4f4c424</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:DMETimeSlice gml:id="id255246">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id256070">
+                     <gml:beginPosition>2025-10-02T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>4</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id256374">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:designator>IND</aixm:designator>
+               <aixm:name>SOUTHEND</aixm:name>
+               <aixm:emissionClass xsi:nil="true" nilReason="unknown"/>
+               <aixm:mobile xsi:nil="true" nilReason="unknown"/>
+               <aixm:magneticVariation>1.5901</aixm:magneticVariation>
+               <aixm:magneticVariationAccuracy>0.3677</aixm:magneticVariationAccuracy>
+               <aixm:dateMagneticVariation>2027</aixm:dateMagneticVariation>
+               <aixm:flightChecked xsi:nil="true" nilReason="unknown"/>
+               <aixm:location>
+                  <aixm:ElevatedPoint srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id255247">
+                     <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">51.571127278 0.691621556</gml:pos>
+                     <aixm:horizontalAccuracy uom="M">0.1</aixm:horizontalAccuracy>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:elevation uom="FT">56.53</aixm:elevation>
+                     <aixm:geoidUndulation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:verticalDatum>OTHER:OSGM02</aixm:verticalDatum>
+                     <aixm:verticalAccuracy uom="M">0.1</aixm:verticalAccuracy>
+                  </aixm:ElevatedPoint>
+               </aixm:location>
+               <aixm:authority>
+                  <aixm:AuthorityForNavaidEquipment gml:id="id255675">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:theOrganisationAuthority xlink:type="simple"
+                                                    xlink:href="urn:uuid:b6a8c640-7153-4693-902a-3c39f48661a4"/>
+                  </aixm:AuthorityForNavaidEquipment>
+               </aixm:authority>
+               <aixm:availability>
+                  <aixm:NavaidOperationalStatus gml:id="id255898">
+                     <aixm:annotation>
+                        <aixm:Note gml:id="id255899">
+                           <aixm:propertyName>timeInterval</aixm:propertyName>
+                           <aixm:purpose>WARNING</aixm:purpose>
+                           <aixm:translatedNote>
+                              <aixm:LinguisticNote gml:id="id255900">
+                                 <aixm:note lang="eng">HO (service available to meet operational requests)</aixm:note>
+                              </aixm:LinguisticNote>
+                           </aixm:translatedNote>
+                        </aixm:Note>
+                     </aixm:annotation>
+                  </aixm:NavaidOperationalStatus>
+               </aixm:availability>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id255248">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id255249">
+                           <aixm:note lang="eng">(RWY 23)
+On AD.
+Freq paired with ILS I-ND and I-SO.
+Zero range is indicated at THR of Runway 05 and 23.
+Range 25 NM.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <aixm:type xsi:nil="true" nilReason="unknown"/>
+               <aixm:channel>50Y</aixm:channel>
+               <aixm:ghostFrequency xsi:nil="true" nilReason="unknown"/>
+               <aixm:displace xsi:nil="true" nilReason="unknown"/>
+            </aixm:DMETimeSlice>
+         </aixm:timeSlice>
+      </aixm:DME>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:DME gml:id="id256550">
+         <gml:identifier codeSpace="urn:uuid:">7ce22c94-98d2-4ef3-bc52-75e11ddb2cae</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:DMETimeSlice gml:id="id255251">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id256069">
+                     <gml:beginPosition>2025-10-02T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>4</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id256373">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:designator>ISO</aixm:designator>
+               <aixm:name>SOUTHEND</aixm:name>
+               <aixm:emissionClass xsi:nil="true" nilReason="unknown"/>
+               <aixm:mobile xsi:nil="true" nilReason="unknown"/>
+               <aixm:magneticVariation>1.5901</aixm:magneticVariation>
+               <aixm:magneticVariationAccuracy>0.3677</aixm:magneticVariationAccuracy>
+               <aixm:dateMagneticVariation>2027</aixm:dateMagneticVariation>
+               <aixm:flightChecked xsi:nil="true" nilReason="unknown"/>
+               <aixm:location>
+                  <aixm:ElevatedPoint srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id255252">
+                     <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">51.571127278 0.691621556</gml:pos>
+                     <aixm:horizontalAccuracy uom="M">0.1</aixm:horizontalAccuracy>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:elevation uom="FT">56.53</aixm:elevation>
+                     <aixm:geoidUndulation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:verticalDatum>OTHER:OSGM02</aixm:verticalDatum>
+                     <aixm:verticalAccuracy uom="M">0.1</aixm:verticalAccuracy>
+                  </aixm:ElevatedPoint>
+               </aixm:location>
+               <aixm:authority>
+                  <aixm:AuthorityForNavaidEquipment gml:id="id255674">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:theOrganisationAuthority xlink:type="simple"
+                                                    xlink:href="urn:uuid:b6a8c640-7153-4693-902a-3c39f48661a4"/>
+                  </aixm:AuthorityForNavaidEquipment>
+               </aixm:authority>
+               <aixm:availability>
+                  <aixm:NavaidOperationalStatus gml:id="id255901">
+                     <aixm:annotation>
+                        <aixm:Note gml:id="id255902">
+                           <aixm:propertyName>timeInterval</aixm:propertyName>
+                           <aixm:purpose>WARNING</aixm:purpose>
+                           <aixm:translatedNote>
+                              <aixm:LinguisticNote gml:id="id255903">
+                                 <aixm:note lang="eng">HO (service available to meet operational requests)</aixm:note>
+                              </aixm:LinguisticNote>
+                           </aixm:translatedNote>
+                        </aixm:Note>
+                     </aixm:annotation>
+                  </aixm:NavaidOperationalStatus>
+               </aixm:availability>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id255253">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id255254">
+                           <aixm:note lang="eng">(RWY 05)
+On AD.
+Freq paired with ILS I-SO and I-ND.
+Zero range is indicated at THR of Runway 05 and 23.
+Range 25 NM.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <aixm:type xsi:nil="true" nilReason="unknown"/>
+               <aixm:channel>50Y</aixm:channel>
+               <aixm:ghostFrequency xsi:nil="true" nilReason="unknown"/>
+               <aixm:displace xsi:nil="true" nilReason="unknown"/>
+            </aixm:DMETimeSlice>
+         </aixm:timeSlice>
+      </aixm:DME>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:RadioCommunicationChannel gml:id="id268635">
+         <gml:identifier codeSpace="urn:uuid:">dd565849-57f1-4b09-b5a9-f48558f9bfb3</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:RadioCommunicationChannelTimeSlice gml:id="id260840">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id264671">
+                     <gml:beginPosition>2025-12-25T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>6</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id267569">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:mode>VHF_833</aixm:mode>
+               <aixm:rank xsi:nil="true" nilReason="unknown"/>
+               <aixm:frequencyTransmission uom="MHZ">127.730</aixm:frequencyTransmission>
+               <aixm:frequencyReception xsi:nil="true" nilReason="unknown"/>
+               <aixm:channel>127.730</aixm:channel>
+               <aixm:logon xsi:nil="true" nilReason="unknown"/>
+               <aixm:emissionType xsi:nil="true" nilReason="unknown"/>
+               <aixm:selectiveCall xsi:nil="true" nilReason="unknown"/>
+               <aixm:flightChecked xsi:nil="true" nilReason="unknown"/>
+               <aixm:trafficDirection xsi:nil="true" nilReason="unknown"/>
+               <aixm:availability>
+                  <aixm:RadioCommunicationOperationalStatus gml:id="id263108">
+                     <aixm:annotation>
+                        <aixm:Note gml:id="id263109">
+                           <aixm:propertyName>timeInterval</aixm:propertyName>
+                           <aixm:purpose>WARNING</aixm:purpose>
+                           <aixm:translatedNote>
+                              <aixm:LinguisticNote gml:id="id263110">
+                                 <aixm:note lang="eng">OTHER</aixm:note>
+                              </aixm:LinguisticNote>
+                           </aixm:translatedNote>
+                        </aixm:Note>
+                     </aixm:annotation>
+                     <aixm:operationalStatus>NORMAL</aixm:operationalStatus>
+                  </aixm:RadioCommunicationOperationalStatus>
+               </aixm:availability>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id260841">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id260842">
+                           <aixm:note lang="eng">On occasion combined with Radar/Approach. 
+DOC 25 NM/4000 FT.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <!--aixm:extension<nats:RadioCommunicationChannelExtension>
+                            
+                            
+                        </nats:RadioCommunicationChannelExtension>-->
+            </aixm:RadioCommunicationChannelTimeSlice>
+         </aixm:timeSlice>
+      </aixm:RadioCommunicationChannel>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:RadioCommunicationChannel gml:id="id269026">
+         <gml:identifier codeSpace="urn:uuid:">e2e57ea1-0688-4dcb-a474-0cae7e2e58e8</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:RadioCommunicationChannelTimeSlice gml:id="id262367">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id264348">
+                     <gml:beginPosition>2025-12-25T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>2</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id266920">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:mode>VHF_833</aixm:mode>
+               <aixm:rank xsi:nil="true" nilReason="unknown"/>
+               <aixm:frequencyTransmission uom="MHZ">136.055</aixm:frequencyTransmission>
+               <aixm:frequencyReception xsi:nil="true" nilReason="unknown"/>
+               <aixm:channel>136.055</aixm:channel>
+               <aixm:logon xsi:nil="true" nilReason="unknown"/>
+               <aixm:emissionType xsi:nil="true" nilReason="unknown"/>
+               <aixm:selectiveCall xsi:nil="true" nilReason="unknown"/>
+               <aixm:flightChecked xsi:nil="true" nilReason="unknown"/>
+               <aixm:trafficDirection xsi:nil="true" nilReason="unknown"/>
+               <aixm:availability>
+                  <aixm:RadioCommunicationOperationalStatus gml:id="id263242">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:operationalStatus>NORMAL</aixm:operationalStatus>
+                  </aixm:RadioCommunicationOperationalStatus>
+               </aixm:availability>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id262368">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id262369">
+                           <aixm:note lang="eng">DOC 60 NM/20,000 FT.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <!--aixm:extension<nats:RadioCommunicationChannelExtension>
+                            
+                            
+                        </nats:RadioCommunicationChannelExtension>-->
+            </aixm:RadioCommunicationChannelTimeSlice>
+         </aixm:timeSlice>
+      </aixm:RadioCommunicationChannel>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:GeoBorder gml:id="id276601">
+         <gml:identifier codeSpace="urn:uuid:">88fae693-c53c-491f-8df1-dd5a2400f14e</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:GeoBorderTimeSlice gml:id="id269623">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id269765">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>1</aixm:sequenceNumber>
+               <aixm:correctionNumber>7</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id276581">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:name>UK RIVER 1</aixm:name>
+               <aixm:type>RIVER</aixm:type>
+               <aixm:border>
+                  <aixm:Curve srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id269624">
+                     <gml:segments>
+                        <gml:GeodesicString interpolation="geodesic">
+                           <gml:pointProperty xlink:type="simple">
+                              <aixm:Point gml:id="id269625">
+                                 <gml:pos>54.24444 -5.82778</gml:pos>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Point>
+                           </gml:pointProperty>
+                           <gml:pointProperty xlink:type="simple">
+                              <aixm:Point gml:id="id269626">
+                                 <gml:pos>54.2453583 -5.8255056</gml:pos>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Point>
+                           </gml:pointProperty>
+                           <gml:pointProperty xlink:type="simple">
+                              <aixm:Point gml:id="id269627">
+                                 <gml:pos>54.2466889 -5.8250583</gml:pos>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Point>
+                           </gml:pointProperty>
+                           <gml:pointProperty xlink:type="simple">
+                              <aixm:Point gml:id="id269628">
+                                 <gml:pos>54.2502139 -5.8287417</gml:pos>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Point>
+                           </gml:pointProperty>
+                           <gml:pointProperty xlink:type="simple">
+                              <aixm:Point gml:id="id269629">
+                                 <gml:pos>54.2552056 -5.8353861</gml:pos>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Point>
+                           </gml:pointProperty>
+                           <gml:pointProperty xlink:type="simple">
+                              <aixm:Point gml:id="id269630">
+                                 <gml:pos>54.25722 -5.83611</gml:pos>
+                                 <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                                 <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                              </aixm:Point>
+                           </gml:pointProperty>
+                        </gml:GeodesicString>
+                     </gml:segments>
+                     <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                  </aixm:Curve>
+               </aixm:border>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id269631">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id269632">
+                           <aixm:note lang="eng">This border is used for the river centre-line association for Airspace EG D401 BALLYKINLER only.</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+            </aixm:GeoBorderTimeSlice>
+         </aixm:timeSlice>
+      </aixm:GeoBorder>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:Localizer gml:id="id278663">
+         <gml:identifier codeSpace="urn:uuid:">1a50ca96-e82b-42d5-a69e-b5337a98c7dd</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:LocalizerTimeSlice gml:id="id278176">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id278520">
+                     <gml:beginPosition>2025-10-02T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>4</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id278593">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:designator>IND</aixm:designator>
+               <aixm:name xsi:nil="true" nilReason="unknown"/>
+               <aixm:emissionClass xsi:nil="true" nilReason="unknown"/>
+               <aixm:mobile xsi:nil="true" nilReason="unknown"/>
+               <aixm:magneticVariation>1.5868</aixm:magneticVariation>
+               <aixm:magneticVariationAccuracy>0.3676</aixm:magneticVariationAccuracy>
+               <aixm:dateMagneticVariation>2027</aixm:dateMagneticVariation>
+               <aixm:flightChecked xsi:nil="true" nilReason="unknown"/>
+               <aixm:location>
+                  <aixm:ElevatedPoint srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id278177">
+                     <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">51.564401972 0.679942639</gml:pos>
+                     <aixm:horizontalAccuracy uom="M">0.1</aixm:horizontalAccuracy>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:elevation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:geoidUndulation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:verticalDatum xsi:nil="true" nilReason="unknown"/>
+                     <aixm:verticalAccuracy xsi:nil="true" nilReason="unknown"/>
+                  </aixm:ElevatedPoint>
+               </aixm:location>
+               <aixm:availability>
+                  <aixm:NavaidOperationalStatus gml:id="id278323">
+                     <aixm:annotation>
+                        <aixm:Note gml:id="id278324">
+                           <aixm:propertyName>timeInterval</aixm:propertyName>
+                           <aixm:purpose>WARNING</aixm:purpose>
+                           <aixm:translatedNote>
+                              <aixm:LinguisticNote gml:id="id278325">
+                                 <aixm:note lang="eng">HO (service available to meet operational requests)</aixm:note>
+                              </aixm:LinguisticNote>
+                           </aixm:translatedNote>
+                        </aixm:Note>
+                     </aixm:annotation>
+                  </aixm:NavaidOperationalStatus>
+               </aixm:availability>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id278178">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id278179">
+                           <aixm:note lang="eng">(RWY 23)</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <aixm:frequency uom="MHZ">111.35</aixm:frequency>
+               <aixm:magneticBearing xsi:nil="true" nilReason="unknown"/>
+               <aixm:magneticBearingAccuracy xsi:nil="true" nilReason="unknown"/>
+               <aixm:trueBearing xsi:nil="true" nilReason="unknown"/>
+               <aixm:trueBearingAccuracy xsi:nil="true" nilReason="unknown"/>
+               <aixm:declination xsi:nil="true" nilReason="unknown"/>
+               <aixm:widthCourse xsi:nil="true" nilReason="unknown"/>
+               <aixm:widthCourseAccuracy xsi:nil="true" nilReason="unknown"/>
+               <aixm:backCourseUsable xsi:nil="true" nilReason="unknown"/>
+            </aixm:LocalizerTimeSlice>
+         </aixm:timeSlice>
+      </aixm:Localizer>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:Localizer gml:id="id278692">
+         <gml:identifier codeSpace="urn:uuid:">aae67506-fbaf-4744-8006-f1ef87c73a6f</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:LocalizerTimeSlice gml:id="id278161">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id278521">
+                     <gml:beginPosition>2025-10-02T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>4</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id278594">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:designator>ISO</aixm:designator>
+               <aixm:name xsi:nil="true" nilReason="unknown"/>
+               <aixm:emissionClass xsi:nil="true" nilReason="unknown"/>
+               <aixm:mobile xsi:nil="true" nilReason="unknown"/>
+               <aixm:magneticVariation>1.5942</aixm:magneticVariation>
+               <aixm:magneticVariationAccuracy>0.3677</aixm:magneticVariationAccuracy>
+               <aixm:dateMagneticVariation>2027</aixm:dateMagneticVariation>
+               <aixm:flightChecked xsi:nil="true" nilReason="unknown"/>
+               <aixm:location>
+                  <aixm:ElevatedPoint srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id278162">
+                     <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">51.575739611 0.705132778</gml:pos>
+                     <aixm:horizontalAccuracy uom="M">0.1</aixm:horizontalAccuracy>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:elevation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:geoidUndulation xsi:nil="true" nilReason="unknown"/>
+                     <aixm:verticalDatum xsi:nil="true" nilReason="unknown"/>
+                     <aixm:verticalAccuracy xsi:nil="true" nilReason="unknown"/>
+                  </aixm:ElevatedPoint>
+               </aixm:location>
+               <aixm:availability>
+                  <aixm:NavaidOperationalStatus gml:id="id278434">
+                     <aixm:annotation>
+                        <aixm:Note gml:id="id278435">
+                           <aixm:propertyName>timeInterval</aixm:propertyName>
+                           <aixm:purpose>WARNING</aixm:purpose>
+                           <aixm:translatedNote>
+                              <aixm:LinguisticNote gml:id="id278436">
+                                 <aixm:note lang="eng">HO (service available to meet operational requests)</aixm:note>
+                              </aixm:LinguisticNote>
+                           </aixm:translatedNote>
+                        </aixm:Note>
+                     </aixm:annotation>
+                  </aixm:NavaidOperationalStatus>
+               </aixm:availability>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id278163">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id278164">
+                           <aixm:note lang="eng">(RWY 05)</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <aixm:frequency uom="MHZ">111.35</aixm:frequency>
+               <aixm:magneticBearing xsi:nil="true" nilReason="unknown"/>
+               <aixm:magneticBearingAccuracy xsi:nil="true" nilReason="unknown"/>
+               <aixm:trueBearing xsi:nil="true" nilReason="unknown"/>
+               <aixm:trueBearingAccuracy xsi:nil="true" nilReason="unknown"/>
+               <aixm:declination xsi:nil="true" nilReason="unknown"/>
+               <aixm:widthCourse xsi:nil="true" nilReason="unknown"/>
+               <aixm:widthCourseAccuracy xsi:nil="true" nilReason="unknown"/>
+               <aixm:backCourseUsable xsi:nil="true" nilReason="unknown"/>
+            </aixm:LocalizerTimeSlice>
+         </aixm:timeSlice>
+      </aixm:Localizer>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:OrganisationAuthority gml:id="id281911">
+         <gml:identifier codeSpace="urn:uuid:">b6a8c640-7153-4693-902a-3c39f48661a4</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:OrganisationAuthorityTimeSlice gml:id="id281906">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id281909">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>1</aixm:sequenceNumber>
+               <aixm:correctionNumber>1</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id281910">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:name>UNITED KINGDOM</aixm:name>
+               <aixm:designator>EG</aixm:designator>
+               <aixm:type>STATE</aixm:type>
+               <aixm:military xsi:nil="true" nilReason="unknown"/>
+               <aixm:contact>
+                  <aixm:ContactInformation gml:id="id281908">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                  </aixm:ContactInformation>
+               </aixm:contact>
+               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+            </aixm:OrganisationAuthorityTimeSlice>
+         </aixm:timeSlice>
+      </aixm:OrganisationAuthority>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:AirTrafficControlService gml:id="id342349">
+         <gml:identifier codeSpace="urn:uuid:">261b6ba5-ba06-4d9b-8bb7-1e8860219534</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:AirTrafficControlServiceTimeSlice gml:id="id332227">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id335114">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>1</aixm:sequenceNumber>
+               <aixm:correctionNumber>4</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id341759">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:flightOperations xsi:nil="true" nilReason="unknown"/>
+               <aixm:rank xsi:nil="true" nilReason="unknown"/>
+               <aixm:compliantICAO xsi:nil="true" nilReason="unknown"/>
+               <aixm:name xsi:nil="true" nilReason="unknown"/>
+               <aixm:location xsi:nil="true" nilReason="unknown"/>
+               <aixm:serviceProvider xlink:type="simple"
+                                     xlink:href="urn:uuid:c5e5e1fb-9742-497f-aead-90b0f962eb53"/>
+               <aixm:call-sign>
+                  <aixm:CallsignDetail gml:id="id333712">
+                     <aixm:callSign>SOUTHEND TOWER</aixm:callSign>
+                     <aixm:language>eng</aixm:language>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                  </aixm:CallsignDetail>
+               </aixm:call-sign>
+               <aixm:radioCommunication xlink:type="simple"
+                                        xlink:href="urn:uuid:dd565849-57f1-4b09-b5a9-f48558f9bfb3"/>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id332228">
+                     <aixm:purpose>OTHER:AIXM45_MAPPING</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id332229">
+                           <aixm:note lang="eng">noSeq:110</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <aixm:radarAssisted xsi:nil="true" nilReason="unknown"/>
+               <aixm:dataLinkEnabled xsi:nil="true" nilReason="unknown"/>
+               <aixm:dataLinkChannel xsi:nil="true" nilReason="unknown"/>
+               <aixm:type>TWR</aixm:type>
+               <aixm:clientAirport xlink:type="simple"
+                                   xlink:href="urn:uuid:725fec8a-9fca-423a-b3e4-6125ecf38fba"/>
+               <aixm:clientAirspace xlink:type="simple"
+                                    xlink:href="urn:uuid:cda4740e-807a-43b3-8e25-c636ad90230b"/>
+               <aixm:aircraftLocator xsi:nil="true" nilReason="unknown"/>
+               <!--aixm:extension<nats:AirTrafficControlServiceExtension>
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            110
+                        </nats:AirTrafficControlServiceExtension>-->
+               <!--aixm:extension<nats:ServiceInAirspaceForAirTrafficControlServiceExtension>
+                            
+                        </nats:ServiceInAirspaceForAirTrafficControlServiceExtension>-->
+            </aixm:AirTrafficControlServiceTimeSlice>
+         </aixm:timeSlice>
+      </aixm:AirTrafficControlService>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:InformationService gml:id="id342774">
+         <gml:identifier codeSpace="urn:uuid:">bb5a354e-f7eb-4ab8-9226-6699ddabde65</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:InformationServiceTimeSlice gml:id="id332907">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id335003">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>1</aixm:sequenceNumber>
+               <aixm:correctionNumber>3</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id341317">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:flightOperations xsi:nil="true" nilReason="unknown"/>
+               <aixm:rank xsi:nil="true" nilReason="unknown"/>
+               <aixm:compliantICAO xsi:nil="true" nilReason="unknown"/>
+               <aixm:name xsi:nil="true" nilReason="unknown"/>
+               <aixm:location xsi:nil="true" nilReason="unknown"/>
+               <aixm:serviceProvider xlink:type="simple"
+                                     xlink:href="urn:uuid:c5e5e1fb-9742-497f-aead-90b0f962eb53"/>
+               <aixm:call-sign>
+                  <aixm:CallsignDetail gml:id="id333656">
+                     <aixm:callSign>SOUTHEND INFORMATION</aixm:callSign>
+                     <aixm:language>eng</aixm:language>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                  </aixm:CallsignDetail>
+               </aixm:call-sign>
+               <aixm:radioCommunication xlink:type="simple"
+                                        xlink:href="urn:uuid:e2e57ea1-0688-4dcb-a474-0cae7e2e58e8"/>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id332908">
+                     <aixm:purpose>OTHER:AIXM45_MAPPING</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id332909">
+                           <aixm:note lang="eng">noSeq:130</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+               <aixm:type>ATIS</aixm:type>
+               <aixm:voice xsi:nil="true" nilReason="unknown"/>
+               <aixm:dataLink xsi:nil="true" nilReason="unknown"/>
+               <aixm:recorded xsi:nil="true" nilReason="unknown"/>
+               <aixm:clientAirport xlink:type="simple"
+                                   xlink:href="urn:uuid:725fec8a-9fca-423a-b3e4-6125ecf38fba"/>
+               <!--aixm:extension<nats:InformationServiceExtension>
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            
+                            130
+                        </nats:InformationServiceExtension>-->
+            </aixm:InformationServiceTimeSlice>
+         </aixm:timeSlice>
+      </aixm:InformationService>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
+      <aixm:Unit gml:id="id346746">
+         <gml:identifier codeSpace="urn:uuid:">c5e5e1fb-9742-497f-aead-90b0f962eb53</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:UnitTimeSlice gml:id="id344054">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id345645">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>1</aixm:sequenceNumber>
+               <aixm:correctionNumber>1</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id346243">
+                     <gml:beginPosition>2018-05-24T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:name>SOUTHEND</aixm:name>
+               <aixm:type>OTHER</aixm:type>
+               <aixm:compliantICAO>NO</aixm:compliantICAO>
+               <aixm:designator xsi:nil="true" nilReason="unknown"/>
+               <aixm:military xsi:nil="true" nilReason="unknown"/>
+               <aixm:position xsi:nil="true" nilReason="unknown"/>
+               <aixm:airportLocation xlink:type="simple"
+                                     xlink:href="urn:uuid:725fec8a-9fca-423a-b3e4-6125ecf38fba"/>
+               <aixm:ownerOrganisation xlink:type="simple"
+                                       xlink:href="urn:uuid:b6a8c640-7153-4693-902a-3c39f48661a4"/>
+               <aixm:contact>
+                  <aixm:ContactInformation gml:id="id344949">
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                  </aixm:ContactInformation>
+               </aixm:contact>
+               <aixm:annotation>
+                  <aixm:Note gml:id="id344055">
+                     <aixm:purpose>REMARK</aixm:purpose>
+                     <aixm:translatedNote>
+                        <aixm:LinguisticNote gml:id="id344056">
+                           <aixm:note lang="eng">Administration unit created to relate services to an aerodrome</aixm:note>
+                        </aixm:LinguisticNote>
+                     </aixm:translatedNote>
+                  </aixm:Note>
+               </aixm:annotation>
+            </aixm:UnitTimeSlice>
+         </aixm:timeSlice>
+      </aixm:Unit>
    </message:hasMember>
 </message:AIXMBasicMessage>

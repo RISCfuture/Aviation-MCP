@@ -1,5 +1,6 @@
 import Foundation
 import SQLKit
+import SwiftAIXM
 import Testing
 
 @testable import AviationMCP
@@ -11,9 +12,7 @@ extension `Transactional publication` {
       Bundle.module.url(forResource: "ofm-ljla", withExtension: "ofmx", subdirectory: "Fixtures"))
     let batch = try AIXMImporter.parse(
       file,
-      release: .init(
-        source: .ofm, dataset: "ljla", cycle: "2612", effectiveFrom: Date(timeIntervalSince1970: 0),
-        effectiveUntil: Date(timeIntervalSince1970: 4_000_000_000)))
+      release: .init(source: .ofm, dataset: "ljla", cycle: .current))
     try await withDatabase { store in
       try await store.publish(batch.versions, records: batch.records)
       let published = try await store.withSnapshot { sql, _ in

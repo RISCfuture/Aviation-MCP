@@ -1,27 +1,31 @@
 import Foundation
+import SwiftAIXM
 
-/// The territories AIXM data sets cover: which ISO 3166 countries an open flightmaps region
-/// contains, and which country an ICAO location indicator belongs to.
-enum AIXMCountries {
-  /// The countries of each open flightmaps region, which is named by its snapshot folder.
-  static let regions: [String: [String]] = [
-    "ebbu": ["BE", "LU"], "ed": ["DE"], "efin": ["FI"], "ehaa": ["NL"], "ekdk": ["DK"],
-    "epww": ["PL"], "esaa": ["SE"], "fa": ["ZA", "LS", "SZ"], "fywh": ["NA"],
-    "lbsr": ["BG", "RS", "ME"], "ldzo": ["HR", "BA"], "lf": ["FR"], "lggg": ["GR"],
-    "lhcc": ["HU"], "li": ["IT"], "ljla": ["SI", "AL"], "lkaa": ["CZ"], "lmmm": ["MT"],
-    "lovv": ["AT"], "lrbb": ["RO"], "lsas": ["CH", "LI"], "lzbb": ["SK"]
-  ]
-
-  /// The countries a source's data set covers; `dataset` names the region of an open flightmaps
-  /// source.
-  static func countries(of source: SourceName, dataset: String) -> [String] {
+extension AIXMSource {
+  /// The AIXM source a stored source and dataset name, or `nil` for a source that is not published
+  /// as AIXM or an open flightmaps region that does not exist.
+  init?(_ source: SourceName, dataset: String) {
     switch source {
-    case .ukAIP, .ukObstacles: ["GB"]
-    case .ofm: regions[dataset] ?? []
-    default: []
+    case .ukAIP: self = .UKAIP
+    case .ukObstacles: self = .UKObstacles
+    case .ofm:
+      guard let region = OpenFlightmapsRegion(rawValue: dataset) else { return nil }
+      self = .openFlightmaps(region)
+    default: return nil
     }
   }
+}
 
+extension AIXMSource {
+  /// The AIXM source of a download, or `nil` for a source published in another format.
+  init?(_ download: SourceDownload) {
+    guard let source = SourceName(rawValue: download.source) else { return nil }
+    self.init(source, dataset: download.dataset ?? "")
+  }
+}
+
+/// Which country an ICAO location indicator belongs to, for airports whose data set names none.
+enum AIXMCountries {
   /// The country of an airport, from its ICAO location indicator, or `fallback` when the
   /// indicator is missing or unassigned.
   static func country(icao: String?, fallback: String?) -> String? {

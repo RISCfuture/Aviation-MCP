@@ -193,7 +193,7 @@ enum SourceDiscovery {
 
 /// A 28-day AIRAC cycle, which takes effect at 00:00Z and is identified by the last two digits
 /// of its year and its number within that year, such as `2612`.
-struct AIRACCycle: Equatable, Sendable {
+struct AIRACPeriod: Equatable, Sendable {
   /// Cycle 2001 took effect on 2 January 2020.
   private static let datum = Date(timeIntervalSince1970: 1_577_923_200)
   private static let duration: TimeInterval = 28 * 86400
@@ -287,7 +287,7 @@ extension SourceDiscovery {
       else { return nil }
       return airacDownload(source: source, cycle: cycle, url: link.absoluteString)
     }
-    guard downloads.first?.cycle == AIRACCycle(containing: instant).identifier else {
+    guard downloads.first?.cycle == AIRACPeriod(containing: instant).identifier else {
       throw SourceDiscoveryError("The NATS data sets page does not link the current \(source) set.")
     }
     return downloads
@@ -295,7 +295,7 @@ extension SourceDiscovery {
 
   private static var natsHost: String? { URL(string: natsDataSetsPage)?.host() }
 
-  private static func natsArchiveName(_ source: String, cycle: AIRACCycle) throws -> String {
+  private static func natsArchiveName(_ source: String, cycle: AIRACPeriod) throws -> String {
     switch source {
     case "uk_aip": "EG_AIP_DS_\(cycle.compactEffectiveDate)_XML.zip"
     case "uk_obstacles": "EG_OBS_DS_AREA1_FULL_\(cycle.compactEffectiveDate)_XML.zip"
@@ -303,13 +303,13 @@ extension SourceDiscovery {
     }
   }
 
-  private static func airacCycles(at instant: Date) -> [AIRACCycle] {
-    let current = AIRACCycle(containing: instant)
+  private static func airacCycles(at instant: Date) -> [AIRACPeriod] {
+    let current = AIRACPeriod(containing: instant)
     return [current, current.next]
   }
 
   private static func airacDownload(
-    source: String, cycle: AIRACCycle, url: String
+    source: String, cycle: AIRACPeriod, url: String
   ) -> SourceDownload {
     SourceDownload(
       source: source, cycle: cycle.identifier, url: url,

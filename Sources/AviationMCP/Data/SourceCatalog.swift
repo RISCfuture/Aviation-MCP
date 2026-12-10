@@ -77,7 +77,10 @@ extension SourceName {
       SourceCoverage(
         countries: Self.unitedStatesAndTerritories, exhaustive: false,
         exhaustiveClasses: kind == "airspace" ? Self.faaAirspaceClasses : [])
-    case .ukAIP, .ukObstacles: SourceCoverage(countries: ["GB"], exhaustive: false)
+    case .ukAIP:
+      SourceCoverage(countries: kind == "obstacle" ? [] : ["GB"], exhaustive: false)
+    case .ukObstacles:
+      SourceCoverage(countries: kind == "obstacle" ? ["GB"] : [], exhaustive: false)
     case .aircraft, .ourairports, .openaip, .ofm: SourceCoverage(countries: nil, exhaustive: false)
     }
   }
