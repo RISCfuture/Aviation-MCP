@@ -1,5 +1,5 @@
 {
-  "originHash" : "bb3547342e00e2906975fea3dfd32d5e4b6279909057df33e5b0a1cffeb65475",
+  "originHash" : "2cc02d6a180e4b3e675854dd653ce4b56a5eae45f8c0a03f11a4831299e7786c",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -474,7 +474,7 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RISCfuture/SwiftOpenAIP.git",
       "state" : {
-        "revision" : "2246b1e33c1d37a64381647884a60374bf4911c3",
+        "revision" : "c271b43877d9665fa9bd1870e34b1d4e56730322",
         "version" : "1.0.0"
       }
     },
