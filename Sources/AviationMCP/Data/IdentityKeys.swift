@@ -40,10 +40,13 @@ enum IdentityKeys {
     return "reporting_point:\(country):\(name)"
   }
 
+  /// What every key of a reporting point by a publisher's designator begins with.
+  static let reportingPointDesignatorPrefix = "reporting_point_designator:"
+
   /// The key of a reporting point by a designator its publisher assigns uniquely within a country.
   static func reportingPointDesignator(country: String?, _ designator: String) -> String? {
     guard let country else { return nil }
-    return "reporting_point_designator:\(country):\(designator.uppercased())"
+    return "\(reportingPointDesignatorPrefix)\(country):\(designator.uppercased())"
   }
 
   static func obstacle(_ oasNumber: String) -> String { "oas:" + oasNumber }

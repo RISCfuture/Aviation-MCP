@@ -30,51 +30,6 @@ enum SafeFields {
   }
 }
 
-/// How records of one kind published by different sources are recognized as one entity.
-enum EntityMatch {
-  /// Records sharing an identity key within a distance describe one entity. Airports that share
-  /// no key still describe one entity when they are the same kind of facility within
-  /// ``airportNearbyMeters`` of each other.
-  case identity(radiusMeters: Double)
-  /// Records within a distance describe one entity.
-  case proximity(radiusMeters: Double)
-
-  private static let metersPerNauticalMile = 1_852.0
-  private static let airportRadiusNM = 5.0
-  private static let airportNearbyNM = 0.1
-  private static let pointRadiusNM = 10.0
-  /// Reporting points are keyed by name, which distinct points a few miles apart can share.
-  private static let reportingPointRadiusNM = 1.0
-  private static let obstacleRadiusMeters = 100.0
-
-  /// How airport records are matched.
-  static let airport = Self(kind: "airport")
-
-  /// The distance within which airports of one facility class describe one entity without sharing a
-  /// key, or nil for kinds that match by key alone.
-  static func nearbyMeters(kind: String) -> Double? {
-    kind == "airport" ? airportNearbyNM * metersPerNauticalMile : nil
-  }
-
-  /// The distance within which records describe one entity.
-  var radiusMeters: Double {
-    switch self {
-    case .identity(let radius), .proximity(let radius): radius
-    }
-  }
-
-  init(kind: String) {
-    switch kind {
-    case "airport":
-      self = .identity(radiusMeters: Self.airportRadiusNM * Self.metersPerNauticalMile)
-    case "obstacle": self = .proximity(radiusMeters: Self.obstacleRadiusMeters)
-    case "reporting_point":
-      self = .identity(radiusMeters: Self.reportingPointRadiusNM * Self.metersPerNauticalMile)
-    default: self = .identity(radiusMeters: Self.pointRadiusNM * Self.metersPerNauticalMile)
-    }
-  }
-}
-
 /// Composes the records of several ranked source versions into one record per entity.
 ///
 /// A record survives only when no better-ranked record describes the same entity and no
@@ -165,19 +120,20 @@ struct CompositeQuery: Sendable {
   /// countries of the version, for each contested kind they hold.
   private var rankedTable: SQLQueryString {
     let rows = rankedKinds.map { entry -> SQLQueryString in
-      let (identity, proximity) = matchRadii(for: entry)
+      let radii = matchRadii(for: entry)
       return """
         (\(bind: entry.version.id)::uuid, \(bind: entry.kind)::text, \(bind: entry.rank)::integer,
           \(bind: excludedCountries(for: entry).sorted())::text[],
           \(bind: excludedClasses(for: entry).sorted())::text[],
-          \(bind: identity)::double precision, \(bind: proximity)::double precision,
+          \(bind: radii.identity)::double precision, \(bind: radii.proximity)::double precision,
+          \(bind: radii.name)::double precision,
           \(bind: EntityMatch.nearbyMeters(kind: entry.kind))::double precision,
           \(bind: betterVersions(than: entry))::uuid[], \(bind: airspaceTypes(for: entry))::jsonb,
           \(bind: entry.version.countries(kind: entry.kind).sorted())::text[])
         """
     }
     return """
-      ranked(version_id, kind, rank, excluded, excluded_classes, identity_m, proximity_m, nearby_m,\
+      ranked(version_id, kind, rank, excluded, excluded_classes, identity_m, proximity_m, name_m, nearby_m,\
         better_ids, airspace_types, countries) AS (VALUES \
       \(rows.joined(separator: ", ")))
       """
@@ -214,7 +170,9 @@ struct CompositeQuery: Sendable {
         JOIN ranked better ON better.version_id = b.version_id AND better.kind = b.kind
         WHERE b.kind = aviation_records.kind AND better.rank < \(own("rank"))
           AND b.identity_keys && aviation_records.identity_keys
-          AND ST_DWithin(b.geometry, aviation_records.geometry, \(own("identity_m")))))
+          AND ST_DWithin(b.geometry, aviation_records.geometry, \(own("identity_m")))
+          AND \(sharesStrongKeyOrIsNear)))
+     AND \(withoutBetterKeylessNavaid)
      AND (\(own("nearby_m")) IS NULL OR cardinality(\(own("better_ids"))) = 0
       OR NOT EXISTS (SELECT 1 FROM (
           SELECT b.version_id, b.kind, b.data FROM aviation_records b
@@ -248,12 +206,20 @@ struct CompositeQuery: Sendable {
     ranking.filter { $0.kind == entry.kind && $0.rank < entry.rank }.map(\.version.id)
   }
 
-  private func matchRadii(for entry: KindRank) -> (identity: Double?, proximity: Double?) {
+  private func matchRadii(for entry: KindRank) -> MatchRadii {
     switch EntityMatch(kind: entry.kind) {
-    case .identity(let radius): (radius, nil)
-    case .proximity(let radius): (nil, radius)
+    case .identity(let radius): MatchRadii(identity: radius)
+    case .designated(let radius, let nameRadius): MatchRadii(identity: radius, name: nameRadius)
+    case .proximity(let radius): MatchRadii(proximity: radius)
     }
   }
+}
+
+/// The distances within which a ranked kind's records match an entity.
+private struct MatchRadii {
+  var identity: Double?
+  var proximity: Double?
+  var name: Double?
 }
 
 extension CompositeQuery {
@@ -335,7 +301,10 @@ extension CompositeQuery {
 
 extension EntityMatch {
   fileprivate var isIdentity: Bool {
-    if case .identity = self { true } else { false }
+    switch self {
+    case .identity, .designated: true
+    case .proximity: false
+    }
   }
 }
 
