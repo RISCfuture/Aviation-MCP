@@ -128,12 +128,37 @@ extension `Transactional publication` {
     ]
   }
 
-  private func airspaceIDs(in store: AviationStore, source: SourceName = .cifp) async throws
-    -> Set<String>
-  {
+  private func airspaceIDs(
+    in store: AviationStore, source: SourceName = .cifp, arguments: [String: Value] = [:]
+  ) async throws -> Set<String> {
     let result = try await PeriodicQueries(store: store).search(
-      kinds: ["airspace"], sources: [source], arguments: ToolArguments([:]))
+      kinds: ["airspace"], sources: [source], arguments: ToolArguments(arguments))
     return Set(result.results.compactMap { $0.objectValue?["id"]?.stringValue })
+  }
+
+  @Test
+  func `finds airspace over an airport that records no airport`() async throws {
+    try await withDatabase { store in
+      let swiss = Self.freshVersion(.openaip, dataset: "CH")
+      var zurich = Self.airport(
+        swiss, icao: "LSZH", lid: "LSZH", name: "ZURICH",
+        at: GeoPoint(latitude: 47.4581, longitude: 8.5481))
+      zurich.country = "CH"
+      try await store.publish(
+        [swiss],
+        records: [
+          zurich,
+          Self.communityAirspace(
+            swiss, "CTR ZUERICH", country: "CH", type: "CTR", icaoClass: "D",
+            over: Rectangle(west: 8.45, south: 47.38, east: 8.65, north: 47.53)),
+          Self.communityAirspace(
+            swiss, "CTR BERN", country: "CH", type: "CTR", icaoClass: "D",
+            over: Rectangle(west: 7.42, south: 46.88, east: 7.56, north: 46.95))
+        ])
+      #expect(
+        try await airspaceIDs(in: store, source: .openaip, arguments: ["airport": "LSZH"])
+          == ["CTR ZUERICH"])
+    }
   }
 
   @Test

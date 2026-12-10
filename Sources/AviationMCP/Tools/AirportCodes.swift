@@ -20,6 +20,8 @@ struct AirportCodes: Sendable {
   /// The identity keys of every ranked record of the airports the identifier names, which tie
   /// the best record of each airport to the identifier even when it carries none of the codes.
   var identityKeys: [String] = []
+  /// The reference points of the airports the identifier names, from every ranked source.
+  var positions: [GeoPoint] = []
 
   /// The codes an identifier stands for across the published airport sources; only the requested
   /// identifier when no source publishes airports or none lists a matching airport.
@@ -35,7 +37,9 @@ struct AirportCodes: Sendable {
     let rows = try await sql.raw(
       """
       SELECT DISTINCT p.identifier, p.data->>'faa_lid' AS faa_lid,
-        p.data->>'icao_identifier' AS icao, p.country, p.identity_keys
+        p.data->>'icao_identifier' AS icao, p.country, p.identity_keys,
+        ST_Y(ST_Centroid(p.geometry::geometry)) AS latitude,
+        ST_X(ST_Centroid(p.geometry::geometry)) AS longitude
       FROM aviation_records s
       JOIN aviation_records p ON p.kind = 'airport' AND p.version_id IN (\(binds: versions))
         AND (p.id = s.id AND p.version_id = s.version_id
@@ -49,7 +53,8 @@ struct AirportCodes: Sendable {
       requested: requested, codes: [requested] + aliases,
       resolution: rows.isEmpty ? .unknown : .matched,
       countries: Set(rows.compactMap(\.country)),
-      identityKeys: Array(Set(rows.flatMap { $0.identityKeys ?? [] })).sorted())
+      identityKeys: Array(Set(rows.flatMap { $0.identityKeys ?? [] })).sorted(),
+      positions: rows.compactMap(\.position))
   }
 
   /// Whether every airport the identifier names lies outside the United States and its
@@ -126,6 +131,7 @@ struct AirportReferences: Sendable {
   var origin: AirportCodes?
   var destination: AirportCodes?
   let routes: Bool
+  let airspace: Bool
 
   /// Resolves the airport-like arguments; obstacle searches use `airport` as a runway context
   /// instead of a filter.
@@ -140,7 +146,7 @@ struct AirportReferences: Sendable {
       identified: kinds == ["airport"] ? try await codes("identifier") : nil,
       airport: kinds.contains("obstacle") ? nil : try await codes("airport"),
       origin: try await codes("origin"), destination: try await codes("destination"),
-      routes: Set(kinds).isSubset(of: routeKinds))
+      routes: Set(kinds).isSubset(of: routeKinds), airspace: kinds.contains("airspace"))
   }
 
   /// Every airport reference the arguments carry.
@@ -155,12 +161,7 @@ struct AirportReferences: Sendable {
   var predicate: SQLQueryString {
     var query: SQLQueryString = ""
     if let identified { query += " AND \(identified.predicate)" }
-    if let airport {
-      query +=
-        routes
-        ? " AND (\(Self.recorded(airport)) OR \(Self.destination(airport)))"
-        : " AND \(Self.recorded(airport))"
-    }
+    if let airport { query += " AND \(filter(airport))" }
     if let origin { query += " AND \(Self.recorded(origin))" }
     if let destination { query += " AND \(Self.destination(destination))" }
     return query
@@ -172,6 +173,21 @@ struct AirportReferences: Sendable {
       airport?.emptyResultWarning(role: "airport"), origin?.emptyResultWarning(role: "origin"),
       destination?.emptyResultWarning(role: "destination")
     ].compactMap(\.self)
+  }
+
+  /// Routes at either end of the airport, airspace recorded for it or over it (most sources
+  /// record no airport for their airspace), and other records recorded for it.
+  private func filter(_ airport: AirportCodes) -> SQLQueryString {
+    if routes { return "(\(Self.recorded(airport)) OR \(Self.destination(airport)))" }
+    if airspace { return "(\(Self.recorded(airport)) OR \(Self.overhead(airport)))" }
+    return Self.recorded(airport)
+  }
+
+  private static func overhead(_ airport: AirportCodes) -> SQLQueryString {
+    guard !airport.positions.isEmpty else { return "FALSE" }
+    let points = airport.positions.map { "(\($0.longitude) \($0.latitude))" }
+    let multipoint = "SRID=4326;MULTIPOINT(\(points.joined(separator: ",")))"
+    return "(kind = 'airspace' AND ST_Intersects(geometry, ST_GeogFromText(\(bind: multipoint))))"
   }
 
   private static func recorded(_ airport: AirportCodes) -> SQLQueryString {
@@ -189,8 +205,15 @@ private struct AirportCodeRow: Decodable {
   let icao: String?
   let country: String?
   let identityKeys: [String]?
+  let latitude: Double?
+  let longitude: Double?
 
   var codes: [String] { [identifier, faaLID, icao].compactMap { $0?.uppercased() } }
+
+  var position: GeoPoint? {
+    guard let latitude, let longitude else { return nil }
+    return GeoPoint(latitude: latitude, longitude: longitude)
+  }
 
   enum CodingKeys: String, CodingKey {
     case identifier
@@ -198,5 +221,6 @@ private struct AirportCodeRow: Decodable {
     case icao
     case country
     case identityKeys = "identity_keys"
+    case latitude, longitude
   }
 }

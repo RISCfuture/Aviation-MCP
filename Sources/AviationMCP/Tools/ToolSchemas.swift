@@ -232,7 +232,8 @@ private enum Navigation {
 private enum Airspace {
   static let search = Common.spatialSearch(.queryAirspace).merging([
     "airport": ToolSchemas.text(
-      "Airport whose controlled airspace to return, as an FAA location identifier or ICAO code."),
+      "Airport whose airspace to return: airspace recorded for it and airspace over it, as an "
+        + "FAA location identifier or ICAO code."),
     "route": ToolSchemas.positions(
       2...200, "Route as [longitude, latitude] pairs; finds airspace the route crosses or nears."),
     "altitude_ft": ToolSchemas.number(
