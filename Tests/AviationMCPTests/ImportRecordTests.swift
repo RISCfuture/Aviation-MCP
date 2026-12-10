@@ -72,6 +72,13 @@ extension `Normalized source imports` {
     #expect(localizer.country == "GB")
     let fix = try #require(batch.records.first { $0.kind == "fix" })
     #expect(fix.identifier == "SODVU")
+    let reportingPoint = try #require(batch.records.first { $0.kind == "reporting_point" })
+    #expect(reportingPoint.identifier == "VP408")
+    #expect(reportingPoint.airport == "EGMC")
+    #expect(
+      reportingPoint.identityKeys == [
+        "reporting_point_designator:GB:VP408", "reporting_point:GB:HANNINGFIELD RESERVOIR"
+      ])
     let zone = try #require(batch.records.first { $0.identifier == "EGMC002" })
     #expect(zone.kind == "airspace")
     #expect(zone.data["airspace_type"] == "CTR")
@@ -112,7 +119,8 @@ extension `Normalized source imports` {
     let navaid = try #require(batch.records.first { $0.kind == "navaid" && $0.identifier == "LBL" })
     #expect(navaid.data["facility_type"] == "VOR_DME")
     #expect(navaid.data["channel"] == "119X")
-    #expect(navaid.identityKeys == ["navaid:VOR:SI:LBL"])
+    #expect(navaid.identityKeys == [])
+    #expect(navaid.country == nil)
     let restricted = try #require(batch.records.first { $0.kind == "airspace" })
     #expect(restricted.data["upper_limit"]?.objectValue?["unit"] == "flight_level")
     let tower = try #require(airports.first { $0.identifier == "LJPZ" }?.data["frequencies"])

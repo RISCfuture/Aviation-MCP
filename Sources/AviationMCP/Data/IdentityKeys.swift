@@ -31,6 +31,21 @@ enum IdentityKeys {
     return "navaid:\(family.rawValue):\(country):\(identifier)"
   }
 
+  /// The key of a reporting point by its name within a country: uppercased, with colons, which
+  /// separate key components, read as spaces and runs of whitespace collapsed.
+  static func reportingPoint(country: String?, name: String) -> String? {
+    let name = name.uppercased().replacing(":", with: " ").split(whereSeparator: \.isWhitespace)
+      .joined(separator: " ")
+    guard let country, !name.isEmpty else { return nil }
+    return "reporting_point:\(country):\(name)"
+  }
+
+  /// The key of a reporting point by a designator its publisher assigns uniquely within a country.
+  static func reportingPointDesignator(country: String?, _ designator: String) -> String? {
+    guard let country else { return nil }
+    return "reporting_point_designator:\(country):\(designator.uppercased())"
+  }
+
   static func obstacle(_ oasNumber: String) -> String { "oas:" + oasNumber }
 }
 

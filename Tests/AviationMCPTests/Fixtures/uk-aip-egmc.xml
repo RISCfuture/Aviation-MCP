@@ -1737,6 +1737,46 @@ Outside of these hours, if contact cannot be established on the nominated freque
       </aixm:DesignatedPoint>
    </message:hasMember>
    <message:hasMember xlink:type="simple">
+      <aixm:DesignatedPoint gml:id="id252394">
+         <gml:identifier codeSpace="urn:uuid:">5b0c5f0e-3f43-4f7b-9a43-6f1d1b2a9c11</gml:identifier>
+         <gml:boundedBy xsi:nil="true" nilReason="unknown"/>
+         <aixm:timeSlice>
+            <aixm:DesignatedPointTimeSlice gml:id="id245241">
+               <gml:validTime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id249805">
+                     <gml:beginPosition>2025-10-02T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </gml:validTime>
+               <aixm:interpretation>BASELINE</aixm:interpretation>
+               <aixm:sequenceNumber>2</aixm:sequenceNumber>
+               <aixm:correctionNumber>0</aixm:correctionNumber>
+               <aixm:featureLifetime xlink:type="simple">
+                  <gml:TimePeriod gml:id="id251250">
+                     <gml:beginPosition>2019-04-25T00:00:00Z</gml:beginPosition>
+                     <gml:endPosition indeterminatePosition="unknown"/>
+                  </gml:TimePeriod>
+               </aixm:featureLifetime>
+               <aixm:designator>VP408</aixm:designator>
+               <aixm:type>COORD</aixm:type>
+               <aixm:name>Hanningfield:  Reservoir</aixm:name>
+               <aixm:location>
+                  <aixm:Point srsName="urn:ogc:def:crs:EPSG::4326" gml:id="id245242">
+                     <gml:pos srsName="urn:ogc:def:crs:EPSG::4326">51.6519444 0.5011111</gml:pos>
+                     <aixm:horizontalAccuracy xsi:nil="true" nilReason="unknown"/>
+                     <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+                  </aixm:Point>
+               </aixm:location>
+               <aixm:aimingPoint xsi:nil="true" nilReason="unknown"/>
+               <aixm:airportHeliport xlink:type="simple"
+                                     xlink:href="urn:uuid:725fec8a-9fca-423a-b3e4-6125ecf38fba"/>
+               <aixm:runwayPoint xsi:nil="true" nilReason="unknown"/>
+               <aixm:annotation xsi:nil="true" nilReason="unknown"/>
+            </aixm:DesignatedPointTimeSlice>
+         </aixm:timeSlice>
+      </aixm:DesignatedPoint>
+   </message:hasMember>
+   <message:hasMember xlink:type="simple">
       <aixm:DME gml:id="id256452">
          <gml:identifier codeSpace="urn:uuid:">e8f561b6-75cc-4ce8-9511-314ce4f4c424</gml:identifier>
          <gml:boundedBy xsi:nil="true" nilReason="unknown"/>

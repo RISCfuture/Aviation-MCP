@@ -5,7 +5,7 @@ import SwiftAIXM
 /// Normalizes the airports, navigation aids, designated points, airspace and obstacles of an AIXM
 /// 5.1 or OFMX data set into one source version.
 enum AIXMImporter {
-  static let revision = "aixm-adapter-5/swiftaixm-1.1.0"
+  static let revision = "aixm-adapter-6/swiftaixm-1.1.0"
 
   private static let polygonMinimumPositions = 4
 
@@ -22,8 +22,6 @@ enum AIXMImporter {
   struct Context {
     let version: UUID
     let fallbackCountry: String?
-    /// The ISO 3166 countries the release's source covers.
-    let countries: [String]
     /// The identifier of each airport, by feature id.
     let airports: [String: String]
     /// The designator of each runway direction, by feature id.
@@ -46,7 +44,6 @@ enum AIXMImporter {
       parserRevision: revision, validated: true)
     let context = Context(
       version: version.id, fallbackCountry: fallbackCountry(of: release, countries: countries),
-      countries: countries,
       airports: Dictionary(
         dataset.airports.map { ($0.id, $0.ICAOIdentifier ?? $0.designator) },
         uniquingKeysWith: { first, _ in first }),

@@ -43,6 +43,8 @@ enum EntityMatch {
   private static let airportRadiusNM = 5.0
   private static let airportNearbyNM = 0.1
   private static let pointRadiusNM = 10.0
+  /// Reporting points are keyed by name, which distinct points a few miles apart can share.
+  private static let reportingPointRadiusNM = 1.0
   private static let obstacleRadiusMeters = 100.0
 
   /// How airport records are matched.
@@ -66,6 +68,8 @@ enum EntityMatch {
     case "airport":
       self = .identity(radiusMeters: Self.airportRadiusNM * Self.metersPerNauticalMile)
     case "obstacle": self = .proximity(radiusMeters: Self.obstacleRadiusMeters)
+    case "reporting_point":
+      self = .identity(radiusMeters: Self.reportingPointRadiusNM * Self.metersPerNauticalMile)
     default: self = .identity(radiusMeters: Self.pointRadiusNM * Self.metersPerNauticalMile)
     }
   }

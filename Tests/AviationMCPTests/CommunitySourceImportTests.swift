@@ -89,6 +89,7 @@ extension `Normalized source imports` {
       try #require(dataset.reportingPoints.first), airports: identifiers, versionID: versionID)
     #expect(point.kind == "reporting_point")
     #expect(point.airport == "EDLI")
+    #expect(point.identityKeys == ["reporting_point:DE:SA"])
     let obstacle = OpenAIPRecords.obstacle(
       try #require(dataset.obstacles.first), versionID: versionID)
     #expect(abs(try #require(obstacle.heightAGLFeet) - 262.47) < 0.01)

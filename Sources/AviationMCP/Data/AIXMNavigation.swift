@@ -27,10 +27,10 @@ extension AIXMImporter {
     var record = AviationRecord(
       versionID: context.version, kind: "navaid", id: navaid.id, identifier: navaid.identifier,
       name: navaid.name ?? navaid.identifier)
-    let country = navaid.country?.identifier ?? context.fallbackCountry
+    record.airport = navaid.airportID.flatMap { context.airports[$0] }
+    let country = navaid.country?.identifier ?? self.country(ofAirport: record.airport, context)
     record.geometry = point(navaid.location)
     record.elevationMSLFeet = navaid.location.elevation.map(feet)
-    record.airport = navaid.airportID.flatMap { context.airports[$0] }
     record.data = NASRNormalization.fields([
       "source_record_id": .string(navaid.id), "facility_type": .string(navaid.type.rawValue),
       "frequency": navaid.frequency.flatMap(OpenAIPRecords.hertz),
@@ -38,11 +38,8 @@ extension AIXMImporter {
       "magnetic_variation_deg": navaid.magneticVariation.map(degrees),
       "airport": record.airport.map(Value.string)
     ])
-    let keyCountries = country.map { [$0] } ?? context.countries
-    let keys = family(navaid.type).map { family in
-      keyCountries.compactMap { IdentityKeys.navaid(family, country: $0, navaid.identifier) }
-    }
-    assignIdentity(&record, keys: keys ?? [], country: country)
+    let key = IdentityKeys.navaid(family(navaid.type), country: country, navaid.identifier)
+    assignIdentity(&record, keys: key.map { [$0] } ?? [], country: country)
     return record
   }
 
@@ -69,6 +66,12 @@ extension AIXMImporter {
     return record
   }
 
+  /// The country of the airport a feature belongs to, by its ICAO indicator, or else the country
+  /// of a national publication.
+  private static func country(ofAirport airport: String?, _ context: Context) -> String? {
+    AIXMCountries.country(icao: airport, fallback: context.fallbackCountry)
+  }
+
   /// The component a pilot tunes, with combined facilities collapsing to it.
   private static func family(_ type: NavaidType) -> NavaidFamily? {
     switch type {
@@ -79,13 +82,22 @@ extension AIXMImporter {
     }
   }
 
+  /// Whether the point is a visual reporting point: OFMX types them as such, and the UK AIP
+  /// publishes them as coordinate points designated `VP` and a number.
   private static func isReportingPoint(_ point: DesignatedPoint) -> Bool {
     switch point.type {
     case .visualReportingPoint, .compulsoryVisualReportingPoint, .visualEnRoutePoint,
       .gliderReportingPoint, .helicopterReportingPoint:
       true
+    case .coordinates: hasReportingPointDesignator(point)
     default: false
     }
+  }
+
+  /// Whether the point carries the UK AIP's designator for visual reporting points, which is
+  /// unique within the country.
+  private static func hasReportingPointDesignator(_ point: DesignatedPoint) -> Bool {
+    point.identifier.wholeMatch(of: /VP[0-9]+/) != nil
   }
 
   private static func fix(_ point: DesignatedPoint, _ context: Context) -> AviationRecord {
@@ -108,17 +120,20 @@ extension AIXMImporter {
     var record = AviationRecord(
       versionID: context.version, kind: "reporting_point", id: point.id,
       identifier: point.identifier, name: point.name ?? point.identifier)
-    let country = point.country?.identifier ?? context.fallbackCountry
     record.geometry = Self.point(point.location)
     record.airport = point.airportID.flatMap { context.airports[$0] }
+    let country = point.country?.identifier ?? self.country(ofAirport: record.airport, context)
     record.data = NASRNormalization.fields([
       "source_record_id": .string(point.id),
-      "compulsory": .bool(point.type == .compulsoryVisualReportingPoint),
+      "compulsory": point.type == .coordinates
+        ? nil : .bool(point.type == .compulsoryVisualReportingPoint),
       "airports": record.airport.map { .array([.string($0)]) }
     ])
-    let name = (point.name ?? point.identifier).uppercased()
-    assignIdentity(
-      &record, keys: country.map { ["reporting_point:\($0):\(name)"] } ?? [], country: country)
+    let designator =
+      hasReportingPointDesignator(point)
+      ? IdentityKeys.reportingPointDesignator(country: country, point.identifier) : nil
+    let name = IdentityKeys.reportingPoint(country: country, name: point.name ?? point.identifier)
+    assignIdentity(&record, keys: [designator, name].compactMap(\.self), country: country)
     return record
   }
 }

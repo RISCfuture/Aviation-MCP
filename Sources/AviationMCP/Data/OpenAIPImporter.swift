@@ -9,7 +9,7 @@ import Synchronization
 /// country is republished only when one of its export files changed. Records stream in chunks, one
 /// export file at a time, so the whole world never has to fit in memory.
 enum OpenAIPImporter {
-  static let revision = "openaip-adapter-2/swiftopenaip-1.0.0"
+  static let revision = "openaip-adapter-3/swiftopenaip-1.0.0"
   static let licenseName = "CC BY-NC 4.0"
   static let licenseURL = "https://creativecommons.org/licenses/by-nc/4.0/"
   static let attribution = "Aeronautical data © OpenAIP contributors (openaip.net), CC BY-NC 4.0."
