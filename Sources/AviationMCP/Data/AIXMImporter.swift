@@ -5,7 +5,7 @@ import SwiftAIXM
 /// Normalizes the airports, navigation aids, designated points, airspace and obstacles of an AIXM
 /// 5.1 or OFMX data set into one source version.
 enum AIXMImporter {
-  static let revision = "aixm-adapter-4/swiftaixm-1.1.0"
+  static let revision = "aixm-adapter-5/swiftaixm-1.1.0"
 
   private static let polygonMinimumPositions = 4
 
@@ -22,6 +22,8 @@ enum AIXMImporter {
   struct Context {
     let version: UUID
     let fallbackCountry: String?
+    /// The ISO 3166 countries the release's source covers.
+    let countries: [String]
     /// The identifier of each airport, by feature id.
     let airports: [String: String]
     /// The designator of each runway direction, by feature id.
@@ -44,18 +46,19 @@ enum AIXMImporter {
       parserRevision: revision, validated: true)
     let context = Context(
       version: version.id, fallbackCountry: fallbackCountry(of: release, countries: countries),
+      countries: countries,
       airports: Dictionary(
         dataset.airports.map { ($0.id, $0.ICAOIdentifier ?? $0.designator) },
         uniquingKeysWith: { first, _ in first }),
       runwayEnds: Dictionary(
         dataset.airports.flatMap(\.runways).flatMap(\.directions).map { ($0.id, $0.designator) },
         uniquingKeysWith: { first, _ in first }))
-    let records =
+    let records = firstOfEachFeature(
       airportRecords(dataset, context, &diagnostics)
-      + navaidRecords(dataset, context, &diagnostics)
-      + designatedPointRecords(dataset, context, &diagnostics)
-      + airspaceRecords(dataset, context, &diagnostics)
-      + obstacleRecords(dataset, context, &diagnostics)
+        + navaidRecords(dataset, context, &diagnostics)
+        + designatedPointRecords(dataset, context, &diagnostics)
+        + airspaceRecords(dataset, context, &diagnostics)
+        + obstacleRecords(dataset, context, &diagnostics))
     guard !records.isEmpty else {
       throw StorageError.sourceRejected("The \(release.source.rawValue) data set has no records.")
     }
@@ -63,6 +66,12 @@ enum AIXMImporter {
       metadata(release, format: dataset.format, countries: countries)
     ) { _, new in new }
     return StagedImport(versions: [version], records: records)
+  }
+
+  /// The records with a repeated feature, which a data set may list more than once, kept once.
+  private static func firstOfEachFeature(_ records: [AviationRecord]) -> [AviationRecord] {
+    var seen = Set<[String]>()
+    return records.filter { seen.insert([$0.kind, $0.id]).inserted }
   }
 
   /// The ISO 3166 countries the release's source covers.

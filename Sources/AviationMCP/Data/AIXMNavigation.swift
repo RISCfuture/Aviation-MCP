@@ -38,10 +38,11 @@ extension AIXMImporter {
       "magnetic_variation_deg": navaid.magneticVariation.map(degrees),
       "airport": record.airport.map(Value.string)
     ])
-    let key = family(navaid.type).flatMap {
-      IdentityKeys.navaid($0, country: country, navaid.identifier)
+    let keyCountries = country.map { [$0] } ?? context.countries
+    let keys = family(navaid.type).map { family in
+      keyCountries.compactMap { IdentityKeys.navaid(family, country: $0, navaid.identifier) }
     }
-    assignIdentity(&record, keys: key.map { [$0] } ?? [], country: country)
+    assignIdentity(&record, keys: keys ?? [], country: country)
     return record
   }
 
@@ -115,9 +116,9 @@ extension AIXMImporter {
       "compulsory": .bool(point.type == .compulsoryVisualReportingPoint),
       "airports": record.airport.map { .array([.string($0)]) }
     ])
+    let name = (point.name ?? point.identifier).uppercased()
     assignIdentity(
-      &record, keys: country.map { ["reporting_point:\($0):\(point.identifier)"] } ?? [],
-      country: country)
+      &record, keys: country.map { ["reporting_point:\($0):\(name)"] } ?? [], country: country)
     return record
   }
 }

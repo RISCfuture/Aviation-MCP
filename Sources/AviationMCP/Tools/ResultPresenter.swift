@@ -78,7 +78,7 @@ extension SourceStamp {
         + (effectiveUntil.map { " (ended \($0))" } ?? "")
         + " and is the best data available, so it may be out of date."
     case "stale":
-      return "\(name) is community data that has not been refreshed since "
+      return "\(name) is community data that has been stale since "
         + "\(staleSince ?? "its freshness interval ended"); it may be out of date."
     case "next": return "\(name) is not yet in effect."
     default:

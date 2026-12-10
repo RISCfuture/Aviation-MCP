@@ -138,7 +138,7 @@ extension SourceSnapshot {
           + (version.effectiveUntil.map { " at \($0.ISO8601Format())" } ?? "")
           + "; no current release is published, so it answers and may be out of date."
       case VersionStatus.stale.rawValue:
-        return "\(name) release \(version.cycle) is community data that has not been refreshed "
+        return "\(name) release \(version.cycle) is community data that has been stale "
           + "since \(version.staleSince?.ISO8601Format() ?? "its freshness interval ended")."
       default: return nil
       }

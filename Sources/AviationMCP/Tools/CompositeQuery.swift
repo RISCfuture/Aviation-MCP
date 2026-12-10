@@ -87,7 +87,7 @@ struct CompositeQuery: Sendable {
   /// Identifies the ranked versions of the query's kinds and the standing of its named sources, so
   /// a cursor ends when either changes.
   let versionToken: String
-  private let ranking: [KindRank]
+  let ranking: [KindRank]
   private let contested: Set<String>
 
   private var rankedKinds: [KindRank] { ranking.filter { contested.contains($0.kind) } }
@@ -140,21 +140,28 @@ struct CompositeQuery: Sendable {
       query += Self.withoutBetterMatch(
         "ST_DWithin(b.geometry, aviation_records.geometry, \(Self.own("proximity_m")))")
     }
+    if contested.contains(Self.airspaceKind) {
+      query += Self.withoutBetterAirspaceCover
+    }
     if rankedKinds.contains(where: {
       !excludedCountries(for: $0).isEmpty || !excludedClasses(for: $0).isEmpty
+        || !coveredClasses(for: $0).isEmpty
     }) {
       query += """
          AND NOT EXISTS (SELECT 1 FROM ranked mine
           WHERE mine.version_id = aviation_records.version_id AND mine.kind = aviation_records.kind
             AND (aviation_records.country = ANY(mine.excluded)
-              OR aviation_records.country || ':' || \(Self.airspaceClass) = ANY(mine.excluded_classes)))
+              OR aviation_records.country || ':' || \(Self.airspaceClass) = ANY(mine.excluded_classes)
+              OR (aviation_records.country || ':' || \(Self.airspaceClass) = ANY(mine.covered_classes)
+                AND \(Self.hasBetterAirspaceCovering))))
         """
     }
     return query
   }
 
   /// The ranked versions with the rank, the countries and airspace classes better-ranked sources
-  /// list in full, and the distances that match an entity, for each contested kind they hold.
+  /// list in full, the classes whose records only a covering better-ranked record displaces, and
+  /// the distances that match an entity, for each contested kind they hold.
   private var rankedTable: SQLQueryString {
     let rows = rankedKinds.map { entry -> SQLQueryString in
       let (identity, proximity) = matchRadii(for: entry)
@@ -162,13 +169,14 @@ struct CompositeQuery: Sendable {
         (\(bind: entry.version.id)::uuid, \(bind: entry.kind)::text, \(bind: entry.rank)::integer,
           \(bind: excludedCountries(for: entry).sorted())::text[],
           \(bind: excludedClasses(for: entry).sorted())::text[],
+          \(bind: coveredClasses(for: entry).sorted())::text[],
           \(bind: identity)::double precision, \(bind: proximity)::double precision,
           \(bind: EntityMatch.nearbyMeters(kind: entry.kind))::double precision,
           \(bind: betterVersions(than: entry))::uuid[])
         """
     }
     return """
-      ranked(version_id, kind, rank, excluded, excluded_classes, identity_m, proximity_m, nearby_m,\
+      ranked(version_id, kind, rank, excluded, excluded_classes, covered_classes, identity_m, proximity_m, nearby_m,\
         better_ids) AS (VALUES \
       \(rows.joined(separator: ", ")))
       """
@@ -177,7 +185,7 @@ struct CompositeQuery: Sendable {
   /// A column of the ranked version of the record being kept or dropped. As a scalar subquery it
   /// serves as a parameter of an index probe, so each record costs one probe of the records near
   /// it rather than one for each better-ranked version.
-  private static func own(_ column: String) -> SQLQueryString {
+  static func own(_ column: String) -> SQLQueryString {
     """
     (SELECT mine.\(ident: column) FROM ranked mine
       WHERE mine.version_id = aviation_records.version_id AND mine.kind = aviation_records.kind)
@@ -237,25 +245,6 @@ struct CompositeQuery: Sendable {
 
   private func betterVersions(than entry: KindRank) -> [UUID] {
     ranking.filter { $0.kind == entry.kind && $0.rank < entry.rank }.map(\.version.id)
-  }
-
-  /// The airspace classes, as `country:class`, that the entry's version drops in favor of a
-  /// better-ranked version: those the better version lists in full, and those the entry's own
-  /// source lists in full within countries the better version also covers. Either way, only the
-  /// better-ranked copy of a class appears.
-  private func excludedClasses(for entry: KindRank) -> Set<String> {
-    let own = entry.version.source.coverage(kind: entry.kind)
-    return ranking.filter { $0.kind == entry.kind && $0.rank < entry.rank }.reduce(into: []) {
-      let better = $1.version
-      let coverage = better.source.coverage(kind: entry.kind)
-      let ownCountries = (own.countries ?? []).intersection(better.countries(kind: entry.kind))
-      for (classes, countries) in [
-        (coverage.exhaustiveClasses, coverage.countries ?? []),
-        (own.exhaustiveClasses, ownCountries)
-      ] {
-        for country in countries { $0.formUnion(classes.map { "\(country):\($0)" }) }
-      }
-    }
   }
 
   private func matchRadii(for entry: KindRank) -> (identity: Double?, proximity: Double?) {

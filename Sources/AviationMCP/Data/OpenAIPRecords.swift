@@ -195,7 +195,7 @@ enum OpenAIPRecords {
       "source_updated_at": point.updatedAt.map { .string($0.ISO8601Format()) }
     ])
     if let region = country(point.countries) {
-      record.identityKeys = ["reporting_point:\(region):\(point.name)"]
+      record.identityKeys = ["reporting_point:\(region):\(point.name.uppercased())"]
     }
     return record
   }
