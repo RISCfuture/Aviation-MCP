@@ -308,7 +308,7 @@ extension `Transactional publication` {
       let (cifp, openAIP) = (Self.version(.cifp), Self.freshVersion(.openaip, dataset: "US"))
       let aboveGround: Value = .object(["unit": "ft", "datum": "AGL", "value": .int(10_000)])
       var heights = Self.communityAirspace(
-        openAIP, "oa-agl", country: "US", type: "CTR", icaoClass: "B", band: nil)
+        openAIP, "oa-agl", country: "US", type: "CTA", icaoClass: "E", band: nil)
       (heights.data["lower_limit"], heights.data["upper_limit"]) = (Band.ground, aboveGround)
       try await store.publish(
         [cifp, openAIP],
@@ -350,7 +350,7 @@ extension `Transactional publication` {
             openAIP, "oa-tma", country: "DE", type: "TMA", icaoClass: "D", over: terminalArea,
             hole: controlZone, band: terminalBand),
           Self.communityAirspace(
-            openAIP, "oa-area", country: "DE", type: "other", icaoClass: "E", over: country),
+            openAIP, "oa-area", country: "DE", type: "CTA", icaoClass: "E", over: country),
           openFlightmapsArea(
             "ofm-tma", type: "TMA", icaoClass: "D", over: terminalArea, band: terminalBand),
           openFlightmapsArea("ofm-container", type: "TMA", over: country, band: nil),

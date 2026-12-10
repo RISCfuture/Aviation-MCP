@@ -64,11 +64,11 @@ extension CompositeQuery {
   }
 
   /// Whether the profiles `a` and `c` carry one designation, or one of them accepts any within
-  /// its family. A prohibited, restricted or danger area is never taken for a copy of another
-  /// designation.
+  /// its family, or `a` states none and so is a vaguer copy of the better `c`. A prohibited,
+  /// restricted or danger area is never taken for a copy of another designation.
   private static var sharesDesignation: SQLQueryString {
     """
-    ((a.designation IS NOT DISTINCT FROM c.designation
+    ((a.designation IS NOT DISTINCT FROM c.designation OR a.designation IS NULL
         OR a.designation = \(literal: AirspaceKind.anyDesignation)
         OR c.designation = \(literal: AirspaceKind.anyDesignation))
       AND (a.designation IS NULL OR a.designation NOT IN ('prohibited', 'restricted', 'danger')
@@ -121,12 +121,14 @@ extension CompositeQuery {
   }
 
   /// Whether the vertical bands of the profiles `a` and `c` describe one airspace, or `a`
-  /// publishes no limits and `c` publishes both.
+  /// publishes no limits and `c` publishes both. A limit that cannot be compared matches nothing,
+  /// which `LEAST` and `GREATEST` would otherwise skip.
   private static var sharesVerticalBand: SQLQueryString {
     let overlap: SQLQueryString = "(LEAST(a.ceiling, c.ceiling) - GREATEST(a.floor, c.floor))"
     return """
       ((a.limitless AND c.floor IS NOT NULL AND c.ceiling IS NOT NULL)
-        OR (\(overlap) > 0
+        OR (a.floor IS NOT NULL AND a.ceiling IS NOT NULL
+          AND c.floor IS NOT NULL AND c.ceiling IS NOT NULL AND \(overlap) > 0
           AND \(overlapsMostly(overlap, "(a.ceiling - a.floor)", "(c.ceiling - c.floor)"))))
       """
   }
