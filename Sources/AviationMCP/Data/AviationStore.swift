@@ -67,6 +67,7 @@ struct AviationStore: Sendable {
     reclaimsSpace: Bool = true
   ) async throws {
     try Self.validate(versions)
+    try await database.waitUntilSettled()
     try await database.withSQLTransaction { database in
       let sql = try database.sqlDatabase()
       try await sql.raw("SELECT pg_advisory_xact_lock(13799201)").run()
@@ -88,6 +89,7 @@ struct AviationStore: Sendable {
   }
 
   func purge() async throws {
+    try await database.waitUntilSettled()
     try await database.withSQLTransaction { database in
       let sql = try database.sqlDatabase()
       try await sql.raw("SELECT pg_advisory_xact_lock(13799201)").run()

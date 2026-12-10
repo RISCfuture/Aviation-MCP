@@ -10,6 +10,8 @@ enum StorageError: AviationStorageError, LocalizedError {
   /// No published source version holds records of the kinds.
   case noRecords([String])
   case expiredCursor
+  /// The database kept restarting or dropping connections instead of settling.
+  case databaseUnsettled
 
   var errorDescription: String? { "Aviation data request failed." }
 
@@ -24,6 +26,7 @@ enum StorageError: AviationStorageError, LocalizedError {
     case .noRecords(let kinds):
       "No published source holds \(kinds.joined(separator: ", ")) records."
     case .expiredCursor: "The query's source versions changed or expired. Restart the query."
+    case .databaseUnsettled: "The database did not settle after starting. Retry later."
     }
   }
 }
