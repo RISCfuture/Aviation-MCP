@@ -114,7 +114,7 @@ enum OpenAIPRecords {
     }
   }
 
-  private static func altitude(_ length: Measurement<UnitLength>, datum: String) -> Value {
+  static func altitude(_ length: Measurement<UnitLength>, datum: String) -> Value {
     .object([
       "value": .int(Int(length.converted(to: .feet).value.rounded())), "unit": "ft",
       "datum": .string(datum)

@@ -1,6 +1,7 @@
 import Foundation
 import MCP
 import SwiftACD
+import SwiftAIXM
 import SwiftNASR
 import SwiftOpenAIP
 import Testing
@@ -36,10 +37,7 @@ extension `Normalized source imports` {
   }
 
   private func release(_ source: SourceName, dataset: String = "") throws -> AIXMImporter.Release {
-    let start = try #require(ISO8601DateFormatter().date(from: "2026-11-26T00:00:00Z"))
-    return .init(
-      source: source, dataset: dataset, cycle: "2612", effectiveFrom: start,
-      effectiveUntil: start.addingTimeInterval(28 * 86400))
+    .init(source: source, dataset: dataset, cycle: try #require(AIRACCycle(identifier: "2612")))
   }
 
   @Test
@@ -55,6 +53,32 @@ extension `Normalized source imports` {
     let validation = try #require(batch.versions.first?.validation)
     #expect(validation["terms"]?.objectValue?["attribution"] != nil)
     #expect(batch.versions.first?.source == .ukAIP)
+    #expect(batch.versions.first?.effectiveFrom == AIRACCycle(identifier: "2612")?.effectiveDate)
+    let frequencies = try #require(airport.data["frequencies"]?.arrayValue)
+    #expect(frequencies.first?.objectValue?["facility"] == "SOUTHEND TOWER")
+    #expect(frequencies.first?.objectValue?["uses"] == ["TWR"])
+  }
+
+  @Test
+  func `normalizes UK localizers, designated points and airspace onto the shared record shapes`()
+    throws
+  {
+    let batch = try AIXMImporter.parse(
+      fixtureURL("uk-aip-egmc", "xml"), release: release(.ukAIP))
+    let localizer = try #require(batch.records.first { $0.kind == "ils" && $0.identifier == "IND" })
+    #expect(localizer.airport == "EGMC")
+    #expect(localizer.data["runway"] == "23")
+    #expect(localizer.data["localizer_frequency"]?.objectValue?["value"] == 111.35)
+    #expect(localizer.country == "GB")
+    let fix = try #require(batch.records.first { $0.kind == "fix" })
+    #expect(fix.identifier == "SODVU")
+    let zone = try #require(batch.records.first { $0.identifier == "EGMC002" })
+    #expect(zone.kind == "airspace")
+    #expect(zone.data["airspace_type"] == "CTR")
+    #expect(zone.data["lower_limit"] == ["reference": "ground"])
+    #expect(zone.data["upper_limit"]?.objectValue?["datum"] == "MSL")
+    #expect(zone.geometry?.objectValue?["type"] == "MultiPolygon")
+    #expect(zone.country == "GB")
   }
 
   @Test
@@ -81,6 +105,17 @@ extension `Normalized source imports` {
     let obstacle = try #require(batch.records.first { $0.kind == "obstacle" })
     #expect(obstacle.country == nil)
     #expect(batch.versions.first?.dataset == "ljla")
+    let reporting = try #require(batch.records.first { $0.kind == "reporting_point" })
+    #expect(reporting.identityKeys == ["reporting_point:SI:W1"])
+    #expect(reporting.airport == "LJLJ")
+    #expect(reporting.data["compulsory"] == true)
+    let navaid = try #require(batch.records.first { $0.kind == "navaid" && $0.identifier == "LBL" })
+    #expect(navaid.data["facility_type"] == "VOR_DME")
+    #expect(navaid.data["channel"] == "119X")
+    let restricted = try #require(batch.records.first { $0.kind == "airspace" })
+    #expect(restricted.data["upper_limit"]?.objectValue?["unit"] == "flight_level")
+    let tower = try #require(airports.first { $0.identifier == "LJPZ" }?.data["frequencies"])
+    #expect(tower.arrayValue?.first?.objectValue?["frequency"]?.objectValue?["value"] == 124.88)
   }
 
   @Test
@@ -107,7 +142,9 @@ extension `Normalized source imports` {
     let after = try #require(ISO8601DateFormatter().date(from: "2026-11-26T00:00:00Z"))
     #expect(
       try SourceDiscovery.openFlightmaps(region: "lf", at: after).map(\.cycle).first == "2612")
-    #expect(Set(SourceDiscovery.openFlightmapsRegions) == Set(AIXMCountries.regions.keys))
+    #expect(
+      Set(SourceDiscovery.openFlightmapsRegions)
+        == Set(OpenFlightmapsRegion.allCases.map(\.rawValue)))
     #expect(throws: SourceDiscoveryError.self) {
       try SourceDiscovery.openFlightmaps(region: "xx", at: now)
     }

@@ -420,8 +420,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RISCfuture/SwiftAIXM.git",
       "state" : {
-        "revision" : "3d8b8d6ccb5bdc25e99b96611ac4938b18782611",
-        "version" : "1.0.0"
+        "revision" : "451fa6eef7a9dd32423c52dff1def10a08114ba1",
+        "version" : "1.1.0"
       }
     },
     {

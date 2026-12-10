@@ -1,6 +1,7 @@
 import Fluent
 import Foundation
 import MCP
+import SwiftAIXM
 import Vapor
 import ZIPFoundation
 
@@ -95,7 +96,7 @@ enum RemoteIngestion {
 
   private static func hasValidDataset(_ download: SourceDownload) -> Bool {
     download.source == "ofm"
-      ? download.dataset.map(SourceDiscovery.openFlightmapsRegions.contains) == true
+      ? download.dataset.flatMap(OpenFlightmapsRegion.init(rawValue:)) != nil
       : download.dataset == nil
   }
 
@@ -130,28 +131,11 @@ enum RemoteIngestion {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: directory) }
-    let (archive, received) = try await fetch(download, to: directory)
-    let batch: StagedImport
-    switch download.source {
-    case "nasr": batch = try await NASRImporter.parse(archive)
-    case "cifp":
-      batch = try await CIFPImporter.parse(extract(archive, named: "FAACIFP18", to: directory))
-    case "dof":
-      batch = try await DOFImporter.parse(
-        extract(archive, named: "DOF.DAT", to: directory),
-        effectiveFrom: effectiveFrom(of: download), effectiveUntil: effectiveUntil(of: download))
-    case "uk_aip", "uk_obstacles":
-      let file = try await extractedFile(
-        in: archive, to: directory, matching: natsEntryPrefix(download))
-      batch = try parseAIXM(download, file: file)
-    case "ofm": batch = try parseAIXM(download, file: archive)
-    case "aircraft":
-      batch = try await AircraftImporter.parse(
-        directory: directory, release: download.cycle, publishedAt: effectiveFrom(of: download))
-    case "ourairports":
-      batch = try await OurAirportsImporter.parse(
-        directory: directory, release: download.cycle, publishedAt: effectiveFrom(of: download))
-    default: throw StorageError.invalidImport("Unknown source.")
+    let (batch, received): (StagedImport, SourceDownload)
+    if let source = AIXMSource(download) {
+      (batch, received) = try await stageAIXM(download, source: source, in: directory)
+    } else {
+      (batch, received) = try await stageArchive(download, in: directory)
     }
     let versions = try batch.versions.map { version in
       guard version.effectiveFrom.ISO8601Format() == download.effectiveFrom,
@@ -165,6 +149,67 @@ enum RemoteIngestion {
       return version
     }
     return StagedImport(versions: versions, records: batch.records)
+  }
+
+  /// Downloads a release of an AIXM source and parses it, with the validators of the copy received.
+  private static func stageAIXM(
+    _ download: SourceDownload, source: AIXMSource, in directory: URL
+  ) async throws -> (StagedImport, SourceDownload) {
+    guard let name = SourceName(rawValue: download.source),
+      let cycle = AIRACCycle(identifier: download.cycle)
+    else { throw StorageError.sourceRejected("AIXM release boundaries are invalid.") }
+    let file = directory.appendingPathComponent("source.xml")
+    let release: AIXMRelease
+    do {
+      let downloader = AIXMDownloader()
+      release = try await downloader.release(of: source, for: cycle)
+      try await downloader.download(release, to: file)
+    } catch AIXMDownloadError.notPublished {
+      throw StorageError.sourceRejected(
+        "The \(source.name) data set for cycle \(cycle.identifier) is not published; check it again."
+      )
+    } catch {
+      throw StorageError.sourceRejected("The source download failed: \(error.localizedDescription)")
+    }
+    var received = download
+    received.etag = release.entityTag
+    received.lastModified = release.lastModified.map(httpDate)
+    let batch = try AIXMImporter.parse(
+      file, release: .init(source: name, dataset: download.dataset ?? "", cycle: cycle))
+    return (batch, received)
+  }
+
+  /// A date as an HTTP `Last-Modified` header spells it.
+  private static func httpDate(_ date: Date) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.timeZone = TimeZone(secondsFromGMT: 0)
+    formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+    return formatter.string(from: date)
+  }
+
+  private static func stageArchive(
+    _ download: SourceDownload, in directory: URL
+  ) async throws -> (StagedImport, SourceDownload) {
+    let (archive, received) = try await fetch(download, to: directory)
+    let batch: StagedImport
+    switch download.source {
+    case "nasr": batch = try await NASRImporter.parse(archive)
+    case "cifp":
+      batch = try await CIFPImporter.parse(extract(archive, named: "FAACIFP18", to: directory))
+    case "dof":
+      batch = try await DOFImporter.parse(
+        extract(archive, named: "DOF.DAT", to: directory),
+        effectiveFrom: effectiveFrom(of: download), effectiveUntil: effectiveUntil(of: download))
+    case "aircraft":
+      batch = try await AircraftImporter.parse(
+        directory: directory, release: download.cycle, publishedAt: effectiveFrom(of: download))
+    case "ourairports":
+      batch = try await OurAirportsImporter.parse(
+        directory: directory, release: download.cycle, publishedAt: effectiveFrom(of: download))
+    default: throw StorageError.invalidImport("Unknown source.")
+    }
+    return (batch, received)
   }
 
   /// Downloads the release and returns it with the validators of the copy received. The FAA's CDN
@@ -200,7 +245,6 @@ enum RemoteIngestion {
     switch download.source {
     case "aircraft": "FAA.xlsx"
     case "ourairports": "airports.csv"
-    case "ofm": "source.ofmx"
     default: "source.zip"
     }
   }
@@ -245,23 +289,6 @@ enum RemoteIngestion {
         "Distribution must contain exactly one \(matching.description) file.")
     }
     return file
-  }
-
-  private static func natsEntryPrefix(_ download: SourceDownload) -> (String, (String) -> Bool) {
-    let prefix = download.source == "uk_aip" ? "EG_AIP_DS_FULL_" : "EG_OBS_DS_AREA1_FULL_"
-    return ("\(prefix)*.xml", { $0.hasPrefix(prefix) && $0.hasSuffix(".xml") })
-  }
-
-  private static func parseAIXM(_ download: SourceDownload, file: URL) throws -> StagedImport {
-    guard let source = SourceName(rawValue: download.source),
-      let start = ISO8601DateFormatter().date(from: download.effectiveFrom),
-      let endText = download.effectiveUntil, let end = ISO8601DateFormatter().date(from: endText)
-    else { throw StorageError.sourceRejected("AIXM release boundaries are invalid.") }
-    return try AIXMImporter.parse(
-      file,
-      release: .init(
-        source: source, dataset: download.dataset ?? "", cycle: download.cycle,
-        effectiveFrom: start, effectiveUntil: end))
   }
 
   private static func revision(_ source: String) -> String {

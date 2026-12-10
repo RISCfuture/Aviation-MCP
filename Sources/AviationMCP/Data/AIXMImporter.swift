@@ -2,38 +2,60 @@ import Foundation
 import MCP
 import SwiftAIXM
 
-/// Normalizes the airports and obstacles of an AIXM 5.1 or OFMX data set into one source version.
+/// Normalizes the airports, navigation aids, designated points, airspace and obstacles of an AIXM
+/// 5.1 or OFMX data set into one source version.
 enum AIXMImporter {
-  static let revision = "aixm-adapter-3/swiftaixm-1.0.0"
+  static let revision = "aixm-adapter-4/swiftaixm-1.1.0"
 
   private static let polygonMinimumPositions = 4
 
-  /// One published data set: the cycle it belongs to and the dates it is effective.
+  /// One published data set: the AIRAC cycle it belongs to, which dates it unless the data set
+  /// states its own effective period.
   struct Release: Sendable {
     let source: SourceName
     /// The open flightmaps region; empty for sources that are not partitioned.
     var dataset = ""
-    let cycle: String
-    let effectiveFrom: Date
-    let effectiveUntil: Date
+    let cycle: AIRACCycle
   }
 
-  /// Reads the data set at `file`, resolving time-sliced features on the release's first day.
+  /// What the records of one data set are normalized against.
+  struct Context {
+    let version: UUID
+    let fallbackCountry: String?
+    /// The identifier of each airport, by feature id.
+    let airports: [String: String]
+    /// The designator of each runway direction, by feature id.
+    let runwayEnds: [String: String]
+  }
+
+  /// Reads the data set at `file`, resolving time-sliced features on the cycle's effective date.
   static func parse(_ file: URL, release: Release) throws -> StagedImport {
     var diagnostics = ImportDiagnostics()
-    let dataset = try read(file, effectiveDate: release.effectiveFrom) { error in
+    let dataset = try read(file, cycle: release.cycle) { error in
       diagnostics.record(error, details: ["phase": "parsing"])
     }
-    let countries = AIXMCountries.countries(of: release.source, dataset: release.dataset)
+    guard let effectiveFrom = dataset.effectiveFrom, let effectiveUntil = dataset.effectiveUntil
+    else { throw StorageError.sourceRejected("The data set has no effective period.") }
+    let countries = try countries(of: release)
     var version = SourceVersion(
-      id: UUID(), source: release.source, dataset: release.dataset, cycle: release.cycle,
-      effectiveFrom: release.effectiveFrom, effectiveUntil: release.effectiveUntil,
+      id: UUID(), source: release.source, dataset: release.dataset,
+      cycle: release.cycle.identifier, effectiveFrom: effectiveFrom, effectiveUntil: effectiveUntil,
       checksum: Normalization.checksum(try Data(contentsOf: file, options: .mappedIfSafe)),
       parserRevision: revision, validated: true)
-    let fallback = fallbackCountry(of: release, countries: countries)
+    let context = Context(
+      version: version.id, fallbackCountry: fallbackCountry(of: release, countries: countries),
+      airports: Dictionary(
+        dataset.airports.map { ($0.id, $0.ICAOIdentifier ?? $0.designator) },
+        uniquingKeysWith: { first, _ in first }),
+      runwayEnds: Dictionary(
+        dataset.airports.flatMap(\.runways).flatMap(\.directions).map { ($0.id, $0.designator) },
+        uniquingKeysWith: { first, _ in first }))
     let records =
-      airportRecords(dataset, version: version.id, fallbackCountry: fallback, &diagnostics)
-      + obstacleRecords(dataset, version: version.id, fallbackCountry: fallback, &diagnostics)
+      airportRecords(dataset, context, &diagnostics)
+      + navaidRecords(dataset, context, &diagnostics)
+      + designatedPointRecords(dataset, context, &diagnostics)
+      + airspaceRecords(dataset, context, &diagnostics)
+      + obstacleRecords(dataset, context, &diagnostics)
     guard !records.isEmpty else {
       throw StorageError.sourceRejected("The \(release.source.rawValue) data set has no records.")
     }
@@ -41,6 +63,14 @@ enum AIXMImporter {
       metadata(release, format: dataset.format, countries: countries)
     ) { _, new in new }
     return StagedImport(versions: [version], records: records)
+  }
+
+  /// The ISO 3166 countries the release's source covers.
+  private static func countries(of release: Release) throws -> [String] {
+    guard let source = AIXMSource(release.source, dataset: release.dataset) else {
+      throw StorageError.sourceRejected("\(release.source.rawValue) is not an AIXM source.")
+    }
+    return source.countries.map(\.identifier)
   }
 
   /// The country of records that name none: the sole country of a national publication. An open
@@ -51,11 +81,12 @@ enum AIXMImporter {
   }
 
   private static func read(
-    _ file: URL, effectiveDate: Date, report: (any Error) -> Void
+    _ file: URL, cycle: AIRACCycle, report: (any Error) -> Void
   ) throws -> AIXMDataset {
     do {
       return try withoutActuallyEscaping(report) {
-        try AIXMDataset(url: file, effectiveDate: effectiveDate, errorCallback: $0)
+        try AIXMDataset(
+          url: file, cycle: cycle, effectiveDate: cycle.effectiveDate, errorCallback: $0)
       }
     } catch {
       throw StorageError.sourceRejected(error.localizedDescription)
@@ -77,13 +108,13 @@ enum AIXMImporter {
 
 extension AIXMImporter {
   private static func airportRecords(
-    _ dataset: AIXMDataset, version: UUID, fallbackCountry: String?,
-    _ diagnostics: inout ImportDiagnostics
+    _ dataset: AIXMDataset, _ context: Context, _ diagnostics: inout ImportDiagnostics
   ) -> [AviationRecord] {
     diagnostics.recover(dataset.airports, kind: "airport", identifier: \.id) { airport in
-      let country = AIXMCountries.country(
-        icao: airport.ICAOIdentifier, fallback: fallbackCountry)
-      return airportRecord(airport, version: version, country: country)
+      let country =
+        airport.country?.identifier
+        ?? AIXMCountries.country(icao: airport.ICAOIdentifier, fallback: context.fallbackCountry)
+      return airportRecord(airport, version: context.version, country: country)
     }
   }
 
@@ -105,7 +136,9 @@ extension AIXMImporter {
       "magnetic_variation_deg": airport.magneticVariation.map(degrees),
       "maximum_runway_length_ft": airport.runways.compactMap(\.length).map(feet).max()
         .map { .int(Int($0.rounded())) },
-      "runways": .array(airport.runways.map(runway))
+      "runways": .array(airport.runways.map(runway)),
+      "frequencies": airport.radioServices.isEmpty
+        ? nil : .array(airport.radioServices.flatMap(frequencies))
     ])
     assignIdentity(&record, keys: airportKeys(airport, country: country), country: country)
     return record
@@ -118,8 +151,20 @@ extension AIXMImporter {
     return country.map { ["lid:\($0):\(airport.designator.uppercased())"] } ?? []
   }
 
+  /// One frequency entry for each channel of a radio service.
+  private static func frequencies(_ service: RadioService) -> [Value] {
+    service.channels.map { channel in
+      Normalization.object([
+        "facility": (channel.callSign ?? service.callSign).map(Value.string),
+        "frequency": OpenAIPRecords.hertz(channel.frequency),
+        "reception_frequency": channel.receptionFrequency.flatMap(OpenAIPRecords.hertz),
+        "uses": service.type.map { .array([.string($0.rawValue)]) }
+      ])
+    }
+  }
+
   /// Stores a record's cross-source identity keys and ISO 3166 country.
-  private static func assignIdentity(
+  static func assignIdentity(
     _ record: inout AviationRecord, keys: [String], country: String?
   ) {
     record.identityKeys = keys
@@ -156,26 +201,25 @@ extension AIXMImporter {
     length.map { .int(Int(feet($0).rounded())) }
   }
 
-  private static func feet(_ length: Measurement<UnitLength>) -> Double {
+  static func feet(_ length: Measurement<UnitLength>) -> Double {
     length.converted(to: .feet).value
   }
 
-  private static func degrees(_ angle: Measurement<UnitAngle>) -> Value {
+  static func degrees(_ angle: Measurement<UnitAngle>) -> Value {
     .double(angle.converted(to: .degrees).value)
   }
 
-  private static func point(_ location: SwiftAIXM.Location) -> Value {
+  static func point(_ location: SwiftAIXM.Location) -> Value {
     Normalization.point(latitude: location.latitudeDeg, longitude: location.longitudeDeg)
   }
 }
 
 extension AIXMImporter {
   private static func obstacleRecords(
-    _ dataset: AIXMDataset, version: UUID, fallbackCountry: String?,
-    _ diagnostics: inout ImportDiagnostics
+    _ dataset: AIXMDataset, _ context: Context, _ diagnostics: inout ImportDiagnostics
   ) -> [AviationRecord] {
     diagnostics.recover(dataset.obstacles, kind: "obstacle", identifier: \.id) { obstacle in
-      try obstacleRecord(obstacle, version: version, country: fallbackCountry)
+      try obstacleRecord(obstacle, version: context.version, country: context.fallbackCountry)
     }
   }
 
@@ -224,10 +268,17 @@ extension AIXMImporter {
   }
 
   private static func polygon(_ locations: [SwiftAIXM.Location]) -> Value? {
+    guard !locations.isEmpty else { return nil }
+    guard let ring = closedRing(locations) else { return lineString(locations) }
+    return .object(["type": "Polygon", "coordinates": .array([ring])])
+  }
+
+  /// The GeoJSON positions of a ring closed on its first position, or `nil` when it has too few
+  /// positions to enclose an area.
+  static func closedRing(_ locations: [SwiftAIXM.Location]) -> Value? {
     guard let first = locations.first else { return nil }
     let closed = locations.last == first ? locations : locations + [first]
-    guard closed.count >= polygonMinimumPositions else { return lineString(locations) }
-    return .object(["type": "Polygon", "coordinates": .array([positions(closed)])])
+    return closed.count >= polygonMinimumPositions ? positions(closed) : nil
   }
 
   private static func positions(_ locations: [SwiftAIXM.Location]) -> Value {
