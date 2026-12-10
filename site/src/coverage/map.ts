@@ -17,6 +17,7 @@ const worldBounds: [[number, number], [number, number]] = [
   [180, 84],
 ];
 const fullCircle = 360;
+const restLongitude = 10;
 const worldFit = { padding: 20, animate: false };
 const palette = {
   background: "#07110f",
@@ -102,7 +103,10 @@ function fitWorld(map: MapLibreMap) {
   const bounds = map.getBounds();
   const span = bounds.getEast() - bounds.getWest();
   if (span > fullCircle)
-    map.jumpTo({ zoom: map.getZoom() + Math.log2(span / fullCircle) });
+    map.jumpTo({
+      zoom: map.getZoom() + Math.log2(span / fullCircle),
+      center: [restLongitude, map.getCenter().lat],
+    });
 }
 
 /** Refits the whole world when the container resizes, until the visitor moves the map. */
