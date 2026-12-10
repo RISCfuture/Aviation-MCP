@@ -4,7 +4,8 @@
  * - `src/coverage/openaip-countries.json`, the countries OpenAIP publishes exports for, read from
  *   its export bucket listing (the filename prefix of each `xx_apt.json` and its siblings).
  * - `public/coverage/countries.geojson`, Natural Earth admin-0 country boundaries (public domain),
- *   simplified and keyed by ISO 3166-1 alpha-2 code.
+ *   simplified and keyed by ISO 3166-1 alpha-2 code, plus a point marker for each covered place the
+ *   boundaries lack.
  *
  * Run with `pnpm coverage:generate`. The output is committed.
  */
@@ -20,6 +21,22 @@ const exportKey = /^([a-z]{2})_(?:apt|asp|nav|rpp|obs)\.json$/;
 const isoOverrides: Record<string, string> = {
   Somaliland: "SO",
   "N. Cyprus": "CY",
+};
+/**
+ * Places Natural Earth's admin-0 countries lack, drawn as point markers so they still highlight.
+ * Each is [longitude, latitude, name].
+ */
+const markers: Record<string, [number, number, string]> = {
+  BQ: [-68.26, 12.18, "Bonaire, Sint Eustatius and Saba"],
+  CC: [96.87, -12.17, "Cocos (Keeling) Islands"],
+  CX: [105.69, -10.49, "Christmas Island"],
+  GF: [-53.1, 3.9, "French Guiana"],
+  GI: [-5.35, 36.14, "Gibraltar"],
+  GP: [-61.55, 16.25, "Guadeloupe"],
+  MQ: [-61.02, 14.64, "Martinique"],
+  RE: [55.54, -21.12, "Réunion"],
+  UM: [166.65, 19.28, "U.S. Minor Outlying Islands"],
+  YT: [45.15, -12.83, "Mayotte"],
 };
 const simplifyTolerance = 0.035;
 const coordinatePrecision = 2;
@@ -146,13 +163,35 @@ function countryFeature(feature: NaturalEarthFeature) {
   };
 }
 
-async function countryBoundaries() {
+function markerFeature([iso, [longitude, latitude, name]]: [
+  string,
+  [number, number, string],
+]) {
+  return {
+    type: "Feature",
+    properties: { iso, name },
+    geometry: { type: "Point", coordinates: [longitude, latitude] },
+  };
+}
+
+async function countryBoundaries(covered: readonly string[]) {
   const collection = JSON.parse(await fetchText(naturalEarth)) as {
     features: NaturalEarthFeature[];
   };
+  const polygons = collection.features.map(countryFeature);
+  const drawn = new Set(polygons.map((feature) => feature.properties.iso));
+  const undrawn = covered.filter((iso) => !drawn.has(iso));
+  const unmarked = undrawn.filter((iso) => !(iso in markers));
+  if (unmarked.length)
+    throw new Error(`Add marker coordinates for ${unmarked.join(", ")}`);
   return {
     type: "FeatureCollection",
-    features: collection.features.map(countryFeature),
+    features: [
+      ...polygons,
+      ...Object.entries(markers)
+        .filter(([iso]) => !drawn.has(iso))
+        .map(markerFeature),
+    ],
   };
 }
 
@@ -170,6 +209,6 @@ await write(
 );
 await write(
   "public/coverage/countries.geojson",
-  JSON.stringify(await countryBoundaries()),
+  JSON.stringify(await countryBoundaries(countries)),
 );
 console.log(`${countries.length} OpenAIP countries`);

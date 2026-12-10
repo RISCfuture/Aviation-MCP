@@ -249,7 +249,9 @@ test.describe("coverage map", () => {
 
     await page.getByRole("button", { name: "NATS UK AIP" }).focus();
     await expect(coverage).toHaveAttribute("data-highlighted-source", "uk-aip");
-    expect(await highlighted()).toEqual(["GB"]);
+    expect(await highlighted()).toEqual(
+      expect.arrayContaining(["GB", "JE", "GG", "IM"]),
+    );
 
     await page.getByRole("button", { name: "OurAirports" }).click();
     await page.mouse.move(0, 0);
@@ -269,6 +271,18 @@ test.describe("coverage map", () => {
       .getByRole("button", { name: "FAA Aircraft Characteristics" })
       .focus();
     expect(await highlighted()).toEqual([]);
+  });
+
+  test("keeps the map in view while the list scrolls", async ({ page }) => {
+    await stubMapStyle(page);
+    await page.goto("/");
+    await waitForCoverageMap(page);
+    await page
+      .locator('#coverage [data-source="ourairports"]')
+      .evaluate((item) =>
+        item.scrollIntoView({ behavior: "instant", block: "end" }),
+      );
+    await expect(page.locator("#coverage-map")).toBeInViewport({ ratio: 1 });
   });
 
   test("loads its map without Content-Security-Policy violations", async ({

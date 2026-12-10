@@ -1013,10 +1013,12 @@ code {
     z-index: 1;
     padding-block: 12px;
     background: var(--ink);
+    box-shadow: 0 0 0 100vmax var(--ink);
+    clip-path: inset(0 -100vmax);
   }
 
   .coverage-map {
-    height: 320px;
+    height: min(35vh, 320px);
     min-height: 0;
   }
 
@@ -1089,7 +1091,7 @@ code {
   }
 
   .coverage-map {
-    height: 220px;
+    height: min(35vh, 240px);
   }
 
   .map-hint {

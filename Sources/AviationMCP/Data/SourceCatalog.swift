@@ -33,6 +33,7 @@ extension SourceName {
     "class_b", "class_c", "class_d", "restricted", "prohibited", "warning", "alert"
   ]
   static let unitedStatesAndTerritories: Set<String> = ["US", "PR", "GU", "VI", "AS", "MP", "UM"]
+  private static let unitedKingdomAndCrownDependencies: Set<String> = ["GB", "JE", "GG", "IM"]
 
   var authority: SourceAuthority {
     switch self {
@@ -78,7 +79,9 @@ extension SourceName {
         countries: Self.unitedStatesAndTerritories, exhaustive: false,
         exhaustiveClasses: kind == "airspace" ? Self.faaAirspaceClasses : [])
     case .ukAIP:
-      SourceCoverage(countries: kind == "obstacle" ? [] : ["GB"], exhaustive: false)
+      SourceCoverage(
+        countries: kind == "obstacle" ? [] : Self.unitedKingdomAndCrownDependencies,
+        exhaustive: false)
     case .ukObstacles:
       SourceCoverage(countries: kind == "obstacle" ? ["GB"] : [], exhaustive: false)
     case .aircraft, .ourairports, .openaip, .ofm: SourceCoverage(countries: nil, exhaustive: false)

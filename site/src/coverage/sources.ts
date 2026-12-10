@@ -10,7 +10,7 @@ export interface CoverageSource {
   countries: readonly string[] | "worldwide";
 }
 
-const unitedStates = ["US", "PR", "GU", "VI", "AS", "MP"];
+const unitedStates = ["US", "PR", "GU", "VI", "AS", "MP", "UM"];
 
 /** Countries of the open flightmaps regions, from SwiftAIXM's `OpenFlightmapsRegion.countries`. */
 const openFlightmapsCountries = [
@@ -45,7 +45,11 @@ export const coverageSources: readonly CoverageSource[] = [
   { id: "cifp", authority: "official", countries: unitedStates },
   { id: "dof", authority: "official", countries: unitedStates },
   { id: "aircraft", authority: "official", countries: [] },
-  { id: "uk-aip", authority: "official", countries: ["GB"] },
+  {
+    id: "uk-aip",
+    authority: "official",
+    countries: ["GB", "JE", "GG", "IM"],
+  },
   { id: "uk-obstacles", authority: "official", countries: ["GB"] },
   { id: "ofm", authority: "community", countries: openFlightmapsCountries },
   { id: "openaip", authority: "community", countries: openAIPCountries },
