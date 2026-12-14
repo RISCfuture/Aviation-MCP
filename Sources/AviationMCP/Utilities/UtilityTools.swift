@@ -12,6 +12,7 @@ struct UtilityTools: Sendable {
     case .magneticVariation: try await MagneticVariationTool(store: store).call(arguments)
     case .getDaylight: try await DaylightTool(store: store).call(arguments)
     case .runwayWind: try await RunwayWindTool(store: store, weather: weather).call(arguments)
+    case .atmosphere: try await AtmosphereTool(store: store, weather: weather).call(arguments)
     default: throw MCPError.invalidParams("\(tool.rawValue) is not a utility tool")
     }
   }

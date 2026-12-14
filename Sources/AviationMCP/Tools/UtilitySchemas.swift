@@ -42,4 +42,25 @@ enum UtilitySchemas {
       0...360, "Supplied wind direction, from, degrees magnetic (as ATIS and towers give it)."),
     "wind_gust_kt": ToolSchemas.number(0...200, "Supplied gust speed, knots.")
   ]
+  static let atmosphere: [String: Value] = [
+    "airport": ToolSchemas.text(
+      "Airport whose elevation and reported temperature, dewpoint and altimeter setting to use. "
+        + "Supplied values replace reported ones."),
+    "record_id": Common.recordID,
+    "time": ToolSchemas.date("Instant whose reported or forecast weather to use; defaults to now."),
+    "pressure_altitude_ft": ToolSchemas.number(
+      -2_000...65_617, "Pressure altitude, feet, such as a flight level times 100. Without airport."
+    ),
+    "altitude_ft": ToolSchemas.number(
+      -2_000...65_617,
+      "Field elevation or indicated altitude, feet MSL, with an altimeter setting. Without "
+        + "airport."),
+    "altimeter_inhg": ToolSchemas.number(25...33, "Altimeter setting, inches of mercury."),
+    "altimeter_hpa": ToolSchemas.number(850...1_100, "Altimeter setting (QNH), hectopascals."),
+    "temperature_c": ToolSchemas.number(-90...60, "Outside air temperature, °C."),
+    "dewpoint_c": ToolSchemas.number(-90...60, "Dewpoint, °C, to correct density for humidity."),
+    "cas_kt": ToolSchemas.number(0...660, "Calibrated airspeed to convert, knots."),
+    "tas_kt": ToolSchemas.number(0...1_200, "True airspeed to convert, knots."),
+    "mach": ToolSchemas.number(0...0.99, "Mach number to convert.")
+  ]
 }

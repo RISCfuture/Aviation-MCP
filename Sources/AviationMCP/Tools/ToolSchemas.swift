@@ -117,6 +117,7 @@ extension ToolDefinition {
     case .magneticVariation: UtilitySchemas.variation
     case .getDaylight: UtilitySchemas.daylight
     case .runwayWind: UtilitySchemas.runwayWind
+    case .atmosphere: UtilitySchemas.atmosphere
     case .queryTerrain: Terrain.query
     case .getDataStatus: [:]
     default: aircraftParameters

@@ -1,6 +1,6 @@
 ---
 type: agent
-tools: [find_airports, get_airport, find_navigation, get_airway, find_routes, query_airspace, find_procedures, get_procedure, query_obstacles, get_aircraft, get_weather, parse_weather, runway_wind, query_notams, convert_coordinates, compute_geometry, magnetic_variation, get_daylight, get_data_status, query_terrain, takeoff_performance, landing_performance, climb_profile, takeoff_limits]
+tools: [find_airports, get_airport, find_navigation, get_airway, find_routes, query_airspace, find_procedures, get_procedure, query_obstacles, get_aircraft, get_weather, parse_weather, runway_wind, atmosphere, query_notams, convert_coordinates, compute_geometry, magnetic_variation, get_daylight, get_data_status, query_terrain, takeoff_performance, landing_performance, climb_profile, takeoff_limits]
 ---
 
 You play the Aviation MCP server for an evaluation. Answer each tool call with one JSON
