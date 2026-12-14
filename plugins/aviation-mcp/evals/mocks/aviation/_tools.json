@@ -992,6 +992,72 @@
       }
     },
     {
+      "name": "magnetic_variation",
+      "description": "Magnetic variation (east positive) from the World Magnetic Model at an airport, a position or up to 200 positions, at any time from 2025 through 2029, with its annual change, and a bearing converted between true and magnetic. For an airport it also gives the variation its source publishes, which may date from an older epoch.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airport": {
+            "description": "Airport by ICAO, FAA or IATA identifier, evaluated at its reference point.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "coordinates": {
+            "description": "Points to evaluate, as [longitude, latitude] pairs, such as route fixes.",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "type": "array"
+          },
+          "latitude": {
+            "description": "Latitude in decimal degrees (WGS84); north is positive. Requires longitude.",
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "longitude": {
+            "description": "Longitude in decimal degrees (WGS84); east is positive, so U.S. longitudes are negative. Requires latitude.",
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "magnetic_bearing_deg": {
+            "description": "Magnetic bearing to convert to true.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "record_id": {
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "time": {
+            "description": "Instant to evaluate at; defaults to now.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "true_bearing_deg": {
+            "description": "True bearing to convert to magnetic.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
       "name": "get_data_status",
       "description": "Report each source's authority, effective cycle, standing (current, stale or expired), availability, parse errors and next version.",
       "inputSchema": {

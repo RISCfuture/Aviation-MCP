@@ -1,5 +1,5 @@
 {
-  "originHash" : "2cc02d6a180e4b3e675854dd653ce4b56a5eae45f8c0a03f11a4831299e7786c",
+  "originHash" : "43d83e8f15a2b56561ccb8629a199738846cdd57629747c071d0aaf3cb0bd517",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -449,6 +449,15 @@
       "state" : {
         "revision" : "5b166c0730dc3dd7ba85242ab2696556202d73a9",
         "version" : "1.1.0"
+      }
+    },
+    {
+      "identity" : "swiftgeomagnetism",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/RISCfuture/SwiftGeomagnetism.git",
+      "state" : {
+        "revision" : "c5faad02e73a857d4e8ed708ebeaeb0acb6570d9",
+        "version" : "1.0.0"
       }
     },
     {
