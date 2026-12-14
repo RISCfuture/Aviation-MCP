@@ -27,6 +27,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   case runwayWind = "runway_wind"
   case atmosphere
   case coldTemperatureCorrection = "cold_temperature_correction"
+  case holdingEntry = "holding_entry"
   case getDataStatus = "get_data_status"
   case queryTerrain = "query_terrain"
   case takeoffPerformance = "takeoff_performance"
@@ -43,7 +44,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   var group: DomainGroup {
     switch self {
     case .findAirports, .getAirport: .airports
-    case .findNavigation, .getAirway, .findRoutes, .resolveRoute: .navigation
+    case .findNavigation, .getAirway, .findRoutes, .resolveRoute, .holdingEntry: .navigation
     case .queryAirspace: .airspace
     case .findProcedures, .getProcedure, .coldTemperatureCorrection: .procedures
     case .queryObstacles: .obstacles
@@ -122,7 +123,8 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .computeGeometry:
       "Compute WGS84 geodesic distances and initial true bearings, destination points, "
         + "or densified route paths."
-    case .magneticVariation, .getDaylight, .runwayWind, .atmosphere, .coldTemperatureCorrection:
+    case .magneticVariation, .getDaylight, .runwayWind, .atmosphere, .coldTemperatureCorrection,
+      .holdingEntry:
       utilityDescription
     case .getDataStatus:
       "Report each source's authority, effective cycle, standing (current, stale or expired), "
@@ -204,6 +206,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .runwayWind: "Get runway wind components"
     case .atmosphere: "Calculate density altitude and airspeeds"
     case .coldTemperatureCorrection: "Correct altitudes for cold temperature"
+    case .holdingEntry: "Get holding pattern entry"
     case .getDataStatus: "Get data availability and cycles"
     case .queryTerrain: "Query terrain elevations"
     case .takeoffPerformance: "Calculate takeoff performance"
