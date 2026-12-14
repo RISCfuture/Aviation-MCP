@@ -25,6 +25,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   case magneticVariation = "magnetic_variation"
   case getDaylight = "get_daylight"
   case runwayWind = "runway_wind"
+  case atmosphere
   case getDataStatus = "get_data_status"
   case queryTerrain = "query_terrain"
   case takeoffPerformance = "takeoff_performance"
@@ -46,7 +47,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .findProcedures, .getProcedure: .procedures
     case .queryObstacles: .obstacles
     case .getAircraft: .aircraft
-    case .getWeather, .parseWeather, .runwayWind: .weather
+    case .getWeather, .parseWeather, .runwayWind, .atmosphere: .weather
     case .queryNOTAMs: .notams
     case .convertCoordinates, .computeGeometry, .magneticVariation, .getDaylight: .geography
     case .getDataStatus: .status
@@ -120,24 +121,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .computeGeometry:
       "Compute WGS84 geodesic distances and initial true bearings, destination points, "
         + "or densified route paths."
-    case .magneticVariation:
-      "Magnetic variation (east positive) from the World Magnetic Model at an airport, a "
-        + "position or up to 200 positions, at any time from 2025 through 2029, with its annual "
-        + "change, and a bearing converted between true and magnetic. For an airport it also "
-        + "gives the variation its source publishes, which may date from an older epoch."
-    case .getDaylight:
-      "Sunrise, sunset, solar noon and civil, nautical and astronomical twilight at an airport "
-        + "or position for up to 7 local days, in UTC and local time, and the U.S. night "
-        + "periods each evening begins: 14 CFR 1.1 night (civil twilight; ICAO and EASA define "
-        + "night the same way), 61.57(b) passenger-currency night (1 h after sunset to 1 h "
-        + "before sunrise) and 91.209 position-light time (sunset to sunrise). Polar day and "
-        + "night are stated, not left blank."
-    case .runwayWind:
-      "Headwind (negative for a tailwind) and crosswind, steady and gusting, on every runway end "
-        + "of an airport, best end first, from the METAR or TAF wind at a time or a supplied "
-        + "wind. Reported winds are true and runway numbers magnetic; this resolves both, and "
-        + "takes a supplied ATIS or tower wind as magnetic when given that way. A variable wind "
-        + "is taken as a tailwind on every end."
+    case .magneticVariation, .getDaylight, .runwayWind, .atmosphere: utilityDescription
     case .getDataStatus:
       "Report each source's authority, effective cycle, standing (current, stale or expired), "
         + "availability, parse errors and next version."
@@ -216,6 +200,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .magneticVariation: "Get magnetic variation"
     case .getDaylight: "Get sunrise, sunset, twilight and night"
     case .runwayWind: "Get runway wind components"
+    case .atmosphere: "Calculate density altitude and airspeeds"
     case .getDataStatus: "Get data availability and cycles"
     case .queryTerrain: "Query terrain elevations"
     case .takeoffPerformance: "Calculate takeoff performance"

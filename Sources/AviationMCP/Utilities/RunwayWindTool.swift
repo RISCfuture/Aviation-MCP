@@ -47,22 +47,15 @@ struct RunwayWindTool: Sendable {
         speedKt: speed, gustKt: try arguments.number("wind_gust_kt", range: 0...200))
       return (wind, ["source": "supplied"])
     }
-    let point = try airport.position()
-    let found = try await weather.weather(
-      WeatherQuery(
-        station: airport.identifier, latitude: point.latitude, longitude: point.longitude,
-        instant: time, fields: Self.windFields, sources: nil))
-    let reported = ReportedWeather(found)
-    guard found.error == nil, let speed = reported.fields["wind_speed_kt"]?.value.number else {
+    let reported = try await AirportWeather(weather: weather).report(
+      Self.windFields, at: airport, time: time,
+      substitutes: "wind_speed_kt and a wind direction", into: &result)
+    guard let speed = reported.fields["wind_speed_kt"]?.value.number else {
       throw WeatherFailure(
         provider: "weather",
         reason: "No wind is reported or forecast for \(airport.identifier) at "
           + "\(time.ISO8601Format()). Supply wind_speed_kt and a wind direction instead.")
     }
-    result.sources += reported.sources
-    result.liveSources = reported.liveSources(for: Self.windFields)
-    result.warnings += reported.warnings
-    result.rateLimits = reported.rateLimits
     let wind = SurfaceWind(
       fromTrueDeg: reported.fields["wind_direction_true_deg"]?.value.number, speedKt: speed,
       gustKt: reported.fields["wind_gust_kt"]?.value.number)
