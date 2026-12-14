@@ -52,7 +52,8 @@ description: Brief an airport for a flight with Aviation MCP data — runways an
 6. **Procedures.** Call `find_procedures` with `airport`, by `procedure_type` (`approach`,
    `departure`, `arrival`). Circling approaches list no runway. If CIFP parse warnings
    appear, say procedures may be missing. Use `get_procedure` only for the ones the user
-   will fly.
+   will fly. When the field is colder than standard, call `cold_temperature_correction`
+   with `airport` and `procedure` for each approach the user will fly.
 7. **Airspace.** Call `query_airspace` with `latitude` and `longitude` from the airport's
    `geometry` in step 2 (GeoJSON order is longitude, latitude) and `radius_nm` 10, without
    `airport`, for the airspace over and around it. Add `altitude_ft` when a specific

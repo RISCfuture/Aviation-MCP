@@ -26,6 +26,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   case getDaylight = "get_daylight"
   case runwayWind = "runway_wind"
   case atmosphere
+  case coldTemperatureCorrection = "cold_temperature_correction"
   case getDataStatus = "get_data_status"
   case queryTerrain = "query_terrain"
   case takeoffPerformance = "takeoff_performance"
@@ -44,7 +45,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .findAirports, .getAirport: .airports
     case .findNavigation, .getAirway, .findRoutes, .resolveRoute: .navigation
     case .queryAirspace: .airspace
-    case .findProcedures, .getProcedure: .procedures
+    case .findProcedures, .getProcedure, .coldTemperatureCorrection: .procedures
     case .queryObstacles: .obstacles
     case .getAircraft: .aircraft
     case .getWeather, .parseWeather, .runwayWind, .atmosphere: .weather
@@ -121,7 +122,8 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .computeGeometry:
       "Compute WGS84 geodesic distances and initial true bearings, destination points, "
         + "or densified route paths."
-    case .magneticVariation, .getDaylight, .runwayWind, .atmosphere: utilityDescription
+    case .magneticVariation, .getDaylight, .runwayWind, .atmosphere, .coldTemperatureCorrection:
+      utilityDescription
     case .getDataStatus:
       "Report each source's authority, effective cycle, standing (current, stale or expired), "
         + "availability, parse errors and next version."
@@ -201,6 +203,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .getDaylight: "Get sunrise, sunset, twilight and night"
     case .runwayWind: "Get runway wind components"
     case .atmosphere: "Calculate density altitude and airspeeds"
+    case .coldTemperatureCorrection: "Correct altitudes for cold temperature"
     case .getDataStatus: "Get data availability and cycles"
     case .queryTerrain: "Query terrain elevations"
     case .takeoffPerformance: "Calculate takeoff performance"
@@ -220,8 +223,14 @@ enum ToolDefinition: String, CaseIterable, Sendable {
       name: rawValue, title: title, description: description, inputSchema: ToolSchemas.input(self),
       annotations: .init(
         title: title, readOnlyHint: true, destructiveHint: false, idempotentHint: true,
-        openWorldHint: [.weather, .notams, .terrain, .performance].contains(group)),
+        openWorldHint: fetchesLiveData),
       outputSchema: ToolSchemas.output)
+  }
+
+  /// Whether the tool reads services outside the published data, such as current weather.
+  var fetchesLiveData: Bool {
+    [.weather, .notams, .terrain, .performance].contains(group)
+      || self == .coldTemperatureCorrection
   }
 
   /// The sources whose published data holds records of the tool's kinds, best first.

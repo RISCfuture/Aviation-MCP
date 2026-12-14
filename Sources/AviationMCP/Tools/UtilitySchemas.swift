@@ -63,4 +63,24 @@ enum UtilitySchemas {
     "tas_kt": ToolSchemas.number(0...1_200, "True airspeed to convert, knots."),
     "mach": ToolSchemas.number(0...0.99, "Mach number to convert.")
   ]
+  static let coldTemperature: [String: Value] = [
+    "airport": ToolSchemas.text(
+      "Airport whose elevation and reported temperature to use, and whose procedure to correct."),
+    "record_id": Common.recordID,
+    "time": ToolSchemas.date(
+      "Instant whose reported or forecast temperature to use; defaults to now."),
+    "elevation_ft": ToolSchemas.number(
+      -1_500...45_000, "Field elevation, feet MSL; replaces the airport's."),
+    "temperature_c": ToolSchemas.number(
+      -90...60, "Field temperature, °C; replaces the reported one."),
+    "altitudes_ft": ToolSchemas.described(
+      [
+        "type": "array", "minItems": 1, "maxItems": 50,
+        "items": ["type": "number", "minimum": -1_500, "maximum": 45_000]
+      ], "Published altitudes to correct, feet MSL."),
+    "procedure": ToolSchemas.text(
+      "Procedure identifier at airport, as find_procedures gives it, such as R30-Y; every "
+        + "altitude restriction in its legs is corrected."),
+    "transition": ToolSchemas.text("Transition of procedure to include, such as OSI.")
+  ]
 }

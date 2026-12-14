@@ -3,9 +3,9 @@
 Swift 6.4/Vapor aviation server using the official MCP SDK's stateless Streamable
 HTTP transport at **<https://aviation-mcp.org/mcp>**.
 
-The server exposes 26 tools for airports, navigation, airspace, procedures,
-obstacles, aircraft, weather, runway wind components, density altitude and
-airspeed conversion, NOTAMs, geography, magnetic
+The server exposes 27 tools for airports, navigation, airspace, procedures,
+cold temperature altitude corrections, obstacles, aircraft, weather, runway wind
+components, density altitude and airspeed conversion, NOTAMs, geography, magnetic
 variation, daylight and regulatory night, terrain, Cirrus SF50 and SR22
 performance planning and source status, plus four deprecated `sf50_*` aliases of
 the performance tools that keep their SF50-only arguments and results for older

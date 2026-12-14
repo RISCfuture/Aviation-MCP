@@ -16,7 +16,7 @@ enum StandardAtmosphere {
   /// The highest altitude modeled: the top of the isothermal layer, 20 km.
   static let ceilingMeters = 20_000.0
 
-  private static let lapseRate = 0.0065
+  static let lapseRate = 0.0065
   private static let tropopauseMeters = 11_000.0
   private static let gasConstant = 287.052_87
   private static let gravity = 9.806_65

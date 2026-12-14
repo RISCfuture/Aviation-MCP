@@ -27,6 +27,14 @@ extension ToolDefinition {
         + "airport's reported temperature, dewpoint and altimeter setting or supplied values, "
         + "on the ICAO Standard Atmosphere to 65,617 ft. Converts an airspeed given as "
         + "calibrated, true or Mach to the others and equivalent airspeed, with compressibility."
+    case .coldTemperatureCorrection:
+      "Cold temperature corrections to add to published altitudes, or to every altitude "
+        + "restriction of an airport's procedure (an approach's or a departure's), for the "
+        + "field's reported or a supplied temperature below standard, by the ICAO PANS-OPS "
+        + "method: each altitude's correction, the corrected altitude and that rounded up to "
+        + "the next 100 ft. Corrections apply to heights above the field on its altimeter "
+        + "setting; the FAA requires them only at listed Cold Temperature Airports. Approach "
+        + "minimums are not in procedure data: pass the DA or MDA in altitudes_ft."
     default: ""
     }
   }

@@ -13,6 +13,8 @@ struct UtilityTools: Sendable {
     case .getDaylight: try await DaylightTool(store: store).call(arguments)
     case .runwayWind: try await RunwayWindTool(store: store, weather: weather).call(arguments)
     case .atmosphere: try await AtmosphereTool(store: store, weather: weather).call(arguments)
+    case .coldTemperatureCorrection:
+      try await ColdTemperatureTool(store: store, weather: weather).call(arguments)
     default: throw MCPError.invalidParams("\(tool.rawValue) is not a utility tool")
     }
   }
