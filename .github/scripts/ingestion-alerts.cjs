@@ -41,6 +41,35 @@ const UNATTEMPTED_RELEASE_STATUSES = new Set(["not validated", "pending"]);
 /** Job results that do not indicate a failure for jobs that may legitimately be skipped. */
 const OPTIONAL_JOB_RESULTS = new Set(["success", "skipped"]);
 
+/** The current and next published version of each source in the results of get_data_status. */
+function publishedVersions(statuses = []) {
+  return statuses.flatMap((source) =>
+    [source.version, source.nextVersion].filter(Boolean),
+  );
+}
+
+/** The published version of each dataset of a partitioned source, such as an OpenAIP country. */
+function datasetVersions(statuses = []) {
+  return statuses.flatMap((source) =>
+    (source.datasets ?? []).map((dataset) => dataset.version).filter(Boolean),
+  );
+}
+
+/**
+ * Whether a published version holds a discovered release. A snapshot without an expiry is
+ * identified by its cycle alone, because its host may serve identical content under a later
+ * Last-Modified time, which ingestion recognizes as already published.
+ */
+function publishes(version, release) {
+  return (
+    version.source === release.source &&
+    (version.cycle === release.cycle ||
+      version.validation?.download?.cycle === release.cycle) &&
+    (!release.effectiveUntil ||
+      Date.parse(version.effectiveFrom) === Date.parse(release.effectiveFrom))
+  );
+}
+
 /** Summarize every discovered release, including releases without a completed import. */
 function summarizeReleases(releases, reports, now, published = []) {
   return releases.map((release) => {
@@ -52,13 +81,8 @@ function summarizeReleases(releases, reports, now, published = []) {
           download.effectiveFrom === release.effectiveFrom,
       ),
     );
-    const version = published.find(
-      (candidate) =>
-        candidate.source === release.source &&
-        (candidate.cycle === release.cycle ||
-          candidate.validation?.download?.cycle === release.cycle) &&
-        Date.parse(candidate.effectiveFrom) ===
-          Date.parse(release.effectiveFrom),
+    const version = published.find((candidate) =>
+      publishes(candidate, release),
     );
     const parseErrors = version?.validation?.parse_errors?.count ?? 0;
     let status = report?.status ?? "not validated";
@@ -321,14 +345,12 @@ async function notify(
   now = Date.now(),
 ) {
   const statuses = readStatuses(core);
-  const published = (statuses ?? []).flatMap((source) =>
-    [source.version, source.nextVersion].filter(Boolean),
-  );
+  const published = publishedVersions(statuses);
   const releases = summarizeReleases(
     readArrays("checked"),
     readArrays("reports"),
     now,
-    published,
+    [...published, ...datasetVersions(statuses)],
   );
   const checked = checkedSources("checked");
   const due = dueSources(environment);
@@ -405,4 +427,11 @@ async function notify(
   core.warning(`Aviation data needs attention: ${run}`);
 }
 
-module.exports = { summarizeReleases, coverageProblems, jobProblems, notify };
+module.exports = {
+  publishedVersions,
+  datasetVersions,
+  summarizeReleases,
+  coverageProblems,
+  jobProblems,
+  notify,
+};

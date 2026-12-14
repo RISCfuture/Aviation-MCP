@@ -12,6 +12,8 @@ const { spawnSync } = require("node:child_process");
 const { test } = require("node:test");
 const { FAA_SOURCES } = require("./ingestion-plan.cjs");
 const {
+  publishedVersions,
+  datasetVersions,
   summarizeReleases,
   coverageProblems,
   notify,
@@ -51,6 +53,56 @@ test("identifies upcoming releases that failed or were never attempted", () => {
       { upcoming: false, status: "failure" },
       { upcoming: true, status: "not validated" },
       { upcoming: false, status: "success" },
+    ],
+  );
+});
+
+test("confirms snapshots served again under a later time and partitioned releases by their newest dataset", () => {
+  const snapshot = {
+    source: "aircraft",
+    cycle: "FAA-ACD-2025-01-03",
+    effectiveFrom: "2025-01-03T16:15:15Z",
+  };
+  const newestExport = {
+    source: "openaip",
+    cycle: "2026-12-12T03:53:41Z",
+    effectiveFrom: "2026-12-12T03:53:41Z",
+  };
+  const later = { ...current, effectiveFrom: "2026-10-01T09:02:00Z" };
+  const dataset = (country, cycle) => ({
+    dataset: country,
+    version: { source: "openaip", cycle, effectiveFrom: cycle },
+  });
+  const statuses = [
+    {
+      source: "aircraft",
+      version: { ...snapshot, effectiveFrom: "2025-01-03T16:14:25Z" },
+    },
+    {
+      source: "openaip",
+      version: dataset("AD", "2026-12-12T01:03:50Z").version,
+      datasets: [
+        dataset("AD", "2026-12-12T01:03:50Z"),
+        dataset("XK", "2026-12-12T03:53:41Z"),
+      ],
+    },
+    { source: "nasr", version: current },
+  ];
+  const summaries = summarizeReleases(
+    [snapshot, newestExport, later],
+    [snapshot, newestExport, later].map((release) => ({
+      downloads: [release],
+      status: "success",
+    })),
+    Date.parse("2026-12-13T12:00:00Z"),
+    [...publishedVersions(statuses), ...datasetVersions(statuses)],
+  );
+  assert.deepEqual(
+    summaries.map(({ source, status }) => [source, status]),
+    [
+      ["aircraft", "success"],
+      ["openaip", "success"],
+      ["nasr", "publication not confirmed"],
     ],
   );
 });
