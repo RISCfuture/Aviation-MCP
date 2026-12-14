@@ -44,9 +44,9 @@ description: Plan a Cirrus SF50 Vision Jet or SR22 takeoff with the takeoff_perf
    `threshold_elevation_msl_ft`, `heading_true_deg`, surface and remarks (PPR, noise
    abatement, preferred runways). The performance tool reads the same NASR record itself;
    this call is for choosing and explaining.
-2. **No runway given?** Get the wind at the time (performance-weather-for-time). For each
-   end, the headwind component is `speed × cos(wind_true − heading_true_deg)`. Prefer the end
-   with the most headwind; among near-ties prefer the longer TORA and a downhill slope. Show
+2. **No runway given?** Call `runway_wind` with `airport` and the `time`
+   (performance-weather-for-time converts it). It resolves the reported wind on every runway
+   end, most headwind first. Among near-ties prefer the longer TORA and a downhill slope. Show
    the components. Mention that ATC, PPR rules and noise procedures may assign another
    runway.
 3. **NOTAMs.** Follow notams-to-performance-inputs for the time window. Collect overrides:
