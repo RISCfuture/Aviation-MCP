@@ -114,6 +114,7 @@ extension ToolDefinition {
     case .convertCoordinates: Geography.conversion
     case .computeGeometry: Geography.computation
     case .magneticVariation: UtilitySchemas.variation
+    case .getDaylight: UtilitySchemas.daylight
     case .queryTerrain: Terrain.query
     case .getDataStatus: [:]
     default: aircraftParameters

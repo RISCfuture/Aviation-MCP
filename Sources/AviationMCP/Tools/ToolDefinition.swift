@@ -23,6 +23,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   case convertCoordinates = "convert_coordinates"
   case computeGeometry = "compute_geometry"
   case magneticVariation = "magnetic_variation"
+  case getDaylight = "get_daylight"
   case getDataStatus = "get_data_status"
   case queryTerrain = "query_terrain"
   case takeoffPerformance = "takeoff_performance"
@@ -46,7 +47,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .getAircraft: .aircraft
     case .getWeather, .parseWeather: .weather
     case .queryNOTAMs: .notams
-    case .convertCoordinates, .computeGeometry, .magneticVariation: .geography
+    case .convertCoordinates, .computeGeometry, .magneticVariation, .getDaylight: .geography
     case .getDataStatus: .status
     case .queryTerrain: .terrain
     case .takeoffPerformance, .landingPerformance, .climbProfile, .takeoffLimits,
@@ -123,6 +124,13 @@ enum ToolDefinition: String, CaseIterable, Sendable {
         + "position or up to 200 positions, at any time from 2025 through 2029, with its annual "
         + "change, and a bearing converted between true and magnetic. For an airport it also "
         + "gives the variation its source publishes, which may date from an older epoch."
+    case .getDaylight:
+      "Sunrise, sunset, solar noon and civil, nautical and astronomical twilight at an airport "
+        + "or position for up to 7 local days, in UTC and local time, and the U.S. night "
+        + "periods each evening begins: 14 CFR 1.1 night (civil twilight; ICAO and EASA define "
+        + "night the same way), 61.57(b) passenger-currency night (1 h after sunset to 1 h "
+        + "before sunrise) and 91.209 position-light time (sunset to sunrise). Polar day and "
+        + "night are stated, not left blank."
     case .getDataStatus:
       "Report each source's authority, effective cycle, standing (current, stale or expired), "
         + "availability, parse errors and next version."
@@ -199,6 +207,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .convertCoordinates: "Convert coordinates"
     case .computeGeometry: "Compute distance and bearings"
     case .magneticVariation: "Get magnetic variation"
+    case .getDaylight: "Get sunrise, sunset, twilight and night"
     case .getDataStatus: "Get data availability and cycles"
     case .queryTerrain: "Query terrain elevations"
     case .takeoffPerformance: "Calculate takeoff performance"

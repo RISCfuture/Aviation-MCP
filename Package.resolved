@@ -1,6 +1,15 @@
 {
-  "originHash" : "43d83e8f15a2b56561ccb8629a199738846cdd57629747c071d0aaf3cb0bd517",
+  "originHash" : "d253e9654ec52205c0d029ae8532084b8d279394dcd5ff2c6918acb2d1206b65",
   "pins" : [
+    {
+      "identity" : "astronomykit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/heirloomlogic/AstronomyKit.git",
+      "state" : {
+        "revision" : "2daed9e67da957454f5e3d32fbb8aacba29a29c2",
+        "version" : "5.0.0"
+      }
+    },
     {
       "identity" : "async-http-client",
       "kind" : "remoteSourceControl",
@@ -494,6 +503,15 @@
       "state" : {
         "revision" : "83ccafb50878ed7ea8886f4a3b107fa4caece252",
         "version" : "2.14.5"
+      }
+    },
+    {
+      "identity" : "swifttimezonelookup",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/patrick-zippenfenig/SwiftTimeZoneLookup.git",
+      "state" : {
+        "revision" : "e4db6c3ad57b58d472a05b73cf8ea78352957500",
+        "version" : "1.0.8"
       }
     },
     {
