@@ -593,6 +593,69 @@
       }
     },
     {
+      "name": "cold_temperature_correction",
+      "description": "Cold temperature corrections to add to published altitudes, or to every altitude restriction of an airport's procedure (an approach's or a departure's), for the field's reported or a supplied temperature below standard, by the ICAO PANS-OPS method: each altitude's correction, the corrected altitude and that rounded up to the next 100 ft. Corrections apply to heights above the field on its altimeter setting; the FAA requires them only at listed Cold Temperature Airports. Approach minimums are not in procedure data: pass the DA or MDA in altitudes_ft.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airport": {
+            "description": "Airport whose elevation and reported temperature to use, and whose procedure to correct.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "altitudes_ft": {
+            "description": "Published altitudes to correct, feet MSL.",
+            "items": {
+              "maximum": 45000,
+              "minimum": -1500,
+              "type": "number"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "elevation_ft": {
+            "description": "Field elevation, feet MSL; replaces the airport's.",
+            "maximum": 45000,
+            "minimum": -1500,
+            "type": "number"
+          },
+          "procedure": {
+            "description": "Procedure identifier at airport, as find_procedures gives it, such as R30-Y; every altitude restriction in its legs is corrected.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "record_id": {
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "temperature_c": {
+            "description": "Field temperature, °C; replaces the reported one.",
+            "maximum": 60,
+            "minimum": -90,
+            "type": "number"
+          },
+          "time": {
+            "description": "Instant whose reported or forecast temperature to use; defaults to now.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "transition": {
+            "description": "Transition of procedure to include, such as OSI.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
       "name": "query_obstacles",
       "description": "Find obstacles near coordinates, a route, an airport/runway departure sector or an exact procedure_id; highest ordering uses MSL elevation. Coverage varies by source: U.S. records are exhaustive, others list only what their source publishes.",
       "inputSchema": {

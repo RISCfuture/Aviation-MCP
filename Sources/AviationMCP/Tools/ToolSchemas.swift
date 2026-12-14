@@ -118,6 +118,7 @@ extension ToolDefinition {
     case .getDaylight: UtilitySchemas.daylight
     case .runwayWind: UtilitySchemas.runwayWind
     case .atmosphere: UtilitySchemas.atmosphere
+    case .coldTemperatureCorrection: UtilitySchemas.coldTemperature
     case .queryTerrain: Terrain.query
     case .getDataStatus: [:]
     default: aircraftParameters
