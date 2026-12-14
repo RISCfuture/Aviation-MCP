@@ -89,6 +89,7 @@ extension ToolDefinition {
     case .resolveRoute: ["route_string"]
     case .queryNOTAMs: ["start", "end"]
     case .computeGeometry: ["operation"]
+    case .holdingEntry: ["heading_to_fix_deg"]
     case .runwayWind: ["airport"]
     case .queryTerrain: ["route", "half_width_nm"]
     default: aircraftRequired
@@ -119,6 +120,7 @@ extension ToolDefinition {
     case .runwayWind: UtilitySchemas.runwayWind
     case .atmosphere: UtilitySchemas.atmosphere
     case .coldTemperatureCorrection: UtilitySchemas.coldTemperature
+    case .holdingEntry: UtilitySchemas.holdingEntry
     case .queryTerrain: Terrain.query
     case .getDataStatus: [:]
     default: aircraftParameters

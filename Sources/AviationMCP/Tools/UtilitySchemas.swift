@@ -83,4 +83,18 @@ enum UtilitySchemas {
         + "altitude restriction in its legs is corrected."),
     "transition": ToolSchemas.text("Transition of procedure to include, such as OSI.")
   ]
+  static let holdingEntry: [String: Value] = [
+    "heading_to_fix_deg": ToolSchemas.number(0...360, "Magnetic heading flown to the holding fix."),
+    "hold_fix": ToolSchemas.text("Fix or navaid identifier of a published hold, such as SAPID."),
+    "record_id": Common.recordID,
+    "inbound_course_deg": ToolSchemas.number(
+      0...360, "Magnetic inbound course of a hold not published, such as one ATC assigns."),
+    "turn_direction": ToolSchemas.described(
+      ["type": "string", "enum": ["left", "right"]], "Turn direction of a hold not published."),
+    "altitude_ft": ToolSchemas.number(
+      -1_500...60_000, "Holding altitude, feet MSL, for the leg time and maximum speed."),
+    "rules": ToolSchemas.described(
+      ["type": "string", "enum": ["faa", "icao"], "default": "faa"],
+      "Whose holding speeds and timing apply.")
+  ]
 }

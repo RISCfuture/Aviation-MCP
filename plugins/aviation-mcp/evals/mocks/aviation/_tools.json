@@ -243,6 +243,66 @@
       }
     },
     {
+      "name": "holding_entry",
+      "description": "Holding pattern entry (direct, teardrop or parallel) for an aircraft heading to the fix, from a hold NASR publishes at a fix or an inbound course and turn direction: the entry sectors by the 70° line, the outbound course and teardrop or parallel heading, the other entry when within 5° of a sector boundary, the published or standard leg, and the maximum holding speed at an altitude under FAA or ICAO rules. A published hold's altitude and speed restrictions are returned and take precedence.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "altitude_ft": {
+            "description": "Holding altitude, feet MSL, for the leg time and maximum speed.",
+            "maximum": 60000,
+            "minimum": -1500,
+            "type": "number"
+          },
+          "heading_to_fix_deg": {
+            "description": "Magnetic heading flown to the holding fix.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "hold_fix": {
+            "description": "Fix or navaid identifier of a published hold, such as SAPID.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "inbound_course_deg": {
+            "description": "Magnetic inbound course of a hold not published, such as one ATC assigns.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "record_id": {
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "rules": {
+            "default": "faa",
+            "description": "Whose holding speeds and timing apply.",
+            "enum": [
+              "faa",
+              "icao"
+            ],
+            "type": "string"
+          },
+          "turn_direction": {
+            "description": "Turn direction of a hold not published.",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "heading_to_fix_deg"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "name": "find_routes",
       "description": "Find preferred U.S. IFR routes and coded departure routes by origin, destination or identifier; airport matches either end.",
       "inputSchema": {

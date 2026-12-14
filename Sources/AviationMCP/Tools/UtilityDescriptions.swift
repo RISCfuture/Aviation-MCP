@@ -35,6 +35,13 @@ extension ToolDefinition {
         + "the next 100 ft. Corrections apply to heights above the field on its altimeter "
         + "setting; the FAA requires them only at listed Cold Temperature Airports. Approach "
         + "minimums are not in procedure data: pass the DA or MDA in altitudes_ft."
+    case .holdingEntry:
+      "Holding pattern entry (direct, teardrop or parallel) for an aircraft heading to the "
+        + "fix, from a hold NASR publishes at a fix or an inbound course and turn direction: "
+        + "the entry sectors by the 70° line, the outbound course and teardrop or parallel "
+        + "heading, the other entry when within 5° of a sector boundary, the published or "
+        + "standard leg, and the maximum holding speed at an altitude under FAA or ICAO rules. "
+        + "A published hold's altitude and speed restrictions are returned and take precedence."
     default: ""
     }
   }
