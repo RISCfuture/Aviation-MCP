@@ -11,7 +11,7 @@
     {
       "name": "aviation-mcp",
       "source": "./plugins/aviation-mcp",
-      "description": "Query aviation data (most complete for the U.S.), worldwide terrain and Cirrus SF50 and SR22 performance with source cycles, provenance, and explicit coverage gaps.",
+      "description": "Query aviation data (most complete for the U.S.), worldwide terrain, flight calculations and Cirrus SF50 and SR22 performance with source cycles, provenance, and explicit coverage gaps.",
       "category": "productivity",
       "homepage": "https://aviation-mcp.org"
     }

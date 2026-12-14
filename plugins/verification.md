@@ -44,6 +44,40 @@ responses. Detailed example outcomes and procedure-path limits are in
 values change; successful queries do not certify flight safety or completeness
 of upstream data.
 
+## Release 1.4.0 tool checks
+
+On December 14, 2026 UTC, after the server run for commit `0e848ed` deployed, direct
+calls to the production endpoint exercised the six flight-calculation tools. The tool list
+had 32 tools, and `openWorldHint` was true only for the three that fetch weather. Each
+call returned `isError: false` with nonempty structured results. These are tool-level
+checks; they do not establish how a client selects tools.
+
+| Tool | Inputs | Result |
+| --- | --- | --- |
+| `magnetic_variation` | KSQL, true bearing 300° | 12.7° E against NASR's 15°; 287.3° magnetic |
+| `magnetic_variation` | 86° N 140° W and KSQL's position | Blackout-zone warning for the polar point |
+| `get_daylight` | KSQL, 2026-12-13 | Civil dawn 06:46 and dusk 17:21 PST, as the USNO gives them |
+| `get_daylight` | PABR, 2026-12-13 | Sun stays below the horizon; 61.57(b) and 91.209 night all day |
+| `runway_wind` | KSFO, current METAR | Every runway end ranked; NASR true headings |
+| `runway_wind` | KSQL, supplied 330° magnetic, 15 kt gusting 25 | 342.7° true; runway 30 first, 13.6 kt headwind |
+| `atmosphere` | KDEN, current METAR, 120 KCAS | Density altitude 4,733 ft; 128.6 KTAS |
+| `atmosphere` | FL350, ISA, Mach 0.80 | 461.1 KTAS and 271.9 KCAS |
+| `cold_temperature_correction` | KSQL R30-Y via OSI, −20 °C | Every restriction corrected; JEFNY 5,100 ft +721 ft |
+| `cold_temperature_correction` | Sea level, −50 °C, 200, 1,000 and 5,000 ft | +59, +293 and +1,501 ft |
+| `holding_entry` | SAPID hold, heading 100°, 6,000 ft | Parallel entry; published 5 NM leg; 200 KIAS |
+| `holding_entry` | Inbound 270° left turns, heading 45°, FL350, ICAO | Parallel entry; 1.5 min leg; Mach 0.83 |
+
+ChatGPT calls only the tools that the OpenAI app's last MCP scan recorded, even for a
+plugin installed from this repository's marketplace. A rescan in the OpenAI platform added
+the six tools to the app; after that, the ChatGPT desktop app called them.
+
+The demo at `site/public/review/aviation-data-1.4.0-demo.mp4` records the 1.4.0 plugin in
+the ChatGPT desktop app. It answers one question about the ILS RWY 2L at PAFA via GLOWS.
+It calls `cold_temperature_correction`, `runway_wind` and `get_daylight`, and gives the
+corrected altitudes, the 2L wind components and the end of 14 CFR 1.1 night. Direct calls
+returned the same values: GLOWS 5,000 ft +388 ft, a 3.9 kt headwind and 3.1 kt crosswind
+from the left, and civil dawn at 09:27 AKST.
+
 ## Release 1.3.0 tool checks
 
 On December 10, 2026 UTC, after ingestion run

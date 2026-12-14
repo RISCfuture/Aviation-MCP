@@ -243,66 +243,6 @@
       }
     },
     {
-      "name": "holding_entry",
-      "description": "Holding pattern entry (direct, teardrop or parallel) for an aircraft heading to the fix, from a hold NASR publishes at a fix or an inbound course and turn direction: the entry sectors by the 70° line, the outbound course and teardrop or parallel heading, the other entry when within 5° of a sector boundary, the published or standard leg, and the maximum holding speed at an altitude under FAA or ICAO rules. A published hold's altitude and speed restrictions are returned and take precedence.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "altitude_ft": {
-            "description": "Holding altitude, feet MSL, for the leg time and maximum speed.",
-            "maximum": 60000,
-            "minimum": -1500,
-            "type": "number"
-          },
-          "heading_to_fix_deg": {
-            "description": "Magnetic heading flown to the holding fix.",
-            "maximum": 360,
-            "minimum": 0,
-            "type": "number"
-          },
-          "hold_fix": {
-            "description": "Fix or navaid identifier of a published hold, such as SAPID.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "inbound_course_deg": {
-            "description": "Magnetic inbound course of a hold not published, such as one ATC assigns.",
-            "maximum": 360,
-            "minimum": 0,
-            "type": "number"
-          },
-          "record_id": {
-            "description": "To select one record from an earlier result, pass that result's id as record_id.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "rules": {
-            "default": "faa",
-            "description": "Whose holding speeds and timing apply.",
-            "enum": [
-              "faa",
-              "icao"
-            ],
-            "type": "string"
-          },
-          "turn_direction": {
-            "description": "Turn direction of a hold not published.",
-            "enum": [
-              "left",
-              "right"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "heading_to_fix_deg"
-        ],
-        "type": "object"
-      }
-    },
-    {
       "name": "find_routes",
       "description": "Find preferred U.S. IFR routes and coded departure routes by origin, destination or identifier; airport matches either end.",
       "inputSchema": {
@@ -653,69 +593,6 @@
       }
     },
     {
-      "name": "cold_temperature_correction",
-      "description": "Cold temperature corrections to add to published altitudes, or to every altitude restriction of an airport's procedure (an approach's or a departure's), for the field's reported or a supplied temperature below standard, by the ICAO PANS-OPS method: each altitude's correction, the corrected altitude and that rounded up to the next 100 ft. Corrections apply to heights above the field on its altimeter setting; the FAA requires them only at listed Cold Temperature Airports. Approach minimums are not in procedure data: pass the DA or MDA in altitudes_ft.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "airport": {
-            "description": "Airport whose elevation and reported temperature to use, and whose procedure to correct.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "altitudes_ft": {
-            "description": "Published altitudes to correct, feet MSL.",
-            "items": {
-              "maximum": 45000,
-              "minimum": -1500,
-              "type": "number"
-            },
-            "maxItems": 50,
-            "minItems": 1,
-            "type": "array"
-          },
-          "elevation_ft": {
-            "description": "Field elevation, feet MSL; replaces the airport's.",
-            "maximum": 45000,
-            "minimum": -1500,
-            "type": "number"
-          },
-          "procedure": {
-            "description": "Procedure identifier at airport, as find_procedures gives it, such as R30-Y; every altitude restriction in its legs is corrected.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "record_id": {
-            "description": "To select one record from an earlier result, pass that result's id as record_id.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "temperature_c": {
-            "description": "Field temperature, °C; replaces the reported one.",
-            "maximum": 60,
-            "minimum": -90,
-            "type": "number"
-          },
-          "time": {
-            "description": "Instant whose reported or forecast temperature to use; defaults to now.",
-            "format": "date-time",
-            "type": "string"
-          },
-          "transition": {
-            "description": "Transition of procedure to include, such as OSI.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          }
-        },
-        "required": [],
-        "type": "object"
-      }
-    },
-    {
       "name": "query_obstacles",
       "description": "Find obstacles near coordinates, a route, an airport/runway departure sector or an exact procedure_id; highest ordering uses MSL elevation. Coverage varies by source: U.S. records are exhaustive, others list only what their source publishes.",
       "inputSchema": {
@@ -930,148 +807,6 @@
           "type",
           "report"
         ],
-        "type": "object"
-      }
-    },
-    {
-      "name": "runway_wind",
-      "description": "Headwind (negative for a tailwind) and crosswind, steady and gusting, on every runway end of an airport, best end first, from the METAR or TAF wind at a time or a supplied wind. Reported winds are true and runway numbers magnetic; this resolves both, and takes a supplied ATIS or tower wind as magnetic when given that way. A variable wind is taken as a tailwind on every end.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "airport": {
-            "description": "Airport by ICAO, FAA or IATA identifier.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "record_id": {
-            "description": "To select one record from an earlier result, pass that result's id as record_id.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "runway": {
-            "description": "One runway end, such as 28R; defaults to every end.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "time": {
-            "description": "Instant whose reported or forecast wind to use; defaults to now. Ignored with a supplied wind.",
-            "format": "date-time",
-            "type": "string"
-          },
-          "wind_direction_magnetic_deg": {
-            "description": "Supplied wind direction, from, degrees magnetic (as ATIS and towers give it).",
-            "maximum": 360,
-            "minimum": 0,
-            "type": "number"
-          },
-          "wind_direction_true_deg": {
-            "description": "Supplied wind direction, from, degrees true (as METARs and TAFs give it).",
-            "maximum": 360,
-            "minimum": 0,
-            "type": "number"
-          },
-          "wind_gust_kt": {
-            "description": "Supplied gust speed, knots.",
-            "maximum": 200,
-            "minimum": 0,
-            "type": "number"
-          },
-          "wind_speed_kt": {
-            "description": "Supplied steady wind speed, knots, in place of the reported wind; 0 for calm.",
-            "maximum": 150,
-            "minimum": 0,
-            "type": "number"
-          }
-        },
-        "required": [
-          "airport"
-        ],
-        "type": "object"
-      }
-    },
-    {
-      "name": "atmosphere",
-      "description": "Pressure altitude, density altitude (humidity-corrected when the dewpoint is known), standard temperature and deviation, air density and the speed of sound, from an airport's reported temperature, dewpoint and altimeter setting or supplied values, on the ICAO Standard Atmosphere to 65,617 ft. Converts an airspeed given as calibrated, true or Mach to the others and equivalent airspeed, with compressibility.",
-      "inputSchema": {
-        "additionalProperties": false,
-        "properties": {
-          "airport": {
-            "description": "Airport whose elevation and reported temperature, dewpoint and altimeter setting to use. Supplied values replace reported ones.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "altimeter_hpa": {
-            "description": "Altimeter setting (QNH), hectopascals.",
-            "maximum": 1100,
-            "minimum": 850,
-            "type": "number"
-          },
-          "altimeter_inhg": {
-            "description": "Altimeter setting, inches of mercury.",
-            "maximum": 33,
-            "minimum": 25,
-            "type": "number"
-          },
-          "altitude_ft": {
-            "description": "Field elevation or indicated altitude, feet MSL, with an altimeter setting. Without airport.",
-            "maximum": 65617,
-            "minimum": -2000,
-            "type": "number"
-          },
-          "cas_kt": {
-            "description": "Calibrated airspeed to convert, knots.",
-            "maximum": 660,
-            "minimum": 0,
-            "type": "number"
-          },
-          "dewpoint_c": {
-            "description": "Dewpoint, °C, to correct density for humidity.",
-            "maximum": 60,
-            "minimum": -90,
-            "type": "number"
-          },
-          "mach": {
-            "description": "Mach number to convert.",
-            "maximum": 0.99,
-            "minimum": 0,
-            "type": "number"
-          },
-          "pressure_altitude_ft": {
-            "description": "Pressure altitude, feet, such as a flight level times 100. Without airport.",
-            "maximum": 65617,
-            "minimum": -2000,
-            "type": "number"
-          },
-          "record_id": {
-            "description": "To select one record from an earlier result, pass that result's id as record_id.",
-            "maxLength": 16384,
-            "minLength": 1,
-            "type": "string"
-          },
-          "tas_kt": {
-            "description": "True airspeed to convert, knots.",
-            "maximum": 1200,
-            "minimum": 0,
-            "type": "number"
-          },
-          "temperature_c": {
-            "description": "Outside air temperature, °C.",
-            "maximum": 60,
-            "minimum": -90,
-            "type": "number"
-          },
-          "time": {
-            "description": "Instant whose reported or forecast weather to use; defaults to now.",
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [],
         "type": "object"
       }
     },
@@ -1372,6 +1107,271 @@
           }
         },
         "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "runway_wind",
+      "description": "Headwind (negative for a tailwind) and crosswind, steady and gusting, on every runway end of an airport, best end first, from the METAR or TAF wind at a time or a supplied wind. Reported winds are true and runway numbers magnetic; this resolves both, and takes a supplied ATIS or tower wind as magnetic when given that way. A variable wind is taken as a tailwind on every end.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airport": {
+            "description": "Airport by ICAO, FAA or IATA identifier.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "record_id": {
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "runway": {
+            "description": "One runway end, such as 28R; defaults to every end.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "time": {
+            "description": "Instant whose reported or forecast wind to use; defaults to now. Ignored with a supplied wind.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "wind_direction_magnetic_deg": {
+            "description": "Supplied wind direction, from, degrees magnetic (as ATIS and towers give it).",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_direction_true_deg": {
+            "description": "Supplied wind direction, from, degrees true (as METARs and TAFs give it).",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_gust_kt": {
+            "description": "Supplied gust speed, knots.",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_speed_kt": {
+            "description": "Supplied steady wind speed, knots, in place of the reported wind; 0 for calm.",
+            "maximum": 150,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "airport"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "atmosphere",
+      "description": "Pressure altitude, density altitude (humidity-corrected when the dewpoint is known), standard temperature and deviation, air density and the speed of sound, from an airport's reported temperature, dewpoint and altimeter setting or supplied values, on the ICAO Standard Atmosphere to 65,617 ft. Converts an airspeed given as calibrated, true or Mach to the others and equivalent airspeed, with compressibility.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airport": {
+            "description": "Airport whose elevation and reported temperature, dewpoint and altimeter setting to use. Supplied values replace reported ones.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "altimeter_hpa": {
+            "description": "Altimeter setting (QNH), hectopascals.",
+            "maximum": 1100,
+            "minimum": 850,
+            "type": "number"
+          },
+          "altimeter_inhg": {
+            "description": "Altimeter setting, inches of mercury.",
+            "maximum": 33,
+            "minimum": 25,
+            "type": "number"
+          },
+          "altitude_ft": {
+            "description": "Field elevation or indicated altitude, feet MSL, with an altimeter setting. Without airport.",
+            "maximum": 65617,
+            "minimum": -2000,
+            "type": "number"
+          },
+          "cas_kt": {
+            "description": "Calibrated airspeed to convert, knots.",
+            "maximum": 660,
+            "minimum": 0,
+            "type": "number"
+          },
+          "dewpoint_c": {
+            "description": "Dewpoint, °C, to correct density for humidity.",
+            "maximum": 60,
+            "minimum": -90,
+            "type": "number"
+          },
+          "mach": {
+            "description": "Mach number to convert.",
+            "maximum": 0.99,
+            "minimum": 0,
+            "type": "number"
+          },
+          "pressure_altitude_ft": {
+            "description": "Pressure altitude, feet, such as a flight level times 100. Without airport.",
+            "maximum": 65617,
+            "minimum": -2000,
+            "type": "number"
+          },
+          "record_id": {
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "tas_kt": {
+            "description": "True airspeed to convert, knots.",
+            "maximum": 1200,
+            "minimum": 0,
+            "type": "number"
+          },
+          "temperature_c": {
+            "description": "Outside air temperature, °C.",
+            "maximum": 60,
+            "minimum": -90,
+            "type": "number"
+          },
+          "time": {
+            "description": "Instant whose reported or forecast weather to use; defaults to now.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "cold_temperature_correction",
+      "description": "Cold temperature corrections to add to published altitudes, or to every altitude restriction of an airport's procedure (an approach's or a departure's), for the field's reported or a supplied temperature below standard, by the ICAO PANS-OPS method: each altitude's correction, the corrected altitude and that rounded up to the next 100 ft. Corrections apply to heights above the field on its altimeter setting; the FAA requires them only at listed Cold Temperature Airports. Approach minimums are not in procedure data: pass the DA or MDA in altitudes_ft.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airport": {
+            "description": "Airport whose elevation and reported temperature to use, and whose procedure to correct.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "altitudes_ft": {
+            "description": "Published altitudes to correct, feet MSL.",
+            "items": {
+              "maximum": 45000,
+              "minimum": -1500,
+              "type": "number"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "type": "array"
+          },
+          "elevation_ft": {
+            "description": "Field elevation, feet MSL; replaces the airport's.",
+            "maximum": 45000,
+            "minimum": -1500,
+            "type": "number"
+          },
+          "procedure": {
+            "description": "Procedure identifier at airport, as find_procedures gives it, such as R30-Y; every altitude restriction in its legs is corrected.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "record_id": {
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "temperature_c": {
+            "description": "Field temperature, °C; replaces the reported one.",
+            "maximum": 60,
+            "minimum": -90,
+            "type": "number"
+          },
+          "time": {
+            "description": "Instant whose reported or forecast temperature to use; defaults to now.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "transition": {
+            "description": "Transition of procedure to include, such as OSI.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "holding_entry",
+      "description": "Holding pattern entry (direct, teardrop or parallel) for an aircraft heading to the fix, from a hold NASR publishes at a fix or an inbound course and turn direction: the entry sectors by the 70° line, the outbound course and teardrop or parallel heading, the other entry when within 5° of a sector boundary, the published or standard leg, and the maximum holding speed at an altitude under FAA or ICAO rules. A published hold's altitude and speed restrictions are returned and take precedence.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "altitude_ft": {
+            "description": "Holding altitude, feet MSL, for the leg time and maximum speed.",
+            "maximum": 60000,
+            "minimum": -1500,
+            "type": "number"
+          },
+          "heading_to_fix_deg": {
+            "description": "Magnetic heading flown to the holding fix.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "hold_fix": {
+            "description": "Fix or navaid identifier of a published hold, such as SAPID.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "inbound_course_deg": {
+            "description": "Magnetic inbound course of a hold not published, such as one ATC assigns.",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "record_id": {
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "rules": {
+            "default": "faa",
+            "description": "Whose holding speeds and timing apply.",
+            "enum": [
+              "faa",
+              "icao"
+            ],
+            "type": "string"
+          },
+          "turn_direction": {
+            "description": "Turn direction of a hold not published.",
+            "enum": [
+              "left",
+              "right"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "heading_to_fix_deg"
+        ],
         "type": "object"
       }
     },
