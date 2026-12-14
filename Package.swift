@@ -39,6 +39,8 @@ let package = Package(
     .package(url: "https://github.com/SF50-TOLD/SF50-Performance.git", exact: "2.0.1"),
     .package(url: "https://github.com/RISCfuture/MeasurementKit.git", from: "1.2.1"),
     .package(url: "https://github.com/RISCfuture/SwiftGeomagnetism.git", from: "1.0.0"),
+    .package(url: "https://github.com/heirloomlogic/AstronomyKit.git", exact: "5.0.0"),
+    .package(url: "https://github.com/patrick-zippenfenig/SwiftTimeZoneLookup.git", from: "1.0.8"),
 
     .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4"),
     .package(url: "https://github.com/RISCfuture/StreamingCSV.git", from: "3.0.0"),
@@ -65,6 +67,8 @@ let package = Package(
         .product(name: "AircraftPerformance", package: "SF50-Performance"),
         .product(name: "MeasurementKit", package: "MeasurementKit"),
         .product(name: "SwiftGeomagnetism", package: "SwiftGeomagnetism"),
+        .product(name: "AstronomyKit", package: "AstronomyKit"),
+        .product(name: "SwiftTimeZoneLookup", package: "SwiftTimeZoneLookup"),
         .product(name: "Vapor", package: "vapor"),
         .product(name: "Fluent", package: "fluent"),
         .product(name: "FluentPostgresDriver", package: "fluent-postgres-driver"),

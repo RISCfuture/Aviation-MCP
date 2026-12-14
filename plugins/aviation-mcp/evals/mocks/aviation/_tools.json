@@ -1058,6 +1058,59 @@
       }
     },
     {
+      "name": "get_daylight",
+      "description": "Sunrise, sunset, solar noon and civil, nautical and astronomical twilight at an airport or position for up to 7 local days, in UTC and local time, and the U.S. night periods each evening begins: 14 CFR 1.1 night (civil twilight; ICAO and EASA define night the same way), 61.57(b) passenger-currency night (1 h after sunset to 1 h before sunrise) and 91.209 position-light time (sunset to sunrise). Polar day and night are stated, not left blank.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airport": {
+            "description": "Airport by ICAO, FAA or IATA identifier, evaluated at its reference point and elevation.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "date": {
+            "description": "First local calendar day, such as 2026-12-13; defaults to today at the place.",
+            "format": "date",
+            "type": "string"
+          },
+          "days": {
+            "default": 1,
+            "description": "Consecutive local days to give, 1–7. Defaults to 1.",
+            "maximum": 7,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "height_agl_ft": {
+            "description": "Observer height above the ground, for sunrise and sunset seen from aloft; twilight and the regulatory periods are unaffected. Defaults to 0.",
+            "maximum": 60000,
+            "minimum": 0,
+            "type": "number"
+          },
+          "latitude": {
+            "description": "Latitude in decimal degrees (WGS84); north is positive. Requires longitude.",
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "longitude": {
+            "description": "Longitude in decimal degrees (WGS84); east is positive, so U.S. longitudes are negative. Requires latitude.",
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "record_id": {
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
       "name": "get_data_status",
       "description": "Report each source's authority, effective cycle, standing (current, stale or expired), availability, parse errors and next version.",
       "inputSchema": {

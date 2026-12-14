@@ -9,6 +9,7 @@ struct UtilityTools: Sendable {
     case .convertCoordinates: try GeometryTools.convert(arguments)
     case .computeGeometry: try await GeometryTools(database: store.database).compute(arguments)
     case .magneticVariation: try await MagneticVariationTool(store: store).call(arguments)
+    case .getDaylight: try await DaylightTool(store: store).call(arguments)
     default: throw MCPError.invalidParams("\(tool.rawValue) is not a utility tool")
     }
   }
