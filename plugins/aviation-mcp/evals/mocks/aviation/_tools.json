@@ -811,6 +811,66 @@
       }
     },
     {
+      "name": "runway_wind",
+      "description": "Headwind (negative for a tailwind) and crosswind, steady and gusting, on every runway end of an airport, best end first, from the METAR or TAF wind at a time or a supplied wind. Reported winds are true and runway numbers magnetic; this resolves both, and takes a supplied ATIS or tower wind as magnetic when given that way. A variable wind is taken as a tailwind on every end.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airport": {
+            "description": "Airport by ICAO, FAA or IATA identifier.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "record_id": {
+            "description": "To select one record from an earlier result, pass that result's id as record_id.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "runway": {
+            "description": "One runway end, such as 28R; defaults to every end.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "time": {
+            "description": "Instant whose reported or forecast wind to use; defaults to now. Ignored with a supplied wind.",
+            "format": "date-time",
+            "type": "string"
+          },
+          "wind_direction_magnetic_deg": {
+            "description": "Supplied wind direction, from, degrees magnetic (as ATIS and towers give it).",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_direction_true_deg": {
+            "description": "Supplied wind direction, from, degrees true (as METARs and TAFs give it).",
+            "maximum": 360,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_gust_kt": {
+            "description": "Supplied gust speed, knots.",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_speed_kt": {
+            "description": "Supplied steady wind speed, knots, in place of the reported wind; 0 for calm.",
+            "maximum": 150,
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "airport"
+        ],
+        "type": "object"
+      }
+    },
+    {
       "name": "query_notams",
       "description": "Find U.S. NOTAMs overlapping a time window for an airport or position, including overlying-ARTCC area NOTAMs such as TFRs; runway and procedure text matches are listed first.",
       "inputSchema": {

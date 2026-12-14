@@ -3,6 +3,7 @@ import MCP
 /// Runs the tools that compute from published data rather than search it.
 struct UtilityTools: Sendable {
   let store: AviationStore
+  let weather: WeatherService
 
   func call(_ tool: ToolDefinition, _ arguments: ToolArguments) async throws -> ToolResult {
     switch tool {
@@ -10,6 +11,7 @@ struct UtilityTools: Sendable {
     case .computeGeometry: try await GeometryTools(database: store.database).compute(arguments)
     case .magneticVariation: try await MagneticVariationTool(store: store).call(arguments)
     case .getDaylight: try await DaylightTool(store: store).call(arguments)
+    case .runwayWind: try await RunwayWindTool(store: store, weather: weather).call(arguments)
     default: throw MCPError.invalidParams("\(tool.rawValue) is not a utility tool")
     }
   }

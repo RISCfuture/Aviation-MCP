@@ -24,6 +24,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   case computeGeometry = "compute_geometry"
   case magneticVariation = "magnetic_variation"
   case getDaylight = "get_daylight"
+  case runwayWind = "runway_wind"
   case getDataStatus = "get_data_status"
   case queryTerrain = "query_terrain"
   case takeoffPerformance = "takeoff_performance"
@@ -45,7 +46,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .findProcedures, .getProcedure: .procedures
     case .queryObstacles: .obstacles
     case .getAircraft: .aircraft
-    case .getWeather, .parseWeather: .weather
+    case .getWeather, .parseWeather, .runwayWind: .weather
     case .queryNOTAMs: .notams
     case .convertCoordinates, .computeGeometry, .magneticVariation, .getDaylight: .geography
     case .getDataStatus: .status
@@ -131,6 +132,12 @@ enum ToolDefinition: String, CaseIterable, Sendable {
         + "night the same way), 61.57(b) passenger-currency night (1 h after sunset to 1 h "
         + "before sunrise) and 91.209 position-light time (sunset to sunrise). Polar day and "
         + "night are stated, not left blank."
+    case .runwayWind:
+      "Headwind (negative for a tailwind) and crosswind, steady and gusting, on every runway end "
+        + "of an airport, best end first, from the METAR or TAF wind at a time or a supplied "
+        + "wind. Reported winds are true and runway numbers magnetic; this resolves both, and "
+        + "takes a supplied ATIS or tower wind as magnetic when given that way. A variable wind "
+        + "is taken as a tailwind on every end."
     case .getDataStatus:
       "Report each source's authority, effective cycle, standing (current, stale or expired), "
         + "availability, parse errors and next version."
@@ -208,6 +215,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .computeGeometry: "Compute distance and bearings"
     case .magneticVariation: "Get magnetic variation"
     case .getDaylight: "Get sunrise, sunset, twilight and night"
+    case .runwayWind: "Get runway wind components"
     case .getDataStatus: "Get data availability and cycles"
     case .queryTerrain: "Query terrain elevations"
     case .takeoffPerformance: "Calculate takeoff performance"

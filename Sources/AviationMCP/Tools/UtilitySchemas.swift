@@ -27,4 +27,19 @@ enum UtilitySchemas {
       "Observer height above the ground, for sunrise and sunset seen from aloft; twilight and "
         + "the regulatory periods are unaffected. Defaults to 0.")
   ]) { $1 }
+  static let runwayWind: [String: Value] = [
+    "airport": ToolSchemas.text("Airport by ICAO, FAA or IATA identifier."),
+    "record_id": Common.recordID,
+    "runway": ToolSchemas.text("One runway end, such as 28R; defaults to every end."),
+    "time": ToolSchemas.date(
+      "Instant whose reported or forecast wind to use; defaults to now. Ignored with a "
+        + "supplied wind."),
+    "wind_speed_kt": ToolSchemas.number(
+      0...150, "Supplied steady wind speed, knots, in place of the reported wind; 0 for calm."),
+    "wind_direction_true_deg": ToolSchemas.number(
+      0...360, "Supplied wind direction, from, degrees true (as METARs and TAFs give it)."),
+    "wind_direction_magnetic_deg": ToolSchemas.number(
+      0...360, "Supplied wind direction, from, degrees magnetic (as ATIS and towers give it)."),
+    "wind_gust_kt": ToolSchemas.number(0...200, "Supplied gust speed, knots.")
+  ]
 }
