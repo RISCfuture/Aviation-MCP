@@ -22,6 +22,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   case queryNOTAMs = "query_notams"
   case convertCoordinates = "convert_coordinates"
   case computeGeometry = "compute_geometry"
+  case magneticVariation = "magnetic_variation"
   case getDataStatus = "get_data_status"
   case queryTerrain = "query_terrain"
   case takeoffPerformance = "takeoff_performance"
@@ -45,7 +46,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .getAircraft: .aircraft
     case .getWeather, .parseWeather: .weather
     case .queryNOTAMs: .notams
-    case .convertCoordinates, .computeGeometry: .geography
+    case .convertCoordinates, .computeGeometry, .magneticVariation: .geography
     case .getDataStatus: .status
     case .queryTerrain: .terrain
     case .takeoffPerformance, .landingPerformance, .climbProfile, .takeoffLimits,
@@ -117,6 +118,11 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .computeGeometry:
       "Compute WGS84 geodesic distances and initial true bearings, destination points, "
         + "or densified route paths."
+    case .magneticVariation:
+      "Magnetic variation (east positive) from the World Magnetic Model at an airport, a "
+        + "position or up to 200 positions, at any time from 2025 through 2029, with its annual "
+        + "change, and a bearing converted between true and magnetic. For an airport it also "
+        + "gives the variation its source publishes, which may date from an older epoch."
     case .getDataStatus:
       "Report each source's authority, effective cycle, standing (current, stale or expired), "
         + "availability, parse errors and next version."
@@ -192,6 +198,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .queryNOTAMs: "Query NOTAMs"
     case .convertCoordinates: "Convert coordinates"
     case .computeGeometry: "Compute distance and bearings"
+    case .magneticVariation: "Get magnetic variation"
     case .getDataStatus: "Get data availability and cycles"
     case .queryTerrain: "Query terrain elevations"
     case .takeoffPerformance: "Calculate takeoff performance"

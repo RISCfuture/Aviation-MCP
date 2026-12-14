@@ -62,7 +62,7 @@ enum ToolSchemas {
     described(["type": "string", "format": "date-time"], description)
   }
 
-  fileprivate static func positions(_ count: ClosedRange<Int>, _ description: String) -> Value {
+  static func positions(_ count: ClosedRange<Int>, _ description: String) -> Value {
     described(
       [
         "type": "array", "minItems": .int(count.lowerBound), "maxItems": .int(count.upperBound),
@@ -113,6 +113,7 @@ extension ToolDefinition {
     case .queryNOTAMs: NOTAMs.query
     case .convertCoordinates: Geography.conversion
     case .computeGeometry: Geography.computation
+    case .magneticVariation: UtilitySchemas.variation
     case .queryTerrain: Terrain.query
     case .getDataStatus: [:]
     default: aircraftParameters
@@ -120,7 +121,7 @@ extension ToolDefinition {
   }
 }
 
-private enum Common {
+enum Common {
   static let latitude = ToolSchemas.number(
     -90...90, "Latitude in decimal degrees (WGS84); north is positive. Requires longitude.")
   static let longitude = ToolSchemas.number(

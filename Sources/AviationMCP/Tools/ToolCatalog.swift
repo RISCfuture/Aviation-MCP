@@ -97,9 +97,8 @@ struct ToolCatalog: Sendable {
     switch tool {
     case .getDataStatus: return try await status()
     case .queryTerrain: return try await queryTerrain(arguments)
-    case .convertCoordinates: return try GeometryTools.convert(arguments)
-    case .computeGeometry:
-      return try await GeometryTools(database: store.database).compute(arguments)
+    case .convertCoordinates, .computeGeometry, .magneticVariation:
+      return try await UtilityTools(store: store).call(tool, arguments)
     case .resolveRoute: return try await RouteResolver(store: store).resolve(arguments)
     case .parseWeather: return try await WeatherParsing.parse(arguments)
     case .getWeather: return try await weather.weather(WeatherQuery(arguments: arguments))
