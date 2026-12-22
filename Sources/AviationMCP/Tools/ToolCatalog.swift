@@ -103,6 +103,7 @@ struct ToolCatalog: Sendable {
     case .resolveRoute: return try await RouteResolver(store: store).resolve(arguments)
     case .parseWeather: return try await WeatherParsing.parse(arguments)
     case .getWeather: return try await weather.weather(WeatherQuery(arguments: arguments))
+    case .queryWeatherHazards: return try await weather.hazards(arguments)
     case .queryNOTAMs: return try await queryNOTAMs(arguments)
     case .takeoffPerformance, .landingPerformance, .climbProfile, .takeoffLimits,
       .sf50TakeoffPerformance, .sf50LandingPerformance, .sf50ClimbProfile, .sf50TakeoffLimits:

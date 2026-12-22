@@ -110,8 +110,9 @@ extension ToolDefinition {
     case .queryObstacles: Obstacles.search
     case .getAircraft:
       ["identifier": ToolSchemas.text("ICAO aircraft type designator, such as C172, B738 or SF50.")]
-    case .getWeather: Weather.query
-    case .parseWeather: Weather.parsing
+    case .getWeather: WeatherSchemas.query
+    case .parseWeather: WeatherSchemas.parsing
+    case .queryWeatherHazards: WeatherSchemas.hazards
     case .queryNOTAMs: NOTAMs.query
     case .convertCoordinates: Geography.conversion
     case .computeGeometry: Geography.computation
@@ -300,38 +301,6 @@ private enum Obstacles {
       "highest (default) sorts by MSL elevation; nearest sorts by distance from the spatial "
         + "context; identifier sorts alphabetically.")
   ]) { $1 }
-}
-
-private enum Weather {
-  static let query = Common.position.merging([
-    "station": ToolSchemas.text(
-      "Weather station as an ICAO identifier or FAA location identifier, such as KSFO or SFO. "
-        + "Alternatively supply latitude and longitude; the nearest METAR/TAF station within "
-        + "10 NM reports."),
-    "time": ToolSchemas.date(
-      "Time to report, ISO 8601 with a time zone, such as 2026-10-31T18:00:00Z. Defaults to now."),
-    "sources": ToolSchemas.described(
-      [
-        "type": "array", "minItems": 1, "maxItems": 2,
-        "items": .object(["type": "string", "enum": ["awc", "open_meteo"]])
-      ],
-      "Providers in priority order: awc (METAR and TAF) and open_meteo (modeled forecast). "
-        + "Defaults to both."),
-    "fields": ToolSchemas.described(
-      [
-        "type": "array", "minItems": 1,
-        "items": .object([
-          "type": "string", "enum": .array(WeatherQuery.supportedFields.map(Value.string))
-        ])
-      ], "Weather fields to return. Defaults to all.")
-  ]) { $1 }
-  static let parsing: [String: Value] = [
-    "type": ToolSchemas.choice(["metar", "taf", "winds_aloft"], "Report type."),
-    "report": ToolSchemas.text("Raw report text."),
-    "reference_date": ToolSchemas.date(
-      "A time near the report's issue, ISO 8601 with a time zone, used to resolve its "
-        + "day-of-month groups. Defaults to now.")
-  ]
 }
 
 private enum NOTAMs {

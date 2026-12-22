@@ -120,12 +120,14 @@ private func configureWeather(
     openMeteoKey: settings.openMeteoKey, openMeteoLimits: settings.openMeteoLimits)
   let awc: WeatherService.Provider = { try await providers.awc($0) }
   let openMeteo: WeatherService.Provider = { try await providers.openMeteo($0) }
+  let hazards: WeatherHazards.Fetch = { try await providers.hazards($0) }
   let location = WeatherLocation(store: AviationStore(database: app.db))
   return WeatherService(
     awc: settings.weatherSources.contains("awc") ? awc : nil,
     openMeteo: settings.weatherSources.contains("open_meteo")
       ? openMeteo : nil,
-    locate: { try await location.resolve($0) })
+    locate: { try await location.resolve($0) },
+    hazardFeed: settings.weatherSources.contains("awc") ? hazards : nil)
 }
 
 private func configureNOTAMs(_ app: Application, settings: ServerSettings) throws -> NOTAMQueries? {
