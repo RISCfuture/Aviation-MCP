@@ -61,7 +61,7 @@ struct `Weather hazard search` {
     let hazards = WeatherHazards(
       fetch: { _ in
         HazardFixture.feed([
-          HazardFixture.sigmet(hazard: "CONVECTIVE", top: 26000, from: 0, until: 3600),
+          HazardFixture.sigmet(hazard: "CONV", top: 26000, from: 0, until: 3600),
           HazardFixture.sigmet(hazard: "TURB", top: 13000, from: 0, until: 14400),
           HazardFixture.sigmet(hazard: "ICE", top: 20000, from: 7200, until: 14400)
         ])
@@ -71,9 +71,30 @@ struct `Weather hazard search` {
         products: ["sigmet"], path: [GeoPoint(latitude: 39.5, longitude: -105.5)],
         instant: HazardFixture.packageStart.addingTimeInterval(1800), altitudeFT: 18000))
     let records = result.results.compactMap(\.objectValue)
-    #expect(records.map { $0["hazard"] } == ["CONVECTIVE"])
+    #expect(records.map { $0["hazard"] } == ["CONV"])
     #expect(records.first?["top_ft"]?.doubleValue == 26000)
     #expect(records.first?["valid_until"] == "2026-12-22T04:00:00Z")
+  }
+
+  @Test
+  func `asks for the SIGMETs of a past time and cautions about a future one`() async throws {
+    let requests = Requests()
+    let hazards = WeatherHazards(
+      fetch: { request in
+        await requests.append(request)
+        return HazardFixture.feed([])
+      }, now: { HazardFixture.packageStart })
+    let past = HazardFixture.packageStart.addingTimeInterval(-86400)
+    let position = [GeoPoint(latitude: 39.5, longitude: -105.5)]
+    let earlier = try await hazards.search(
+      HazardQuery(products: ["sigmet"], path: position, instant: past))
+    #expect(earlier.warnings.isEmpty)
+    let later = try await hazards.search(
+      HazardQuery(
+        products: ["sigmet"], path: position,
+        instant: HazardFixture.packageStart.addingTimeInterval(7200)))
+    #expect(later.warnings.contains { $0.hasPrefix("SIGMETs cover only a few hours") })
+    #expect(await requests.all == [.sigmet(at: past), .sigmet(at: nil)])
   }
 
   @Test
@@ -258,6 +279,77 @@ struct `Weather hazard records` {
     #expect(level.span == nil)
     #expect(HazardRecords.Height(.string("SFC")) == .feet(0))
     #expect(HazardRecords.Height(.string("FZL")) == .freezingLevel)
+  }
+
+  @Test
+  func `reads a SIGMET's movement, change and tops given only as above a level`() throws {
+    let convective = try #require(
+      HazardRecords.sigmet(HazardFixture.sigmet(hazard: "CONV", top: 26000, from: 0, until: 3600)))
+    #expect(convective.span == 0...26000)
+    #expect(convective.record["movement_toward_true_deg"]?.doubleValue == 80)
+    #expect(convective.record["movement_speed_kt"]?.doubleValue == 55)
+    #expect(convective.record["basis"] == "observed")
+    #expect(convective.record["extends_above_top"] == nil)
+    #expect(convective.record["issue_time"] == "2026-12-22T02:55:00Z")
+
+    let international = try #require(HazardRecords.sigmet(HazardFixture.twoAreaSIGMET))
+    #expect(international.span == 0...Double.infinity)
+    #expect(international.record["top_ft"]?.doubleValue == 52000)
+    #expect(international.record["extends_above_top"] == true)
+    #expect(international.record["movement_toward_true_deg"]?.doubleValue == 202.5)
+    #expect(international.record["intensity_change"] == "intensifying")
+    #expect(international.geometry.objectValue?["type"] == "MultiPolygon")
+
+    var stationary = HazardFixture.twoAreaSIGMET
+    stationary["dir"] = "-"
+    stationary["spd"] = "0"
+    let record = try #require(HazardRecords.sigmet(stationary)).record
+    #expect(record["movement_speed_kt"]?.doubleValue == 0)
+    #expect(record["movement_toward_true_deg"] == nil)
+    stationary["coords"] = []
+    #expect(HazardRecords.sigmet(stationary) == nil)
+  }
+
+  @Test(arguments: [
+    (-16.5, 179.0, true), (-16.5, -179.0, true), (-11, 171, true), (-16.5, -176, false)
+  ])
+  func `finds an advisory's areas on either side of the antimeridian`(
+    latitude: Double, longitude: Double, inside: Bool
+  ) throws {
+    let sigmet = try #require(HazardRecords.sigmet(HazardFixture.twoAreaSIGMET))
+    let area = HazardArea(
+      path: [GeoPoint(latitude: latitude, longitude: longitude)], radiusNM: 100)
+    let match = try #require(area.match(shapes: sigmet.shapes, isArea: true))
+    #expect(match.inside == inside)
+    #expect(inside == (match.distanceNM == 0))
+    // The same shape with longitudes kept within 180 degrees.
+    let wrapped = sigmet.shapes.map { shape in
+      shape.map {
+        GeoPoint(
+          latitude: $0.latitude, longitude: $0.longitude > 180 ? $0.longitude - 360 : $0.longitude)
+      }
+    }
+    #expect(area.match(shapes: wrapped, isArea: true)?.inside == inside)
+  }
+
+  @Test
+  func `joins the parts of a route that an advisory's areas affect`() throws {
+    let shape = { (west: Double, east: Double) in
+      [
+        GeoPoint(latitude: 39, longitude: west), GeoPoint(latitude: 39, longitude: east),
+        GeoPoint(latitude: 40, longitude: east), GeoPoint(latitude: 40, longitude: west)
+      ]
+    }
+    let route = HazardArea(
+      path: [GeoPoint(latitude: 39.5, longitude: -107), GeoPoint(latitude: 39.5, longitude: -100)],
+      radiusNM: 0)
+    let match = try #require(
+      route.match(
+        shapes: [shape(-102, -101), shape(-106, -104.5), shape(-105, -104)], isArea: true))
+    let segments = try #require(match.routeSegmentsNM)
+    #expect(segments.count == 2)
+    #expect(abs(segments[0].lowerBound - 46.3) < 3)
+    #expect(abs(segments[0].upperBound - 138.9) < 3)
   }
 
   @Test

@@ -40,18 +40,40 @@ enum HazardFixture {
     ]
   }
 
-  static func sigmet(hazard: String, top: Int, from: Double, until: Double)
-    -> [String: Value]
-  {
+  static func sigmet(
+    hazard: String, top: Int, from: Double, until: Double,
+    raw: String = "CONVECTIVE SIGMET 4W VALID UNTIL 0455Z"
+  ) -> [String: Value] {
     [
-      "icaoId": "KKCI", "seriesId": "4W", "airSigmetType": "SIGMET", "hazard": .string(hazard),
+      "icaoId": "KKCI", "firId": "KMKC", "firName": "US WEST", "seriesId": "4W",
+      "sigmetType": "OBS", "hazard": .string(hazard), "qualifier": "EMBD",
+      "issueTime": "2026-12-22T02:55:00.000Z",
       "validTimeFrom": .double(packageStart.timeIntervalSince1970 + from),
       "validTimeTo": .double(packageStart.timeIntervalSince1970 + until),
-      "altitudeLow1": .null, "altitudeLow2": .null, "altitudeHi1": .int(top),
-      "altitudeHi2": .int(top), "severity": 5, "coords": square,
-      "rawAirSigmet": "CONVECTIVE SIGMET 4W VALID UNTIL 0455Z"
+      "base": .null, "top": .int(top), "geom": "AREA", "coords": square, "dir": "80", "spd": "55",
+      "chng": .null, "rawSigmet": .string(raw)
     ]
   }
+
+  /// An international SIGMET over two areas, the first of which crosses the antimeridian.
+  static let twoAreaSIGMET: [String: Value] = [
+    "icaoId": "NFFN", "firId": "NFFF", "firName": "NFFF NADI", "seriesId": "02",
+    "sigmetType": "FCST", "hazard": "TS", "qualifier": "EMBD",
+    "validTimeFrom": .double(packageStart.timeIntervalSince1970),
+    "validTimeTo": .double(packageStart.timeIntervalSince1970 + 14400), "base": .null,
+    "top": 52000, "geom": "AREAS",
+    "coords": [
+      [
+        ["lat": -15, "lon": 178], ["lat": -15, "lon": 182.5], ["lat": -18, "lon": 182.5],
+        ["lat": -18, "lon": 178], ["lat": -15, "lon": 178]
+      ],
+      [
+        ["lat": -10, "lon": 170], ["lat": -10, "lon": 172], ["lat": -12, "lon": 172],
+        ["lat": -12, "lon": 170], ["lat": -10, "lon": 170]
+      ]
+    ], "dir": "SSW", "spd": "10", "chng": "INTSF",
+    "rawSigmet": "EMBD TS FCST TOP\nABV FL520 MOV SSW 10KT INTSF="
+  ]
 
   static func pirep(
     latitude: Double, altitude: Int, icing: String?, observedMinutesAgo: Double,

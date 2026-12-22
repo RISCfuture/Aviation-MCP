@@ -30,7 +30,7 @@ struct WeatherProviders: Sendable {
   /// One AWC G-AIRMET, SIGMET or PIREP request, through the shared cache and AWC budget.
   func hazards(_ request: HazardRequest) async throws -> HazardFeed {
     let url = try Self.url(
-      AviationWeatherCenter.endpoint + request.path, parameters: request.parameters)
+      AviationWeatherCenter.endpoint + request.product, parameters: request.parameters)
     let cached = try await http.get(provider: "awc", url: url, units: 1, limits: awcLimits)
     return HazardFeed(
       entries: cached.payload.arrayValue?.compactMap(\.objectValue) ?? [],

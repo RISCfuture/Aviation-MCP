@@ -138,7 +138,7 @@ struct WeatherService: Sendable {
     return try result.response(for: query, selected: selected)
   }
 
-  /// The G-AIRMETs, domestic SIGMETs and PIREPs near a position, an airport or a route.
+  /// The G-AIRMETs, SIGMETs and PIREPs near a position, an airport or a route.
   func hazards(_ arguments: ToolArguments) async throws -> ToolResult {
     var query = try HazardQuery(arguments: arguments)
     guard let hazardFeed else {

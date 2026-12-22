@@ -73,16 +73,27 @@ struct HazardArea: Sendable {
     ].joined(separator: ",")
   }
 
+  /// How the area relates to an advisory's areas or lines taken together, or nil when all of them
+  /// lie beyond the radius.
+  func match(shapes: [[GeoPoint]], isArea: Bool) -> Match? {
+    let matches = shapes.compactMap { isArea ? match(polygon: $0) : match(line: $0) }
+    guard let nearest = matches.map(\.distanceNM).min() else { return nil }
+    return Match(
+      distanceNM: nearest, inside: matches.contains(where: \.inside),
+      routeSegmentsNM: isRoute ? Self.merged(matches.flatMap { $0.routeSegmentsNM ?? [] }) : nil)
+  }
+
   /// How the area relates to a polygon ring, or nil when the polygon lies beyond the radius.
   func match(polygon ring: [GeoPoint]) -> Match? {
     guard ring.count >= 3 else { return nil }
+    let ring = Self.continuous(ring)
     return match(edges: Self.edges(ring, closed: true), enclosing: ring)
   }
 
   /// How the area relates to a line, or nil when the line lies beyond the radius.
   func match(line: [GeoPoint]) -> Match? {
     guard line.count >= 2 else { return line.first.flatMap(match(point:)) }
-    return match(edges: Self.edges(line, closed: false), enclosing: nil)
+    return match(edges: Self.edges(Self.continuous(line), closed: false), enclosing: nil)
   }
 
   /// How the area relates to a point, or nil when the point lies beyond the radius.
@@ -104,14 +115,14 @@ struct HazardArea: Sendable {
     var inside = false
     var segments = Segments()
     for sample in samples {
-      guard bounds.contains(sample.point) else {
+      guard let point = bounds.locating(sample.point) else {
         segments.add(sample, within: false)
         continue
       }
-      let within = ring.map { Self.contains($0, sample.point) } ?? false
+      let within = ring.map { Self.contains($0, point) } ?? false
       let distance =
         within
-        ? 0 : edges.map { Self.distanceNM(from: sample.point, to: $0.0, $0.1) }.min() ?? .infinity
+        ? 0 : edges.map { Self.distanceNM(from: point, to: $0.0, $0.1) }.min() ?? .infinity
       inside = inside || within
       nearest = min(nearest, distance)
       segments.add(sample, within: distance <= radiusNM)
@@ -137,6 +148,27 @@ struct HazardArea: Sendable {
         all.append(sample.alongNM...sample.alongNM)
       }
       extending = true
+    }
+  }
+
+  /// The union of `segments`, in order.
+  private static func merged(_ segments: [ClosedRange<Double>]) -> [ClosedRange<Double>] {
+    segments.sorted { $0.lowerBound < $1.lowerBound }.reduce(into: []) { merged, segment in
+      if let last = merged.last, segment.lowerBound <= last.upperBound {
+        merged[merged.count - 1] = last.lowerBound...max(last.upperBound, segment.upperBound)
+      } else {
+        merged.append(segment)
+      }
+    }
+  }
+
+  /// `points` with longitudes that run on past 180 degrees where the shape crosses the
+  /// antimeridian.
+  private static func continuous(_ points: [GeoPoint]) -> [GeoPoint] {
+    points.reduce(into: []) { shape, point in
+      let turns = shape.last.map { (($0.longitude - point.longitude) / 360).rounded() } ?? 0
+      shape.append(
+        GeoPoint(latitude: point.latitude, longitude: point.longitude + turns * 360))
     }
   }
 
@@ -201,8 +233,11 @@ struct HazardArea: Sendable {
     let latitudes: ClosedRange<Double>
     let longitudes: ClosedRange<Double>
 
-    func contains(_ point: GeoPoint) -> Bool {
-      latitudes.contains(point.latitude) && longitudes.contains(point.longitude)
+    /// `point` at the turn of longitude that puts it within the bounds, or nil outside them.
+    func locating(_ point: GeoPoint) -> GeoPoint? {
+      guard latitudes.contains(point.latitude) else { return nil }
+      return [0, -360, 360].map { point.longitude + $0 }.first(where: longitudes.contains)
+        .map { GeoPoint(latitude: point.latitude, longitude: $0) }
     }
   }
 }

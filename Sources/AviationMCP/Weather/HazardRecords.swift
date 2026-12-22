@@ -1,7 +1,7 @@
 import Foundation
 import MCP
 
-/// Normalizes AWC G-AIRMET, SIGMET and PIREP JSON entries into hazard records.
+/// Normalizes AWC G-AIRMET and PIREP JSON entries into hazard records.
 enum HazardRecords {
   /// Heights G-AIRMETs give as text: hundreds of feet MSL, `SFC`, or `FZL` for the freezing level.
   enum Height: Equatable {
@@ -36,16 +36,7 @@ enum HazardRecords {
   /// The G-AIRMET hazards whose vertical extent an altitude filter applies to.
   private static let layeredHazards: Set<String> = ["ICE", "TURB-HI", "TURB-LO"]
 
-  struct GAIRMET {
-    let record: [String: Value]
-    let shape: [GeoPoint]
-    let isArea: Bool
-    /// The altitudes the hazard spans, when it publishes a vertical extent an altitude filter
-    /// applies to.
-    let span: ClosedRange<Double>?
-  }
-
-  static func gairmet(_ entry: [String: Value]) -> GAIRMET? {
+  static func gairmet(_ entry: [String: Value]) -> HazardAdvisory? {
     let shape = points(entry["coords"])
     guard !shape.isEmpty, let hazard = entry["hazard"]?.stringValue else { return nil }
     let geometry = (entry["geom"] ?? entry["geometryType"])?.stringValue?.uppercased()
@@ -82,44 +73,7 @@ enum HazardRecords {
       let lowest = base == .freezingLevel ? (freezingBase ?? 0) : (base?.feet ?? 0)
       span = min(lowest, top)...top
     }
-    return GAIRMET(record: record, shape: shape, isArea: isArea, span: span)
-  }
-
-  // MARK: SIGMET
-
-  struct SIGMET {
-    let record: [String: Value]
-    let ring: [GeoPoint]
-    let validity: DateInterval?
-    let span: ClosedRange<Double>
-  }
-
-  static func sigmet(_ entry: [String: Value]) -> SIGMET? {
-    let ring = points(entry["coords"])
-    guard ring.count >= 3 else { return nil }
-    var record: [String: Value] = ["record_kind": "sigmet"]
-    record["sigmet_type"] = text(entry["airSigmetType"])
-    record["hazard"] = text(entry["hazard"])
-    record["series"] = text(entry["seriesId"])
-    record["issuer"] = text(entry["icaoId"])
-    record["severity"] = number(entry["severity"]).map { .int(Int($0)) }
-    let from = date(entry["validTimeFrom"])
-    let until = date(entry["validTimeTo"])
-    record["valid_from"] = from.map { .string($0.ISO8601Format()) }
-    record["valid_until"] = until.map { .string($0.ISO8601Format()) }
-    let base = number(entry["altitudeLow1"]) ?? number(entry["altitudeLow2"])
-    let top = number(entry["altitudeHi2"]) ?? number(entry["altitudeHi1"])
-    record["base_ft"] = base.map(Value.double)
-    record["top_ft"] = top.map(Value.double)
-    record["movement_direction_true_deg"] = number(entry["movementDir"]).map(Value.double)
-    record["movement_speed_kt"] = number(entry["movementSpd"]).map(Value.double)
-    record["raw_text"] = text(entry["rawAirSigmet"])
-    var validity: DateInterval?
-    if let from, let until, from <= until { validity = DateInterval(start: from, end: until) }
-    let lowest = base ?? 0
-    return SIGMET(
-      record: record, ring: ring, validity: validity,
-      span: min(lowest, top ?? .infinity)...(top ?? .infinity))
+    return HazardAdvisory(record: record, shapes: [shape], isArea: isArea, span: span)
   }
 
   // MARK: PIREP
@@ -214,7 +168,7 @@ enum HazardRecords {
     return value.stringValue.flatMap { Double($0.trimmingCharacters(in: .whitespaces)) }
   }
 
-  private static func text(_ value: Value?) -> Value? {
+  static func text(_ value: Value?) -> Value? {
     guard let text = value?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
       !text.isEmpty
     else { return nil }
@@ -229,25 +183,18 @@ enum HazardRecords {
     return value?.stringValue.flatMap(ISO8601Timestamp.parse)
   }
 
-  private static func time(_ value: Value?) -> Value? {
+  static func time(_ value: Value?) -> Value? {
     date(value).map { .string($0.ISO8601Format()) }
   }
 
+  /// The positions of a shape. AWC runs longitudes past 180 degrees for a shape that crosses the
+  /// antimeridian.
   static func points(_ value: Value?) -> [GeoPoint] {
     (value?.arrayValue ?? []).compactMap(\.objectValue).compactMap { point in
       guard let latitude = number(point["lat"]), let longitude = number(point["lon"]),
-        (-90...90).contains(latitude), (-180...180).contains(longitude)
+        (-90...90).contains(latitude), (-360...360).contains(longitude)
       else { return nil }
       return GeoPoint(latitude: latitude, longitude: longitude)
     }
-  }
-
-  /// The GeoJSON geometry of a hazard's shape.
-  static func geometry(_ shape: [GeoPoint], isArea: Bool) -> Value {
-    var positions = shape.map(\.position)
-    if isArea, let first = shape.first, shape.last != first { positions.append(first.position) }
-    return isArea
-      ? .object(["type": "Polygon", "coordinates": .array([.array(positions)])])
-      : .object(["type": "LineString", "coordinates": .array(positions)])
   }
 }

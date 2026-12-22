@@ -118,13 +118,13 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .parseWeather:
       "Parse supplied METAR, TAF or winds-aloft text with an explicit reference date."
     case .queryWeatherHazards:
-      "Find the AWC G-AIRMETs, domestic SIGMETs (convective included) and PIREPs within a radius "
-        + "of a position, an airport or a route at a time. G-AIRMETs are snapshots 0 to 12 hours "
+      "Find the AWC G-AIRMETs, SIGMETs (convective and international included) and PIREPs near "
+        + "a position, an airport or a route at a time. G-AIRMETs are snapshots 0 to 12 hours "
         + "into the package in force: Sierra IFR and mountain obscuration, Tango turbulence, "
         + "low-level wind shear and surface wind, Zulu icing and freezing levels. Times between "
         + "snapshots list both. Records give distance_nm, inside for areas, the parts of a route "
-        + "affected as route_segments_nm and altitudes in feet MSL. Contiguous U.S. only; not an "
-        + "official briefing."
+        + "affected as route_segments_nm and altitudes in feet MSL. G-AIRMETs cover the contiguous "
+        + "U.S. only. Not an official briefing."
     case .queryNOTAMs:
       "Find U.S. NOTAMs overlapping a time window for an airport or position, including overlying-ARTCC "
         + "area NOTAMs such as TFRs; runway and procedure text matches are listed first."
