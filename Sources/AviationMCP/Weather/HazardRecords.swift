@@ -83,6 +83,19 @@ enum HazardRecords {
     let position: GeoPoint
     let observed: Date?
     let altitudeFT: Double?
+
+    /// Whether the aircraft, or an icing or turbulence layer it reported, was within `toleranceFT`
+    /// of `altitude`.
+    func isNear(_ altitude: Double, toleranceFT: Double) -> Bool {
+      let layers = ["icing", "turbulence"].flatMap { record[$0]?.arrayValue ?? [] }
+      let spans = layers.map { layer in
+        ["base_ft", "top_ft"].compactMap { layer.objectValue?[$0]?.doubleValue }
+      }
+      return (spans + [[altitudeFT].compactMap(\.self)]).contains { heights in
+        guard let lowest = heights.min(), let highest = heights.max() else { return false }
+        return lowest - toleranceFT <= altitude && altitude <= highest + toleranceFT
+      }
+    }
   }
 
   static func pirep(_ entry: [String: Value]) -> PIREP? {

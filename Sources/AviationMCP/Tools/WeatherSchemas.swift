@@ -56,8 +56,9 @@ enum WeatherSchemas {
       ], "Products to search: gairmet, sigmet and pirep. Defaults to all three."),
     "altitude_ft": ToolSchemas.number(
       -1500...60000,
-      "MSL altitude to filter by: icing, turbulence and SIGMET areas must span it and PIREPs must "
-        + "lie within 3,000 ft of it. Other G-AIRMETs are always listed."),
+      "MSL altitude to filter by: icing, turbulence and SIGMET areas must span it, and a PIREP "
+        + "or an icing or turbulence layer it reports must lie within 3,000 ft of it. Other G-AIRMETs are always listed."
+    ),
     "pirep_hours": ToolSchemas.described(
       [
         "type": "integer", "minimum": 1, "maximum": .double(HazardQuery.maximumPIREPHours),

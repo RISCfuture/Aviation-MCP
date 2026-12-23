@@ -159,6 +159,19 @@ struct `Weather hazard search` {
     #expect(result.warnings.contains { $0.hasPrefix("1 more PIREPs match") })
   }
 
+  @Test(
+    arguments: zip([4000.0, 5000, 9500, 14000, 15000], [false, true, true, true, false]))
+  func `matches a PIREP with no flight level by its reported layer`(altitude: Double, near: Bool)
+    throws
+  {
+    // The fixture reports icing from 8,000 to 11,000 ft.
+    let pirep = try #require(
+      HazardRecords.pirep(
+        HazardFixture.pirep(latitude: 39.6, altitude: 0, icing: "MOD", observedMinutesAgo: 5)))
+    #expect(pirep.altitudeFT == nil)
+    #expect(pirep.isNear(altitude, toleranceFT: 3000) == near)
+  }
+
   @Test
   func `answers a future time with the latest PIREPs and says so`() async throws {
     let requests = Requests()

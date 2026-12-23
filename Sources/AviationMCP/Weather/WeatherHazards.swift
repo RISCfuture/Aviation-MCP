@@ -9,7 +9,8 @@ struct WeatherHazards: Sendable {
   static let snapshotHours = [0, 3, 6, 9, 12]
   /// Requests for times this close to now ask for the latest products, so they share the cache.
   static let currentWindow: TimeInterval = 900
-  /// PIREPs within this many feet of the requested altitude match it, as AWC's level filter does.
+  /// PIREPs match a requested altitude within this many feet of the aircraft, as in AWC's level
+  /// filter, or of an icing or turbulence layer it reported.
   static let pirepAltitudeToleranceFT = 3000.0
   /// The most PIREPs AWC returns for one request; it keeps the newest.
   static let pirepResponseLimit = 400
@@ -175,13 +176,11 @@ struct WeatherHazards: Sendable {
         continue
       }
       guard let match = area.match(point: pirep.position) else { continue }
-      if let altitude = query.altitudeFT {
-        guard let reported = pirep.altitudeFT,
-          abs(reported - altitude) <= Self.pirepAltitudeToleranceFT
-        else {
-          collected.excludedByAltitude += 1
-          continue
-        }
+      if let altitude = query.altitudeFT,
+        !pirep.isNear(altitude, toleranceFT: Self.pirepAltitudeToleranceFT)
+      {
+        collected.excludedByAltitude += 1
+        continue
       }
       var record = pirep.record
       match.annotate(&record)
