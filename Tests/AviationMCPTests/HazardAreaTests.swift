@@ -13,38 +13,39 @@ struct `Hazard search area` {
       GeoPoint(latitude: 40, longitude: -105), GeoPoint(latitude: 40, longitude: -106)
     ]
     let inside = HazardArea(path: [GeoPoint(latitude: 39.5, longitude: -105.5)], radiusNM: 0)
-    let match = inside.match(polygon: square)
+    let match = inside.match(shapes: [square], isArea: true)
     #expect(match?.inside == true)
     #expect(match?.distanceNM == 0)
     #expect(match?.routeSegmentsNM == nil)
 
     let east = HazardArea(path: [GeoPoint(latitude: 39.5, longitude: -104.5)], radiusNM: 30)
-    let near = try #require(east.match(polygon: square))
+    let near = try #require(east.match(shapes: [square], isArea: true))
     #expect(near.inside == false)
     #expect(abs(near.distanceNM - 23.1) < 0.5)
-    #expect(HazardArea(path: east.samples.map(\.point), radiusNM: 20).match(polygon: square) == nil)
+    #expect(HazardArea(path: east.path, radiusNM: 20).match(shapes: [square], isArea: true) == nil)
 
     let route = HazardArea(
       path: [GeoPoint(latitude: 39.5, longitude: -107), GeoPoint(latitude: 39.5, longitude: -104)],
       radiusNM: 0)
-    let crossing = try #require(route.match(polygon: square))
+    let crossing = try #require(route.match(shapes: [square], isArea: true))
     #expect(crossing.inside == true)
     let segments = try #require(crossing.routeSegmentsNM)
     #expect(segments.count == 1)
-    #expect(abs(segments[0].lowerBound - 46.3) < 1.5)
-    #expect(abs(segments[0].upperBound - 92.6) < 1.5)
+    #expect(abs(segments[0].lowerBound - 46.3) < 0.3)
+    #expect(abs(segments[0].upperBound - 92.6) < 0.3)
     let twice = HazardArea(
       path: [
         GeoPoint(latitude: 39.5, longitude: -107), GeoPoint(latitude: 39.5, longitude: -104),
         GeoPoint(latitude: 41, longitude: -104), GeoPoint(latitude: 41, longitude: -107),
         GeoPoint(latitude: 39.7, longitude: -107), GeoPoint(latitude: 39.7, longitude: -105.5)
       ], radiusNM: 0)
-    #expect(try #require(twice.match(polygon: square)).routeSegmentsNM?.count == 2)
+    #expect(try #require(twice.match(shapes: [square], isArea: true)).routeSegmentsNM?.count == 2)
 
     let line = [GeoPoint(latitude: 41, longitude: -106), GeoPoint(latitude: 41, longitude: -104)]
-    #expect(inside.match(line: line) == nil)
+    #expect(inside.match(shapes: [line], isArea: false) == nil)
     let lineNearby = HazardArea(path: [GeoPoint(latitude: 40.5, longitude: -105)], radiusNM: 40)
-    #expect(abs(try #require(lineNearby.match(line: line)).distanceNM - 30) < 0.5)
+    #expect(
+      abs(try #require(lineNearby.match(shapes: [line], isArea: false)).distanceNM - 30) < 0.5)
   }
 
   @Test(arguments: [
@@ -85,7 +86,59 @@ struct `Hazard search area` {
         shapes: [shape(-102, -101), shape(-106, -104.5), shape(-105, -104)], isArea: true))
     let segments = try #require(match.routeSegmentsNM)
     #expect(segments.count == 2)
-    #expect(abs(segments[0].lowerBound - 46.3) < 3)
-    #expect(abs(segments[0].upperBound - 138.9) < 3)
+    #expect(abs(segments[0].lowerBound - 46.3) < 0.3)
+    #expect(abs(segments[0].upperBound - 138.9) < 0.3)
+  }
+
+  @Test(arguments: [0.0, 0.5])
+  func `finds a short line across a route between its points`(offset: Double) throws {
+    // An 80 NM leg along the equator, crossed at 41 NM by a line 2 NM long.
+    let route = HazardArea(
+      path: [GeoPoint(latitude: 0, longitude: 0), GeoPoint(latitude: 0, longitude: 80 / 60)],
+      radiusNM: offset)
+    let line = [
+      GeoPoint(latitude: offset / 60, longitude: 41 / 60),
+      GeoPoint(latitude: (offset + 2) / 60, longitude: 41 / 60)
+    ]
+    let match = try #require(route.match(shapes: [line], isArea: false))
+    #expect(abs(match.distanceNM - offset) < 0.01)
+    let segments = try #require(match.routeSegmentsNM)
+    #expect(segments.count == 1)
+    #expect(abs(segments[0].lowerBound - 41) < 0.2)
+    #expect(abs(segments[0].upperBound - 41) < 0.2)
+    #expect(route.match(point: GeoPoint(latitude: 0.02, longitude: 0.5)) == nil)
+  }
+
+  @Test
+  func `finds an area that lies within a leg's reach but between its points`() throws {
+    let route = HazardArea(
+      path: [GeoPoint(latitude: 40, longitude: -110), GeoPoint(latitude: 40, longitude: -90)],
+      radiusNM: 0)
+    // The great circle passes about 40 NM north of the parallel at its middle.
+    let small = { (latitude: Double) in
+      [
+        GeoPoint(latitude: latitude - 0.02, longitude: -100.02),
+        GeoPoint(latitude: latitude - 0.02, longitude: -99.98),
+        GeoPoint(latitude: latitude + 0.02, longitude: -100)
+      ]
+    }
+    let match = try #require(route.match(shapes: [small(40.431)], isArea: true))
+    #expect(match.inside)
+    #expect(try #require(match.routeSegmentsNM?.first).lowerBound > 450)
+    #expect(route.match(shapes: [small(40)], isArea: true) == nil)
+  }
+
+  @Test
+  func `takes in every latitude and longitude of the route in its bounding box`() {
+    let box = { (path: [GeoPoint], radius: Double) in
+      HazardArea(path: path, radiusNM: radius).boundingBox
+    }
+    let north = box(
+      [GeoPoint(latitude: 40, longitude: -110), GeoPoint(latitude: 40, longitude: -90)], 0)
+    #expect(north == "40.000,-110.000,40.433,-90.000")
+    let pacific = [GeoPoint(latitude: 51, longitude: 178), GeoPoint(latitude: 52, longitude: -178)]
+    #expect(box(pacific, 0) == "51.000,-180.000,52.000,180.000")
+    #expect(
+      box([GeoPoint(latitude: 0, longitude: 179.9)], 60) == "-1.000,-180.000,1.000,180.000")
   }
 }

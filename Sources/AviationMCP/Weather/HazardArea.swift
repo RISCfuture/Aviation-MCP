@@ -1,16 +1,18 @@
 import Foundation
 
-/// The area a hazard query searches: every point within `radiusNM` of a position or of a route,
-/// tested at sample points no more than a few nautical miles apart along the route.
+/// The area a hazard query searches: every point within `radiusNM` of a position or of the
+/// great-circle legs of a route.
 struct HazardArea: Sendable {
-  private static let earthRadiusNM = 3440.065
-  private static let maximumSpacingNM = 5.0
-  private static let minimumSpacingNM = 1.0
+  /// The longest route searched, a little more than the longest airline flights.
+  static let maximumRouteNM = 10_000.0
+  private static let earthRadiusNM = 6_371_008.8 / 1852
+  /// The rounding error, some 10 m, allowed for a shape that just touches the area.
+  private static let toleranceNM = 0.005
 
-  /// A point of the searched path and its distance along the route from the first point.
-  struct Sample: Sendable {
-    let point: GeoPoint
-    let alongNM: Double
+  /// A leg of the route, or the position alone, and its start's distance along the route.
+  private struct Leg: Sendable {
+    let arc: SphericalArc
+    let startNM: Double
   }
 
   /// How a feature relates to the searched area.
@@ -24,220 +26,108 @@ struct HazardArea: Sendable {
     let routeSegmentsNM: [ClosedRange<Double>]?
   }
 
-  let samples: [Sample]
+  let path: [GeoPoint]
   let radiusNM: Double
-  let isRoute: Bool
+  private let legs: [Leg]
 
   init(path: [GeoPoint], radiusNM: Double) {
+    self.path = path
     self.radiusNM = radiusNM
-    isRoute = path.count > 1
-    let spacing = min(Self.maximumSpacingNM, max(Self.minimumSpacingNM, radiusNM / 2))
-    var samples: [Sample] = []
-    var along = 0.0
-    for (index, point) in path.enumerated() {
-      guard index > 0 else {
-        samples.append(Sample(point: point, alongNM: 0))
-        continue
-      }
-      let start = path[index - 1]
-      let length = Geodesy.sphericalDistanceNM(from: start, to: point)
-      let course = Geodesy.initialCourse(from: start, to: point)
-      let steps = max(1, Int((length / spacing).rounded(.up)))
-      for step in 1..<steps {
-        let distance = length * Double(step) / Double(steps)
-        samples.append(
-          Sample(
-            point: Geodesy.destination(from: start, courseDeg: course, distanceNM: distance),
-            alongNM: along + distance))
-      }
-      along += length
-      samples.append(Sample(point: point, alongNM: along))
-    }
-    self.samples = samples
+    legs = Self.legs(path)
   }
 
-  /// The AWC bounding box (`lat0,lon0,lat1,lon1`, three decimals) enclosing the searched area.
-  var boundingBox: String {
-    let latitudes = samples.map(\.point.latitude)
-    let longitudes = samples.map(\.point.longitude)
-    let margin = radiusNM / 60
-    let south = max(-90, (latitudes.min() ?? 0) - margin)
-    let north = min(90, (latitudes.max() ?? 0) + margin)
-    let widest = max(abs(south), abs(north))
-    let longitudeMargin = margin / max(0.05, cos(widest * .pi / 180))
-    let west = max(-180, (longitudes.min() ?? 0) - longitudeMargin)
-    let east = min(180, (longitudes.max() ?? 0) + longitudeMargin)
-    return [
-      Self.rounded(south, .down), Self.rounded(west, .down), Self.rounded(north, .up),
-      Self.rounded(east, .up)
-    ].joined(separator: ",")
+  var isRoute: Bool { path.count > 1 }
+
+  /// The length of a route through `path`.
+  static func lengthNM(_ path: [GeoPoint]) -> Double {
+    legs(path).last.map { $0.startNM + $0.arc.length * earthRadiusNM } ?? 0
+  }
+
+  private static func legs(_ path: [GeoPoint]) -> [Leg] {
+    let points = path.map(SphericalVector.init)
+    guard points.count > 1 else {
+      return points.map { Leg(arc: SphericalArc(from: $0, to: $0), startNM: 0) }
+    }
+    var along = 0.0
+    return zip(points, points.dropFirst()).map { start, end in
+      let leg = Leg(arc: SphericalArc(from: start, to: end), startNM: along)
+      along += leg.arc.length * earthRadiusNM
+      return leg
+    }
   }
 
   /// How the area relates to an advisory's areas or lines taken together, or nil when all of them
   /// lie beyond the radius.
   func match(shapes: [[GeoPoint]], isArea: Bool) -> Match? {
-    let matches = shapes.compactMap { isArea ? match(polygon: $0) : match(line: $0) }
-    guard let nearest = matches.map(\.distanceNM).min() else { return nil }
-    return Match(
-      distanceNM: nearest, inside: matches.contains(where: \.inside),
-      routeSegmentsNM: isRoute ? Self.merged(matches.flatMap { $0.routeSegmentsNM ?? [] }) : nil)
-  }
-
-  /// How the area relates to a polygon ring, or nil when the polygon lies beyond the radius.
-  func match(polygon ring: [GeoPoint]) -> Match? {
-    guard ring.count >= 3 else { return nil }
-    let ring = Self.continuous(ring)
-    return match(edges: Self.edges(ring, closed: true), enclosing: ring)
-  }
-
-  /// How the area relates to a line, or nil when the line lies beyond the radius.
-  func match(line: [GeoPoint]) -> Match? {
-    guard line.count >= 2 else { return line.first.flatMap(match(point:)) }
-    return match(edges: Self.edges(Self.continuous(line), closed: false), enclosing: nil)
+    match(shapes.compactMap { HazardShape($0, isArea: isArea) })
   }
 
   /// How the area relates to a point, or nil when the point lies beyond the radius.
   func match(point: GeoPoint) -> Match? {
-    var nearest = Double.infinity
-    var segments = Segments()
-    for sample in samples {
-      let distance = Geodesy.sphericalDistanceNM(from: sample.point, to: point)
-      nearest = min(nearest, distance)
-      segments.add(sample, within: distance <= radiusNM)
-    }
-    guard nearest <= radiusNM else { return nil }
-    return Match(distanceNM: nearest, inside: false, routeSegmentsNM: isRoute ? segments.all : nil)
+    match([HazardShape([point], isArea: false)].compactMap(\.self))
   }
 
-  private func match(edges: [(GeoPoint, GeoPoint)], enclosing ring: [GeoPoint]?) -> Match? {
-    let bounds = Self.bounds(edges.flatMap { [$0.0, $0.1] }, marginNM: radiusNM)
+  private func match(_ shapes: [HazardShape]) -> Match? {
+    let reach = (radiusNM + Self.toleranceNM) / Self.earthRadiusNM
     var nearest = Double.infinity
     var inside = false
-    var segments = Segments()
-    for sample in samples {
-      guard let point = bounds.locating(sample.point) else {
-        segments.add(sample, within: false)
-        continue
+    var segments: [ClosedRange<Double>] = []
+    for leg in legs {
+      for contact in shapes.compactMap({ $0.contact(with: leg.arc, within: reach) }) {
+        nearest = min(nearest, contact.distance * Self.earthRadiusNM)
+        inside = inside || contact.inside
+        segments += contact.parts.map {
+          leg.startNM + $0.lowerBound * Self.earthRadiusNM...leg.startNM + $0.upperBound
+            * Self.earthRadiusNM
+        }
       }
-      let within = ring.map { Self.contains($0, point) } ?? false
-      let distance =
-        within
-        ? 0 : edges.map { Self.distanceNM(from: point, to: $0.0, $0.1) }.min() ?? .infinity
-      inside = inside || within
-      nearest = min(nearest, distance)
-      segments.add(sample, within: distance <= radiusNM)
     }
-    guard nearest <= radiusNM else { return nil }
+    guard !segments.isEmpty else { return nil }
     return Match(
-      distanceNM: nearest, inside: inside, routeSegmentsNM: isRoute ? segments.all : nil)
-  }
-
-  /// The runs of consecutive samples within the radius, as ranges of distance along the route.
-  private struct Segments {
-    private(set) var all: [ClosedRange<Double>] = []
-    private var extending = false
-
-    mutating func add(_ sample: Sample, within: Bool) {
-      guard within else {
-        extending = false
-        return
-      }
-      if extending, let last = all.last {
-        all[all.count - 1] = last.lowerBound...sample.alongNM
-      } else {
-        all.append(sample.alongNM...sample.alongNM)
-      }
-      extending = true
-    }
+      distanceNM: nearest, inside: inside, routeSegmentsNM: isRoute ? Self.merged(segments) : nil)
   }
 
   /// The union of `segments`, in order.
   private static func merged(_ segments: [ClosedRange<Double>]) -> [ClosedRange<Double>] {
     segments.sorted { $0.lowerBound < $1.lowerBound }.reduce(into: []) { merged, segment in
-      if let last = merged.last, segment.lowerBound <= last.upperBound {
+      if let last = merged.last, segment.lowerBound <= last.upperBound + toleranceNM {
         merged[merged.count - 1] = last.lowerBound...max(last.upperBound, segment.upperBound)
       } else {
         merged.append(segment)
       }
     }
   }
+}
 
-  /// `points` with longitudes that run on past 180 degrees where the shape crosses the
-  /// antimeridian.
-  private static func continuous(_ points: [GeoPoint]) -> [GeoPoint] {
-    points.reduce(into: []) { shape, point in
-      let turns = shape.last.map { (($0.longitude - point.longitude) / 360).rounded() } ?? 0
-      shape.append(
-        GeoPoint(latitude: point.latitude, longitude: point.longitude + turns * 360))
+extension HazardArea {
+  /// The AWC bounding box (`lat0,lon0,lat1,lon1`, three decimals) enclosing the searched area. One
+  /// that reaches a pole or the antimeridian takes in every longitude.
+  var boundingBox: String {
+    let peaks = legs.flatMap { leg in
+      leg.arc.latitudeExtremes.map { asin(leg.arc.position(at: $0).z) * 180 / .pi }
     }
-  }
-
-  private static func edges(_ points: [GeoPoint], closed: Bool) -> [(GeoPoint, GeoPoint)] {
-    var edges = zip(points, points.dropFirst()).map { ($0, $1) }
-    if closed, let first = points.first, let last = points.last, first != last {
-      edges.append((last, first))
+    let latitudes = path.map(\.latitude) + peaks
+    let longitudes = path.reduce(into: [Double]()) { longitudes, point in
+      let turns = longitudes.last.map { (($0 - point.longitude) / 360).rounded() } ?? 0
+      longitudes.append(point.longitude + turns * 360)
     }
-    return edges
-  }
-
-  /// Whether `point` lies inside `ring`, by ray casting in longitude and latitude.
-  static func contains(_ ring: [GeoPoint], _ point: GeoPoint) -> Bool {
-    var inside = false
-    var previous = ring[ring.count - 1]
-    for current in ring {
-      if (current.latitude > point.latitude) != (previous.latitude > point.latitude) {
-        let crossing =
-          (previous.longitude - current.longitude) * (point.latitude - current.latitude)
-          / (previous.latitude - current.latitude) + current.longitude
-        if point.longitude < crossing { inside.toggle() }
-      }
-      previous = current
-    }
-    return inside
-  }
-
-  /// The least great-circle distance from `point` to the segment from `start` to `end`.
-  static func distanceNM(from point: GeoPoint, to start: GeoPoint, _ end: GeoPoint) -> Double {
-    let toPoint = Geodesy.sphericalDistanceNM(from: start, to: point) / earthRadiusNM
-    let length = Geodesy.sphericalDistanceNM(from: start, to: end) / earthRadiusNM
-    guard length > 0 else { return toPoint * earthRadiusNM }
-    let bearingDifference =
-      (Geodesy.initialCourse(from: start, to: point) - Geodesy.initialCourse(from: start, to: end))
-      * .pi / 180
-    let crossTrack = asin(max(-1, min(1, sin(toPoint) * sin(bearingDifference))))
-    let alongTrack =
-      acos(max(-1, min(1, cos(toPoint) / max(1e-12, cos(crossTrack)))))
-      * (cos(bearingDifference) < 0 ? -1 : 1)
-    if alongTrack <= 0 { return toPoint * earthRadiusNM }
-    if alongTrack >= length { return Geodesy.sphericalDistanceNM(from: end, to: point) }
-    return abs(crossTrack) * earthRadiusNM
+    let margin = radiusNM / 60
+    let south = max(-90, (latitudes.min() ?? 0) - margin)
+    let north = min(90, (latitudes.max() ?? 0) + margin)
+    let widest = max(abs(south), abs(north))
+    let longitudeMargin = margin / max(0.01, cos(widest * .pi / 180))
+    var west = (longitudes.min() ?? 0) - longitudeMargin
+    var east = (longitudes.max() ?? 0) + longitudeMargin
+    if west < -180 || east > 180 || widest > 89 { (west, east) = (-180, 180) }
+    return [
+      Self.rounded(south, .down), Self.rounded(west, .down), Self.rounded(north, .up),
+      Self.rounded(east, .up)
+    ].joined(separator: ",")
   }
 
   private static func rounded(_ degrees: Double, _ rule: FloatingPointRoundingRule) -> String {
-    String(format: "%.3f", (degrees * 1000).rounded(rule) / 1000)
-  }
-
-  private static func bounds(_ points: [GeoPoint], marginNM: Double) -> Bounds {
-    let latitudes = points.map(\.latitude)
-    let longitudes = points.map(\.longitude)
-    let margin = marginNM / 60 + 0.01
-    let widest = max(abs(latitudes.min() ?? 0), abs(latitudes.max() ?? 0)) + margin
-    let longitudeMargin = margin / max(0.05, cos(min(89, widest) * .pi / 180))
-    return Bounds(
-      latitudes: ((latitudes.min() ?? 0) - margin)...((latitudes.max() ?? 0) + margin),
-      longitudes: ((longitudes.min() ?? 0) - longitudeMargin)...((longitudes.max() ?? 0)
-        + longitudeMargin))
-  }
-
-  private struct Bounds {
-    let latitudes: ClosedRange<Double>
-    let longitudes: ClosedRange<Double>
-
-    /// `point` at the turn of longitude that puts it within the bounds, or nil outside them.
-    func locating(_ point: GeoPoint) -> GeoPoint? {
-      guard latitudes.contains(point.latitude) else { return nil }
-      return [0, -360, 360].map { point.longitude + $0 }.first(where: longitudes.contains)
-        .map { GeoPoint(latitude: point.latitude, longitude: $0) }
-    }
+    degrees.formatted(
+      .number.grouping(.never).precision(.fractionLength(3)).rounded(rule: rule).locale(
+        Locale(identifier: "en_US_POSIX")))
   }
 }

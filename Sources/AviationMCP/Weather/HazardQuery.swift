@@ -59,6 +59,12 @@ struct HazardQuery: Sendable {
       throw MCPError.invalidParams(
         "Supply exactly one of airport, latitude and longitude, or route")
     }
+    let length = HazardArea.lengthNM(route)
+    guard length <= HazardArea.maximumRouteNM else {
+      throw MCPError.invalidParams(
+        "route is \(Int(length)) nautical miles long; search at most "
+          + "\(Int(HazardArea.maximumRouteNM)) at a time")
+    }
     if let coordinate {
       path = [GeoPoint(latitude: coordinate.latitude, longitude: coordinate.longitude)]
     } else {

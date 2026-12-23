@@ -110,6 +110,10 @@ struct `Weather hazard records` {
     #expect(throws: MCPError.self) {
       try HazardQuery(arguments: ToolArguments(["airport": "KLMO", "products": ["airmet"]]))
     }
+    let shuttle = (0..<20).map { Value.array([.int($0.isMultiple(of: 2) ? -179 : 0), 0]) }
+    #expect(throws: MCPError.self) {
+      try HazardQuery(arguments: ToolArguments(["route": .array(shuttle)]))
+    }
     let route = try HazardQuery(
       arguments: ToolArguments([
         "route": [[-111.73, 33.46], [-105.16, 40.16]], "products": ["pirep", "gairmet"]

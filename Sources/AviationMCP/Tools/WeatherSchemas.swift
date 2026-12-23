@@ -37,7 +37,7 @@ enum WeatherSchemas {
     "route": ToolSchemas.positions(
       2...200,
       "Route as [longitude, latitude] pairs, such as resolve_route's path; searches within "
-        + "radius_nm of it."),
+        + "radius_nm of its great-circle legs, which may total 10,000 nautical miles."),
     "radius_nm": ToolSchemas.described(
       [
         "type": "number", "minimum": 0, "maximum": .double(HazardQuery.maximumRadiusNM),
