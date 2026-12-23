@@ -234,6 +234,33 @@ struct `Weather hazard search` {
   }
 
   @Test
+  func `asks for every product at once and keeps the answers that beat the limit`() async throws {
+    let requests = Requests()
+    var hazards = WeatherHazards(
+      fetch: { request in
+        await requests.append(request)
+        if case .pirep = request { try await Task.sleep(for: .seconds(60)) }
+        // The others answer only once all three requests are under way.
+        while await requests.all.count < 3 { try await Task.sleep(for: .milliseconds(1)) }
+        guard case .sigmet = request else {
+          return HazardFixture.feed([HazardFixture.icing(top: "170")])
+        }
+        return HazardFixture.feed([
+          HazardFixture.sigmet(hazard: "CONV", top: 26000, from: 0, until: 3600)
+        ])
+      }, now: { HazardFixture.packageStart })
+    hazards.productLimit = .seconds(1)
+    let result = try await hazards.search(
+      HazardQuery(
+        path: [GeoPoint(latitude: 39.5, longitude: -105.5)], instant: HazardFixture.packageStart))
+    #expect(
+      result.results.map { $0.objectValue?["record_kind"] } == ["g_airmet", "sigmet"])
+    #expect(result.liveSources.map(\.product) == ["gairmet", "sigmet"])
+    #expect(result.completeness == "partial")
+    #expect(result.warnings.contains("awc pirep: The product took too long to answer."))
+  }
+
+  @Test
   func `counts altitude exclusions only within the searched area`() async throws {
     let hazards = WeatherHazards(
       fetch: { _ in

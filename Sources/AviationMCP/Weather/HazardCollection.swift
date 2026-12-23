@@ -24,6 +24,21 @@ struct Collected: Sendable {
   /// Whether a product could not fully answer for the requested time.
   var missesTime = false
 
+  /// Adds what another product's search gathered.
+  mutating func merge(_ other: Self) {
+    advisories.merge(other.advisories) { $0 + $1 }
+    pireps += other.pireps
+    live += other.live
+    budgets += other.budgets
+    warnings += other.warnings
+    failures += other.failures
+    unreadable += other.unreadable
+    excludedByAltitude += other.excludedByAltitude
+    truncatedPIREPs += other.truncatedPIREPs
+    cappedPIREPs = cappedPIREPs || other.cappedPIREPs
+    missesTime = missesTime || other.missesTime
+  }
+
   mutating func record(_ error: any Error, product: String) {
     let failure =
       error as? WeatherFailure

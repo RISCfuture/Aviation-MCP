@@ -19,29 +19,76 @@ struct WeatherHazards: Sendable {
 
   let fetch: Fetch
   var now: @Sendable () -> Date = { .now }
+  /// How long a product may take. A request under way when this ends can run 6 seconds more, and
+  /// the gateway stops the whole call at 30.
+  var productLimit = Duration.seconds(20)
 
   func search(_ query: HazardQuery) async throws -> ToolResult {
     let area = HazardArea(path: query.path, radiusNM: query.radiusNM)
-    var collected = Collected()
-    for product in query.products {
-      do {
-        switch product {
-        case "gairmet": try await gairmets(query, area: area, into: &collected)
-        case "sigmet": try await sigmets(query, area: area, into: &collected)
-        default: try await pireps(query, area: area, into: &collected)
-        }
-      } catch is CancellationError {
-        throw CancellationError()
-      } catch {
-        collected.record(error, product: product)
-      }
+    let answers = try await concurrently(query.products) { product in
+      try await collect(product, query, area: area)
     }
+    var collected = Collected()
+    for answer in answers { collected.merge(answer) }
     if !Self.inCoverage(query.path) {
       collected.warnings.append(
         "G-AIRMETs cover only the contiguous United States and its coastal waters; the searched "
           + "area lies outside it.")
     }
     return try collected.result(for: query)
+  }
+
+  /// What one product answers, or the failure it ended in.
+  private func collect(
+    _ product: String, _ query: HazardQuery, area: HazardArea
+  ) async throws -> Collected {
+    do {
+      return try await limited {
+        var collected = Collected()
+        switch product {
+        case "gairmet": try await gairmets(query, area: area, into: &collected)
+        case "sigmet": try await sigmets(query, area: area, into: &collected)
+        default: try await pireps(query, area: area, into: &collected)
+        }
+        return collected
+      }
+    } catch is CancellationError {
+      throw CancellationError()
+    } catch {
+      var failed = Collected()
+      failed.record(error, product: product)
+      return failed
+    }
+  }
+
+  /// Runs `work`, failing it once `productLimit` has passed.
+  private func limited(
+    _ work: @escaping @Sendable () async throws -> Collected
+  ) async throws -> Collected {
+    try await withThrowingTaskGroup(of: Collected.self) { group in
+      group.addTask { try await work() }
+      group.addTask {
+        try await Task.sleep(for: productLimit)
+        throw WeatherFailure(
+          provider: "awc", reason: "The product took too long to answer.",
+          retryAt: .now.addingTimeInterval(10))
+      }
+      defer { group.cancelAll() }
+      return try await group.next() ?? Collected()
+    }
+  }
+
+  /// The results of `work` on every item at once, in the order of the items.
+  private func concurrently<Item: Sendable, Output: Sendable>(
+    _ items: [Item], _ work: @escaping @Sendable (Item) async throws -> Output
+  ) async throws -> [Output] {
+    try await withThrowingTaskGroup(of: (Int, Output).self) { group in
+      for (index, item) in items.enumerated() {
+        group.addTask { (index, try await work(item)) }
+      }
+      return try await group.reduce(into: [:]) { $0[$1.0] = $1.1 }
+        .sorted { $0.key < $1.key }.map(\.value)
+    }
   }
 
   // MARK: G-AIRMET
@@ -62,9 +109,13 @@ struct WeatherHazards: Sendable {
     }
     let hours = snapshots(at: query.instant, packageStart: start, into: &collected)
     var feeds: [Int: HazardFeed] = [0: first]
-    for hour in hours where feeds[hour] == nil {
-      feeds[hour] = try await fetched(
-        .gairmet(forecastHour: hour, packageTime: packageTime), &collected)
+    let later = hours.filter { $0 != 0 }
+    let answers = try await concurrently(later) { hour in
+      try await fetch(.gairmet(forecastHour: hour, packageTime: packageTime))
+    }
+    for (hour, feed) in zip(later, answers) {
+      feeds[hour] = feed
+      if let budget = feed.rateLimit { collected.budgets.append(budget) }
     }
     // Every snapshot gives at least the freezing levels, so an empty one is missing.
     for hour in hours where feeds[hour]?.entries.isEmpty != false {
@@ -79,6 +130,7 @@ struct WeatherHazards: Sendable {
         validFrom: start.ISO8601Format(), validUntil: last.ISO8601Format()))
     for hour in hours {
       for entry in feeds[hour]?.entries ?? [] {
+        try Task.checkCancellation()
         collected.add(
           HazardRecords.gairmet(entry), product: "gairmet", query: query, area: area)
       }
@@ -140,6 +192,7 @@ struct WeatherHazards: Sendable {
       collected.missesTime = true
     }
     for entry in feed.entries {
+      try Task.checkCancellation()
       collected.add(HazardRecords.sigmet(entry), product: "sigmet", query: query, area: area)
     }
   }
@@ -171,6 +224,7 @@ struct WeatherHazards: Sendable {
     collected.cappedPIREPs = feed.entries.count >= Self.pirepResponseLimit
     var matches: [PIREPMatch] = []
     for entry in feed.entries {
+      try Task.checkCancellation()
       guard let pirep = HazardRecords.pirep(entry) else {
         collected.unreadable += 1
         continue
