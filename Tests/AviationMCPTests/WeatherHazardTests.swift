@@ -309,6 +309,20 @@ struct `Weather hazard records` {
     #expect(HazardRecords.sigmet(stationary) == nil)
   }
 
+  @Test(
+    arguments: zip(
+      [
+        "OCNL VIS BLW 3SM IN WDSPR DS BLW 150. CONDS CONTG BYD 2358Z.", "SEV TURB SFC/FL150=",
+        "SEV TURB BLW 150FT="
+      ], [15000.0, 15000, 150]))
+  func `reads a SIGMET top that AWC leaves in hundreds of feet`(raw: String, top: Double) throws {
+    let sigmet = try #require(
+      HazardRecords.sigmet(
+        HazardFixture.sigmet(hazard: "DS", top: 150, from: 0, until: 14400, raw: raw)))
+    #expect(sigmet.record["top_ft"]?.doubleValue == top)
+    #expect(sigmet.span == 0...top)
+  }
+
   @Test(arguments: [
     (-16.5, 179.0, true), (-16.5, -179.0, true), (-11, 171, true), (-16.5, -176, false)
   ])

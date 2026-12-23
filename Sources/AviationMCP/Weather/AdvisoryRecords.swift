@@ -38,8 +38,8 @@ extension HazardRecords {
     advisory.setValidity(from: entry["validTimeFrom"], until: entry["validTimeTo"])
     let raw = text(entry[rawText])
     advisory.record["raw_text"] = raw
-    let base = number(entry["base"])
-    let top = number(entry["top"])
+    let base = height(entry["base"], rawText: raw?.stringValue)
+    let top = height(entry["top"], rawText: raw?.stringValue)
     // AWC drops the "above" from tops such as "TOPS ABV FL450".
     let isOpen = raw?.stringValue?.contains(/TOPS?\s+(TO\s+)?ABV\b/) == true
     advisory.record["base_ft"] = base.map(Value.double)
@@ -49,6 +49,17 @@ extension HazardRecords {
     let highest = isOpen ? .infinity : top ?? .infinity
     if lowest <= highest { advisory.span = lowest...highest }
     return advisory
+  }
+
+  /// A height in feet. AWC converts most from the flight levels of the advisory's text, but leaves
+  /// some, such as a dust storm's "BLW 150", in hundreds of feet.
+  private static func height(_ value: Value?, rawText: String?) -> Double? {
+    guard let height = number(value) else { return nil }
+    guard height > 0, height < 1000, height == height.rounded() else { return height }
+    let digits = String(Int(height))
+    let level = String(repeating: "0", count: 3 - digits.count) + digits
+    let words = rawText?.split { !$0.isLetter && !$0.isNumber } ?? []
+    return words.contains { $0 == level || $0 == "FL" + level } ? height * 100 : height
   }
 
   /// The rings or lines of `coords`, which nests them for an advisory with several areas.
