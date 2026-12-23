@@ -32,9 +32,8 @@ struct WeatherProviders: Sendable {
     let url = try Self.url(
       AviationWeatherCenter.endpoint + request.product, parameters: request.parameters)
     let cached = try await http.get(provider: "awc", url: url, units: 1, limits: awcLimits)
-    return HazardFeed(
-      entries: cached.payload.arrayValue?.compactMap(\.objectValue) ?? [],
-      retrievedAt: cached.retrievedAt,
+    return try HazardFeed(
+      payload: cached.payload, retrievedAt: cached.retrievedAt,
       rateLimit: try await http.budgets.reserve(provider: "awc", units: 0, limits: awcLimits))
   }
 

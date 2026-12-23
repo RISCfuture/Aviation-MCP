@@ -386,6 +386,22 @@ struct `Weather hazard records` {
   }
 
   @Test
+  func `accepts only a list as a response`() async throws {
+    #expect(throws: WeatherFailure.self) {
+      try HazardFeed(payload: ["error": "busy"], retrievedAt: .now, rateLimit: nil)
+    }
+    let hazards = WeatherHazards(
+      fetch: { _ in try HazardFeed(payload: ["busy"], retrievedAt: .now, rateLimit: nil) },
+      now: { HazardFixture.packageStart })
+    let result = try await hazards.search(
+      HazardQuery(
+        products: ["sigmet"], path: [GeoPoint(latitude: 39.5, longitude: -105.5)],
+        instant: HazardFixture.packageStart))
+    #expect(result.completeness == "partial")
+    #expect(result.warnings == ["1 AWC entries could not be read and are not listed."])
+  }
+
+  @Test
   func `asks AWC for the package and PIREPs at a past time`() {
     let past = Date(timeIntervalSince1970: 1_797_866_520)  // 2026-12-21T15:22:00Z
     #expect(

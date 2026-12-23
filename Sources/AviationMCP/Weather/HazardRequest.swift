@@ -49,3 +49,17 @@ struct HazardFeed: Sendable {
   var retrievedAt: Date
   var rateLimit: BudgetReport?
 }
+
+extension HazardFeed {
+  /// Reads a response, which must be a list so that nothing else passes for a lack of hazards.
+  init(payload: Value, retrievedAt: Date, rateLimit: BudgetReport?) throws {
+    guard let list = payload.arrayValue else {
+      throw WeatherFailure(
+        provider: "awc", reason: "Upstream returned something other than a list of entries.",
+        rateLimits: rateLimit)
+    }
+    // An entry that is not an object stays, empty, to be counted as unreadable.
+    self.init(
+      entries: list.map { $0.objectValue ?? [:] }, retrievedAt: retrievedAt, rateLimit: rateLimit)
+  }
+}
