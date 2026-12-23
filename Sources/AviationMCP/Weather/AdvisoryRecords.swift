@@ -31,9 +31,11 @@ extension HazardRecords {
   private static func advisory(
     _ entry: [String: Value], record: [String: Value], rawText: String
   ) -> HazardAdvisory? {
-    let isArea = entry["geom"]?.stringValue?.uppercased() != "LINE"
-    let shapes = shapes(entry["coords"])
-    guard !shapes.isEmpty, shapes.allSatisfy({ $0.count >= (isArea ? 3 : 2) }) else { return nil }
+    let shapes = shapes(entry["coords"]).filter { !$0.isEmpty }
+    guard !shapes.isEmpty else { return nil }
+    // AWC calls a SIGMET observed at one position an area too.
+    let isArea =
+      entry["geom"]?.stringValue?.uppercased() != "LINE" && shapes.allSatisfy { $0.count >= 3 }
     var advisory = HazardAdvisory(record: record, shapes: shapes, isArea: isArea)
     advisory.setValidity(from: entry["validTimeFrom"], until: entry["validTimeTo"])
     let raw = text(entry[rawText])
@@ -65,11 +67,7 @@ extension HazardRecords {
   /// The rings or lines of `coords`, which nests them for an advisory with several areas.
   private static func shapes(_ coords: Value?) -> [[GeoPoint]] {
     let values = coords?.arrayValue ?? []
-    guard values.first?.arrayValue != nil else {
-      let shape = points(coords)
-      return shape.isEmpty ? [] : [shape]
-    }
-    return values.map(points)
+    return values.first?.arrayValue == nil ? [points(coords)] : values.map(points)
   }
 
   private static func basis(_ type: Value?) -> Value? {

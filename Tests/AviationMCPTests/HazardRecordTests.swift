@@ -50,6 +50,13 @@ struct `Weather hazard records` {
     let record = try #require(HazardRecords.sigmet(stationary)).record
     #expect(record["movement_speed_kt"]?.doubleValue == 0)
     #expect(record["movement_toward_true_deg"] == nil)
+    stationary["coords"] = [["lat": 53.317, "lon": -5.7]]
+    let position = try #require(HazardRecords.sigmet(stationary))
+    #expect(position.isArea == false)
+    #expect(position.geometry == ["type": "Point", "coordinates": [-5.7, 53.317]])
+    #expect(
+      HazardArea(path: [GeoPoint(latitude: 53.4, longitude: -6)], radiusNM: 25)
+        .match(shapes: position.shapes, isArea: false) != nil)
     stationary["coords"] = []
     #expect(HazardRecords.sigmet(stationary) == nil)
   }
