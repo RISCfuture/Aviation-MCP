@@ -145,10 +145,12 @@ struct WeatherService: Sendable {
       throw WeatherFailure(provider: "awc", reason: "The AWC weather source is disabled.")
     }
     if let airport = query.airport {
-      let located = try await located(
-        WeatherQuery(
-          station: airport, latitude: nil, longitude: nil, instant: query.instant,
-          fields: ["temperature_c"], sources: nil))
+      let station = WeatherQuery(
+        station: airport, latitude: nil, longitude: nil, instant: query.instant,
+        fields: ["temperature_c"], sources: nil)
+      // Unlike a report, which AWC can find by station, a search needs the position, so a failed
+      // lookup fails it.
+      let located = try await locate?(station) ?? station
       guard located.locationProblem == nil, let latitude = located.latitude,
         let longitude = located.longitude
       else {
