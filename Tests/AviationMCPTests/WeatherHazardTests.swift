@@ -55,11 +55,11 @@ struct `Weather hazard search` {
       result.warnings.contains { $0.contains("No G-AIRMET snapshot covers the requested time") })
   }
 
-  @Test(arguments: [0, 3])
-  func `reports a missing G-AIRMET snapshot as partial`(missing: Int) async throws {
+  @Test(arguments: zip([[0], [3], [0, 3, 6, 9, 12]], [1, 1, 0]))
+  func `reports missing G-AIRMET snapshots as partial`(missing: [Int], listed: Int) async throws {
     let hazards = WeatherHazards(
       fetch: { request in
-        guard case .gairmet(let hour, _) = request, hour != missing else {
+        guard case .gairmet(let hour, _) = request, !missing.contains(hour) else {
           return HazardFixture.feed([])
         }
         return HazardFixture.feed([HazardFixture.icing(top: "170", hour: hour)])
@@ -70,7 +70,7 @@ struct `Weather hazard search` {
         instant: HazardFixture.packageStart.addingTimeInterval(5400)))
     #expect(result.completeness == "partial")
     #expect(result.warnings.contains { $0.hasPrefix("AWC returned no G-AIRMET snapshot") })
-    #expect(result.results.count == (missing == 0 ? 0 : 1))
+    #expect(result.results.count == listed)
   }
 
   @Test

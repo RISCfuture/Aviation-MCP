@@ -99,17 +99,23 @@ struct WeatherHazards: Sendable {
     let packageTime =
       query.instant < now().addingTimeInterval(-Self.currentWindow)
       ? query.instant : nil
-    let first = try await fetched(.gairmet(forecastHour: 0, packageTime: packageTime), &collected)
-    guard
-      let start = first.entries.compactMap({ HazardRecords.date($0["validTime"]) }).min()
-    else {
+    // AWC can lack a package's first snapshot, as after an amendment, so a later one may date it.
+    var feeds: [Int: HazardFeed] = [:]
+    var dated: Date?
+    for hour in Self.snapshotHours where dated == nil {
+      let feed = try await fetched(
+        .gairmet(forecastHour: hour, packageTime: packageTime), &collected)
+      feeds[hour] = feed
+      dated = feed.entries.compactMap { HazardRecords.date($0["validTime"]) }.min()?
+        .addingTimeInterval(Double(-hour) * 3600)
+    }
+    guard let start = dated, let retrieved = feeds.values.map(\.retrievedAt).min() else {
       collected.warnings.append("AWC returned no G-AIRMET snapshot for the requested package.")
       collected.missesTime = true
       return
     }
     let hours = snapshots(at: query.instant, packageStart: start, into: &collected)
-    var feeds: [Int: HazardFeed] = [0: first]
-    let later = hours.filter { $0 != 0 }
+    let later = hours.filter { feeds[$0] == nil }
     let answers = try await concurrently(later) { hour in
       try await fetch(.gairmet(forecastHour: hour, packageTime: packageTime))
     }
@@ -119,14 +125,16 @@ struct WeatherHazards: Sendable {
     }
     // Every snapshot gives at least the freezing levels, so an empty one is missing.
     for hour in hours where feeds[hour]?.entries.isEmpty != false {
+      let valid = start.addingTimeInterval(Double(hour) * 3600)
       collected.warnings.append(
-        "AWC returned no G-AIRMET snapshot \(hour) hours into the package.")
+        "AWC returned no G-AIRMET snapshot valid at \(valid.ISO8601Format()), \(hour) hours into "
+          + "the package.")
       collected.missesTime = true
     }
     let last = start.addingTimeInterval(Double(Self.snapshotHours.last ?? 12) * 3600)
     collected.live.append(
       LiveSourceStamp(
-        provider: "awc", retrievedAt: first.retrievedAt.ISO8601Format(), product: "gairmet",
+        provider: "awc", retrievedAt: retrieved.ISO8601Format(), product: "gairmet",
         validFrom: start.ISO8601Format(), validUntil: last.ISO8601Format()))
     for hour in hours {
       for entry in feeds[hour]?.entries ?? [] {
