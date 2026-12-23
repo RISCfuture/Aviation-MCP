@@ -21,7 +21,8 @@ struct Collected: Sendable {
   var excludedByAltitude = 0
   var truncatedPIREPs = 0
   var cappedPIREPs = false
-  var gairmetBeyondPackage = false
+  /// Whether a product could not fully answer for the requested time.
+  var missesTime = false
 
   mutating func record(_ error: any Error, product: String) {
     let failure =
@@ -95,7 +96,7 @@ struct Collected: Sendable {
       + pireps
     let complete =
       failures.isEmpty && unreadable == 0 && truncatedPIREPs == 0 && !cappedPIREPs
-      && !gairmetBeyondPackage
+      && !missesTime
     return ToolResult(
       results: records.map(Value.object), sources: query.locationSource.map { [$0] } ?? [],
       completeness: complete ? "complete" : "partial", warnings: warnings,

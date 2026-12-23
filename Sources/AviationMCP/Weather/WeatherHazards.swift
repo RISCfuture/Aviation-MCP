@@ -56,6 +56,7 @@ struct WeatherHazards: Sendable {
       let start = first.entries.compactMap({ HazardRecords.date($0["validTime"]) }).min()
     else {
       collected.warnings.append("AWC returned no G-AIRMET snapshot for the requested package.")
+      collected.missesTime = true
       return
     }
     let hours = snapshots(at: query.instant, packageStart: start, into: &collected)
@@ -63,6 +64,12 @@ struct WeatherHazards: Sendable {
     for hour in hours where feeds[hour] == nil {
       feeds[hour] = try await fetched(
         .gairmet(forecastHour: hour, packageTime: packageTime), &collected)
+    }
+    // Every snapshot gives at least the freezing levels, so an empty one is missing.
+    for hour in hours where feeds[hour]?.entries.isEmpty != false {
+      collected.warnings.append(
+        "AWC returned no G-AIRMET snapshot \(hour) hours into the package.")
+      collected.missesTime = true
     }
     let last = start.addingTimeInterval(Double(Self.snapshotHours.last ?? 12) * 3600)
     collected.live.append(
@@ -99,7 +106,7 @@ struct WeatherHazards: Sendable {
         "No G-AIRMET snapshot covers the requested time: the latest package's last snapshot is "
           + "valid at \(last.ISO8601Format()). G-AIRMETs are issued every six hours, so a later "
           + "package may cover it.")
-      collected.gairmetBeyondPackage = true
+      collected.missesTime = true
       return []
     }
     let steps = max(0, offset) / Self.snapshotSeconds
@@ -129,6 +136,7 @@ struct WeatherHazards: Sendable {
       collected.warnings.append(
         "SIGMETs cover only a few hours; those issued so far that extend to the requested time are "
           + "listed, and others may be issued before it.")
+      collected.missesTime = true
     }
     for entry in feed.entries {
       collected.add(HazardRecords.sigmet(entry), product: "sigmet", query: query, area: area)
