@@ -193,6 +193,42 @@ struct `Weather hazard search` {
   }
 
   @Test
+  func `counts altitude exclusions only within the searched area`() async throws {
+    let hazards = WeatherHazards(
+      fetch: { _ in
+        HazardFixture.feed([
+          HazardFixture.pirep(latitude: 39.6, altitude: 350, icing: nil, observedMinutesAgo: 5),
+          HazardFixture.pirep(latitude: 45, altitude: 350, icing: nil, observedMinutesAgo: 5)
+        ])
+      }, now: { HazardFixture.packageStart })
+    let result = try await hazards.search(
+      HazardQuery(
+        products: ["pirep"], path: [GeoPoint(latitude: 39.5, longitude: -105.5)], radiusNM: 30,
+        instant: HazardFixture.packageStart, altitudeFT: 9000))
+    #expect(result.results.isEmpty)
+    #expect(result.warnings.contains { $0.hasPrefix("1 entries in the searched area") })
+  }
+
+  @Test(arguments: [399, 400])
+  func `reports PIREPs as partial when AWC returns its limit`(count: Int) async throws {
+    let distant = HazardFixture.pirep(
+      latitude: 45, altitude: 90, icing: nil, observedMinutesAgo: 5)
+    let hazards = WeatherHazards(
+      fetch: { _ in HazardFixture.feed(Array(repeating: distant, count: count)) },
+      now: { HazardFixture.packageStart })
+    let result = try await hazards.search(
+      HazardQuery(
+        products: ["pirep"], path: [GeoPoint(latitude: 39.5, longitude: -105.5)],
+        instant: HazardFixture.packageStart))
+    let isCapped = count == WeatherHazards.pirepResponseLimit
+    #expect(result.completeness == (isCapped ? "partial" : "complete"))
+    #expect(result.warnings.contains { $0.hasPrefix("AWC returned its limit") } == isCapped)
+  }
+}
+
+@Suite
+struct `Weather hazard search failures` {
+  @Test
   func `keeps the products that answered and fails only when none did`() async throws {
     let partial = WeatherHazards(
       fetch: { request in
@@ -258,39 +294,6 @@ struct `Weather hazard search` {
     #expect(result.liveSources.map(\.product) == ["gairmet", "sigmet"])
     #expect(result.completeness == "partial")
     #expect(result.warnings.contains("awc pirep: The product took too long to answer."))
-  }
-
-  @Test
-  func `counts altitude exclusions only within the searched area`() async throws {
-    let hazards = WeatherHazards(
-      fetch: { _ in
-        HazardFixture.feed([
-          HazardFixture.pirep(latitude: 39.6, altitude: 350, icing: nil, observedMinutesAgo: 5),
-          HazardFixture.pirep(latitude: 45, altitude: 350, icing: nil, observedMinutesAgo: 5)
-        ])
-      }, now: { HazardFixture.packageStart })
-    let result = try await hazards.search(
-      HazardQuery(
-        products: ["pirep"], path: [GeoPoint(latitude: 39.5, longitude: -105.5)], radiusNM: 30,
-        instant: HazardFixture.packageStart, altitudeFT: 9000))
-    #expect(result.results.isEmpty)
-    #expect(result.warnings.contains { $0.hasPrefix("1 entries in the searched area") })
-  }
-
-  @Test(arguments: [399, 400])
-  func `reports PIREPs as partial when AWC returns its limit`(count: Int) async throws {
-    let distant = HazardFixture.pirep(
-      latitude: 45, altitude: 90, icing: nil, observedMinutesAgo: 5)
-    let hazards = WeatherHazards(
-      fetch: { _ in HazardFixture.feed(Array(repeating: distant, count: count)) },
-      now: { HazardFixture.packageStart })
-    let result = try await hazards.search(
-      HazardQuery(
-        products: ["pirep"], path: [GeoPoint(latitude: 39.5, longitude: -105.5)],
-        instant: HazardFixture.packageStart))
-    let isCapped = count == WeatherHazards.pirepResponseLimit
-    #expect(result.completeness == (isCapped ? "partial" : "complete"))
-    #expect(result.warnings.contains { $0.hasPrefix("AWC returned its limit") } == isCapped)
   }
 }
 
