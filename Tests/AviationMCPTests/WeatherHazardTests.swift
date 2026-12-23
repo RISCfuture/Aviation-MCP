@@ -7,8 +7,7 @@ import Testing
 @Suite
 struct `Weather hazard search` {
   @Test
-  func `lists both snapshots around the requested time and filters icing by altitude`() async throws
-  {
+  func `lists both snapshots around the time and filters icing by altitude`() async throws {
     let requests = Requests()
     let hazards = WeatherHazards(
       fetch: { request in
