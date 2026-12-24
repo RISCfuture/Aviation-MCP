@@ -8,7 +8,7 @@ enum HazardRequest: Hashable, Sendable {
   case gairmet(forecastHour: Int, packageTime: Date?)
   /// The SIGMETs in effect at a past time, or those currently issued when nil: U.S. domestic ones,
   /// convective SIGMETs included, and international ones.
-  case sigmet(at: Date?)
+  case sigmet(date: Date?)
   /// PIREPs and AIREPs observed in the `hours` before `endingAt`, or before now when nil.
   case pirep(boundingBox: String, hours: Int, endingAt: Date?)
 

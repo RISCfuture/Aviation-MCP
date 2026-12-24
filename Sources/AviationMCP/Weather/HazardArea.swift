@@ -100,9 +100,10 @@ struct HazardArea: Sendable {
 }
 
 extension HazardArea {
-  /// The AWC bounding box (`lat0,lon0,lat1,lon1`, three decimals) enclosing the searched area. One
-  /// that reaches a pole or the antimeridian takes in every longitude.
-  var boundingBox: String {
+  /// The AWC bounding boxes (`lat0,lon0,lat1,lon1`, three decimals) enclosing the searched area: one
+  /// on each side of the antimeridian when the area crosses it. One that reaches a pole takes in
+  /// every longitude.
+  var boundingBoxes: [String] {
     let peaks = legs.flatMap { leg in
       leg.arc.latitudeExtremes.map { asin(leg.arc.position(at: $0).z) * 180 / .pi }
     }
@@ -116,13 +117,24 @@ extension HazardArea {
     let north = min(90, (latitudes.max() ?? 0) + margin)
     let widest = max(abs(south), abs(north))
     let longitudeMargin = margin / max(0.01, cos(widest * .pi / 180))
-    var west = (longitudes.min() ?? 0) - longitudeMargin
-    var east = (longitudes.max() ?? 0) + longitudeMargin
-    if west < -180 || east > 180 || widest > 89 { (west, east) = (-180, 180) }
-    return [
-      Self.rounded(south, .down), Self.rounded(west, .down), Self.rounded(north, .up),
-      Self.rounded(east, .up)
-    ].joined(separator: ",")
+    let west = (longitudes.min() ?? 0) - longitudeMargin
+    let east = (longitudes.max() ?? 0) + longitudeMargin
+    let ranges =
+      widest > 89 ? [(-180, 180)] : Self.withinHalfTurn(west: west, east: east)
+    return ranges.map { west, east in
+      [
+        Self.rounded(south, .down), Self.rounded(west, .down), Self.rounded(north, .up),
+        Self.rounded(east, .up)
+      ].joined(separator: ",")
+    }
+  }
+
+  /// The longitudes from `west` to `east`, which may run past 180 degrees, as ranges that do not.
+  private static func withinHalfTurn(west: Double, east: Double) -> [(Double, Double)] {
+    if east - west >= 360 { return [(-180, 180)] }
+    if west < -180 { return [(west + 360, 180), (-180, east)] }
+    if east > 180 { return [(west, 180), (-180, east - 360)] }
+    return [(west, east)]
   }
 
   private static func rounded(_ degrees: Double, _ rule: FloatingPointRoundingRule) -> String {

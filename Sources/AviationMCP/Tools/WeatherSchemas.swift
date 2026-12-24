@@ -45,8 +45,8 @@ enum WeatherSchemas {
       ],
       "Search radius in nautical miles around the position or route. Defaults to 25."),
     "time": ToolSchemas.date(
-      "Time the advisories must cover and the PIREPs must precede, ISO 8601 with a time zone. "
-        + "Defaults to now."),
+      "Time the advisories must cover and the PIREPs must precede, ISO 8601 with a time zone, "
+        + "at most \(HazardQuery.archiveDays) days ago. Defaults to now."),
     "products": ToolSchemas.described(
       [
         "type": "array", "minItems": 1, "maxItems": 3,

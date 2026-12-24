@@ -121,7 +121,7 @@ enum HazardRecords {
     record["icing"] = layers(entry, prefix: "icg", fields: ["Int": "intensity", "Type": "type"])
     record["turbulence"] = layers(
       entry, prefix: "tb", fields: ["Int": "intensity", "Type": "type", "Freq": "frequency"])
-    record["clouds"] = clouds(entry["clouds"])
+    record["clouds"] = clouds(entry["clouds"], rawText: entry["rawOb"]?.stringValue)
     record["temperature_c"] = number(entry["temp"]).map(Value.double)
     record["wind_direction_true_deg"] = number(entry["wdir"]).map(Value.double)
     record["wind_speed_kt"] = number(entry["wspd"]).map(Value.double)
@@ -159,19 +159,39 @@ enum HazardRecords {
     return layers.isEmpty ? nil : .array(layers)
   }
 
-  /// Cloud layers, whose heights AWC already gives in feet.
-  private static func clouds(_ value: Value?) -> Value? {
+  /// Cloud layers, whose heights AWC already gives in feet, with 0 for one not reported.
+  private static func clouds(_ value: Value?, rawText: String?) -> Value? {
     let layers: [Value] = (value?.arrayValue ?? []).compactMap(\.objectValue).map { layer in
       var cloud: [String: Value] = [:]
       cloud["cover"] = text(layer["cover"])
-      cloud["base_ft"] = number(layer["base"]).map(Value.double)
-      cloud["top_ft"] = number(layer["top"]).map(Value.double)
+      var base = number(layer["base"]).flatMap { $0 == 0 ? nil : $0 }
+      var top = number(layer["top"]).flatMap { $0 == 0 ? nil : $0 }
+      // AWC gives a lone height, such as "OVC025", as a top even when the report means a base.
+      if base == nil, let height = top, !isCloudTop(height, rawText: rawText) {
+        (base, top) = (height, nil)
+      }
+      cloud["base_ft"] = base.map(Value.double)
+      cloud["top_ft"] = top.map(Value.double)
       return .object(cloud)
     }
     return layers.isEmpty ? nil : .array(layers)
   }
 
+  /// Whether a report calls `height` feet a top, as in "OVC-TOP043" or "TOPS OVC040".
+  private static func isCloudTop(_ height: Double, rawText: String?) -> Bool {
+    guard let level = levelText(height / 100) else { return false }
+    let tops = rawText?.matches(of: /TOPS?\s*(?:FEW|SCT|BKN|OVC)?\s*(\d{3})/) ?? []
+    return tops.contains { $0.1 == level }
+  }
+
   // MARK: Values
+
+  /// A height in hundreds of feet as reports write it, in at least three digits; nil for a number
+  /// too large to be one.
+  static func levelText(_ hundreds: Double) -> String? {
+    guard let digits = Int(exactly: hundreds.rounded()).map(String.init) else { return nil }
+    return String(repeating: "0", count: max(0, 3 - digits.count)) + digits
+  }
 
   static func number(_ value: Value?) -> Double? {
     guard let value else { return nil }

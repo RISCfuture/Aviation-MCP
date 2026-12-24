@@ -55,6 +55,41 @@ struct `Weather hazard search` {
       result.warnings.contains { $0.contains("No G-AIRMET snapshot covers the requested time") })
   }
 
+  @Test
+  func `reports a time before the package's first snapshot as partial`() async throws {
+    let hazards = WeatherHazards(
+      fetch: { _ in HazardFixture.feed([HazardFixture.icing(top: "170")]) },
+      now: { HazardFixture.packageStart.addingTimeInterval(-600) })
+    let result = try await hazards.search(
+      HazardQuery(
+        products: ["gairmet"], path: [GeoPoint(latitude: 39.5, longitude: -105.5)],
+        instant: HazardFixture.packageStart.addingTimeInterval(-600)))
+    #expect(result.results.count == 1)
+    #expect(result.completeness == "partial")
+    #expect(result.warnings.contains { $0.hasPrefix("The requested time precedes") })
+  }
+
+  @Test(
+    arguments: [
+      ("gairmet", [GeoPoint(latitude: 51.5, longitude: -0.5)], true),
+      ("pirep", [GeoPoint(latitude: 51.5, longitude: -0.5)], false),
+      // Passes over the eastern United States between ends that lie outside it.
+      (
+        "gairmet",
+        [GeoPoint(latitude: 51.5, longitude: -0.5), GeoPoint(latitude: 19.4, longitude: -99.1)],
+        false
+      )
+    ])
+  func `warns of an area without G-AIRMETs only when they are asked for`(
+    product: String, path: [GeoPoint], warns: Bool
+  ) async throws {
+    let hazards = WeatherHazards(
+      fetch: { _ in HazardFixture.feed([]) }, now: { HazardFixture.packageStart })
+    let result = try await hazards.search(
+      HazardQuery(products: [product], path: path, instant: HazardFixture.packageStart))
+    #expect(result.warnings.contains { $0.hasPrefix("G-AIRMETs cover only") } == warns)
+  }
+
   @Test(arguments: zip([[0], [3], [0, 3, 6, 9, 12]], [1, 1, 0]))
   func `reports missing G-AIRMET snapshots as partial`(missing: [Int], listed: Int) async throws {
     let hazards = WeatherHazards(
@@ -113,7 +148,7 @@ struct `Weather hazard search` {
         instant: HazardFixture.packageStart.addingTimeInterval(7200)))
     #expect(later.warnings.contains { $0.hasPrefix("SIGMETs cover only a few hours") })
     #expect(later.completeness == "partial")
-    #expect(await requests.all == [.sigmet(at: past), .sigmet(at: nil)])
+    #expect(await requests.all == [.sigmet(date: past), .sigmet(date: nil)])
   }
 
   @Test

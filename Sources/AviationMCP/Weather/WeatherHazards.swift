@@ -16,6 +16,12 @@ struct WeatherHazards: Sendable {
   static let pirepResponseLimit = 400
   private static let snapshotSeconds: TimeInterval = 3 * 3600
   private static let snapshotToleranceSeconds: TimeInterval = 60
+  /// A box around the contiguous United States and its coastal waters, the area G-AIRMETs cover.
+  private static let gairmetCoverage = [
+    GeoPoint(latitude: 20, longitude: -130), GeoPoint(latitude: 20, longitude: -95),
+    GeoPoint(latitude: 20, longitude: -60), GeoPoint(latitude: 55, longitude: -60),
+    GeoPoint(latitude: 55, longitude: -95), GeoPoint(latitude: 55, longitude: -130)
+  ]
 
   let fetch: Fetch
   var now: @Sendable () -> Date = { .now }
@@ -30,7 +36,9 @@ struct WeatherHazards: Sendable {
     }
     var collected = Collected()
     for answer in answers { collected.merge(answer) }
-    if !Self.inCoverage(query.path) {
+    if query.products.contains("gairmet"),
+      area.match(shapes: [Self.gairmetCoverage], isArea: true) == nil
+    {
       collected.warnings.append(
         "G-AIRMETs cover only the contiguous United States and its coastal waters; the searched "
           + "area lies outside it.")
@@ -116,13 +124,9 @@ struct WeatherHazards: Sendable {
     }
     let hours = snapshots(at: query.instant, packageStart: start, into: &collected)
     let later = hours.filter { feeds[$0] == nil }
-    let answers = try await concurrently(later) { hour in
-      try await fetch(.gairmet(forecastHour: hour, packageTime: packageTime))
-    }
-    for (hour, feed) in zip(later, answers) {
-      feeds[hour] = feed
-      if let budget = feed.rateLimit { collected.budgets.append(budget) }
-    }
+    let answers = try await fetched(
+      later.map { .gairmet(forecastHour: $0, packageTime: packageTime) }, &collected)
+    for (hour, feed) in zip(later, answers) { feeds[hour] = feed }
     // Every snapshot gives at least the freezing levels, so an empty one is missing.
     for hour in hours where feeds[hour]?.entries.isEmpty != false {
       let valid = start.addingTimeInterval(Double(hour) * 3600)
@@ -159,6 +163,7 @@ struct WeatherHazards: Sendable {
       collected.warnings.append(
         "The requested time precedes the package's first G-AIRMET snapshot, valid at "
           + "\(start.ISO8601Format()); that snapshot is listed.")
+      collected.missesTime = true
       return [0]
     }
     if offset > Double(lastHour) * 3600 + tolerance {
@@ -189,7 +194,7 @@ struct WeatherHazards: Sendable {
     _ query: HazardQuery, area: HazardArea, into collected: inout Collected
   ) async throws {
     let isPast = query.instant < now().addingTimeInterval(-Self.currentWindow)
-    let feed = try await fetched(.sigmet(at: isPast ? query.instant : nil), &collected)
+    let feed = try await fetched(.sigmet(date: isPast ? query.instant : nil), &collected)
     collected.live.append(
       LiveSourceStamp(
         provider: "awc", retrievedAt: feed.retrievedAt.ISO8601Format(), product: "sigmet"))
@@ -219,19 +224,21 @@ struct WeatherHazards: Sendable {
       end = current
     }
     let historical = end < current.addingTimeInterval(-Self.currentWindow)
-    let feed = try await fetched(
-      .pirep(
-        boundingBox: area.boundingBox, hours: Int(query.pirepHours),
-        endingAt: historical ? end : nil), &collected)
+    let feeds = try await fetched(
+      area.boundingBoxes.map {
+        .pirep(
+          boundingBox: $0, hours: Int(query.pirepHours), endingAt: historical ? end : nil)
+      }, &collected)
+    let retrieved = feeds.map(\.retrievedAt).min() ?? current
     let start = (historical ? end : current).addingTimeInterval(-query.pirepHours * 3600)
     collected.live.append(
       LiveSourceStamp(
-        provider: "awc", retrievedAt: feed.retrievedAt.ISO8601Format(), product: "pirep",
+        provider: "awc", retrievedAt: retrieved.ISO8601Format(), product: "pirep",
         validFrom: start.ISO8601Format(),
-        validUntil: (historical ? end : feed.retrievedAt).ISO8601Format()))
-    collected.cappedPIREPs = feed.entries.count >= Self.pirepResponseLimit
+        validUntil: (historical ? end : retrieved).ISO8601Format()))
+    collected.cappedPIREPs = feeds.contains { $0.entries.count >= Self.pirepResponseLimit }
     var matches: [PIREPMatch] = []
-    for entry in feed.entries {
+    for entry in feeds.flatMap(\.entries) {
       try Task.checkCancellation()
       guard let pirep = HazardRecords.pirep(entry) else {
         collected.unreadable += 1
@@ -269,9 +276,12 @@ struct WeatherHazards: Sendable {
     return feed
   }
 
-  /// Whether any searched point lies within the contiguous United States and its coastal waters,
-  /// the area G-AIRMETs cover.
-  private static func inCoverage(_ path: [GeoPoint]) -> Bool {
-    path.contains { (20...55).contains($0.latitude) && (-130...(-60)).contains($0.longitude) }
+  /// The answers to several requests made at once, in the order of the requests.
+  private func fetched(_ requests: [HazardRequest], _ collected: inout Collected) async throws
+    -> [HazardFeed]
+  {
+    let feeds = try await concurrently(requests, fetch)
+    collected.budgets += feeds.compactMap(\.rateLimit)
+    return feeds
   }
 }

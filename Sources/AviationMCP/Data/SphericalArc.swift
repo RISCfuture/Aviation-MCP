@@ -87,7 +87,7 @@ struct SphericalArc: Sendable {
     // Arcs of one great circle overlap or miss, and never cross.
     guard hypot(along, across) > Self.coincidence else { return [] }
     let first = atan2(across, along) + .pi / 2
-    return [first - 2 * .pi, first - .pi, first].filter {
+    return [first - .pi, first, first + .pi].filter {
       (0...length).contains($0) && other.isBeside(position(at: $0))
     }
   }

@@ -40,10 +40,14 @@ extension HazardRecords {
     advisory.setValidity(from: entry["validTimeFrom"], until: entry["validTimeTo"])
     let raw = text(entry[rawText])
     advisory.record["raw_text"] = raw
-    let base = height(entry["base"], rawText: raw?.stringValue)
-    let top = height(entry["top"], rawText: raw?.stringValue)
+    var base = height(entry["base"], rawText: raw?.stringValue)
+    var top = height(entry["top"], rawText: raw?.stringValue)
     // AWC drops the "above" from tops such as "TOPS ABV FL450".
     let isOpen = raw?.stringValue?.contains(/TOPS?\s+(TO\s+)?ABV\b/) == true
+    // AWC gives the level of a hazard "ABV FL320" as its top.
+    if !isOpen, base == nil, let level = top, isAbove(level, rawText: raw?.stringValue) {
+      (base, top) = (level, nil)
+    }
     advisory.record["base_ft"] = base.map(Value.double)
     advisory.record["top_ft"] = top.map(Value.double)
     if isOpen, top != nil { advisory.record["extends_above_top"] = true }
@@ -57,11 +61,22 @@ extension HazardRecords {
   /// some, such as a dust storm's "BLW 150", in hundreds of feet.
   private static func height(_ value: Value?, rawText: String?) -> Double? {
     guard let height = number(value) else { return nil }
-    guard height > 0, height < 1000, height == height.rounded() else { return height }
-    let digits = String(Int(height))
-    let level = String(repeating: "0", count: 3 - digits.count) + digits
-    let words = rawText?.split { !$0.isLetter && !$0.isNumber } ?? []
-    return words.contains { $0 == level || $0 == "FL" + level } ? height * 100 : height
+    guard height > 0, height < 1000, height == height.rounded(), let level = levelText(height)
+    else { return height }
+    return words(rawText).contains { $0 == level || $0 == "FL" + level } ? height * 100 : height
+  }
+
+  /// Whether the advisory's text puts the hazard above `height` feet.
+  private static func isAbove(_ height: Double, rawText: String?) -> Bool {
+    guard let level = levelText(height / 100) else { return false }
+    let words = words(rawText)
+    return zip(words, words.dropFirst()).contains {
+      $0 == "ABV" && ($1 == level || $1 == "FL" + level)
+    }
+  }
+
+  private static func words(_ text: String?) -> [Substring] {
+    text?.split { !$0.isLetter && !$0.isNumber } ?? []
   }
 
   /// The rings or lines of `coords`, which nests them for an advisory with several areas.

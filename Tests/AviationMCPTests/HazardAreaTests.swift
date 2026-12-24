@@ -129,16 +129,38 @@ struct `Hazard search area` {
   }
 
   @Test
-  func `takes in every latitude and longitude of the route in its bounding box`() {
-    let box = { (path: [GeoPoint], radius: Double) in
-      HazardArea(path: path, radiusNM: radius).boundingBox
+  func `takes in every latitude and longitude of the route in its bounding boxes`() {
+    let boxes = { (path: [GeoPoint], radius: Double) in
+      HazardArea(path: path, radiusNM: radius).boundingBoxes
     }
-    let north = box(
+    let north = boxes(
       [GeoPoint(latitude: 40, longitude: -110), GeoPoint(latitude: 40, longitude: -90)], 0)
-    #expect(north == "40.000,-110.000,40.433,-90.000")
+    #expect(north == ["40.000,-110.000,40.433,-90.000"])
     let pacific = [GeoPoint(latitude: 51, longitude: 178), GeoPoint(latitude: 52, longitude: -178)]
-    #expect(box(pacific, 0) == "51.000,-180.000,52.000,180.000")
+    let sides = ["51.000,178.000,52.000,180.000", "51.000,-180.000,52.000,-178.000"]
+    #expect(boxes(pacific, 0) == sides)
+    #expect(boxes(pacific.reversed(), 0) == sides)
     #expect(
-      box([GeoPoint(latitude: 0, longitude: 179.9)], 60) == "-1.000,-180.000,1.000,180.000")
+      boxes([GeoPoint(latitude: 89.5, longitude: 0)], 0) == ["89.500,-180.000,89.500,180.000"])
+  }
+
+  @Test(arguments: [0.1, 0.5, 0.9, 0.95])
+  func `finds an area that a very long leg crosses`(fraction: Double) throws {
+    let ends = [
+      GeoPoint(latitude: 37.62, longitude: -122.38), GeoPoint(latitude: -33.95, longitude: 151.18)
+    ]
+    let leg = SphericalArc(from: SphericalVector(ends[0]), to: SphericalVector(ends[1]))
+    let center = leg.position(at: leg.length * fraction)
+    let latitude = asin(center.z) * 180 / .pi
+    let longitude = atan2(center.y, center.x) * 180 / .pi
+    let square = [(-2.0, -2.0), (-2, 2), (2, 2), (2, -2)].map {
+      GeoPoint(latitude: latitude + $0.0, longitude: longitude + $0.1)
+    }
+    let match = try #require(
+      HazardArea(path: ends, radiusNM: 0).match(shapes: [square], isArea: true))
+    #expect(match.inside)
+    let segments = try #require(match.routeSegmentsNM)
+    #expect(segments.count == 1)
+    #expect(segments[0].contains(HazardArea.lengthNM(ends) * fraction))
   }
 }

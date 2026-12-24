@@ -9,6 +9,8 @@ struct HazardQuery: Sendable {
   static let maximumRadiusNM = 200.0
   static let defaultPIREPHours = 3.0
   static let maximumPIREPHours = 12.0
+  /// How far back AWC keeps its products.
+  static let archiveDays = 30
 
   var products: [String]
   /// The airport named instead of a position or route.
@@ -75,6 +77,9 @@ struct HazardQuery: Sendable {
         "radius_nm", default: Self.defaultRadiusNM, range: 0...Self.maximumRadiusNM)
       ?? Self.defaultRadiusNM
     instant = try arguments.instant("time", default: .now) ?? .now
+    guard instant >= .now.addingTimeInterval(-Double(Self.archiveDays) * 86400) else {
+      throw MCPError.invalidParams("time must be within the past \(Self.archiveDays) days")
+    }
     altitudeFT = try arguments.number("altitude_ft", range: -1500...60000)
     pirepHours =
       try arguments.number(

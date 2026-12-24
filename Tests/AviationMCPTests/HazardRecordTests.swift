@@ -76,6 +76,40 @@ struct `Weather hazard records` {
   }
 
   @Test
+  func `reads a SIGMET's level given only as above it as its base`() throws {
+    let sigmet = try #require(
+      HazardRecords.sigmet(
+        HazardFixture.sigmet(
+          hazard: "TURB", top: 32000, from: 0, until: 14400,
+          raw: "SEV TURB FCST WI S3733 W06816 - S3942 W06516\nABV FL320 STNR NC=")))
+    #expect(sigmet.record["base_ft"]?.doubleValue == 32000)
+    #expect(sigmet.record["top_ft"] == nil)
+    #expect(sigmet.span == 32000...Double.infinity)
+  }
+
+  @Test(arguments: [
+    CloudReport(sky: "OVC025", awcBase: 0, awcTop: 2500, base: 2500),
+    CloudReport(sky: "BKN025-TOPUNKN", awcBase: 0, awcTop: 2500, base: 2500),
+    CloudReport(sky: "OVC-TOP043", awcBase: 0, awcTop: 4300, top: 4300),
+    CloudReport(sky: "TOPS OVC040", awcBase: 0, awcTop: 4000, top: 4000),
+    CloudReport(sky: "OVC045-TOP060", awcBase: 4500, awcTop: 6000, base: 4500, top: 6000),
+    CloudReport(sky: "IMC", awcBase: 0, awcTop: 0),
+    CloudReport(sky: "OVC025", awcBase: 0, awcTop: 1e30, base: 1e30)
+  ])
+  func `reads the base and top of a PIREP's clouds`(report: CloudReport) throws {
+    var entry = HazardFixture.pirep(
+      latitude: 39.6, altitude: 90, icing: nil, observedMinutesAgo: 5)
+    entry["clouds"] = [
+      ["cover": "OVC", "base": .double(report.awcBase), "top": .double(report.awcTop)]
+    ]
+    entry["rawOb"] = .string("DEN UA /OV DEN/TM 0240/FL090/TP C208/SK \(report.sky)")
+    let record = try #require(HazardRecords.pirep(entry)).record
+    let cloud = try #require(record["clouds"]?.arrayValue?.first?.objectValue)
+    #expect(cloud["base_ft"]?.doubleValue == report.base)
+    #expect(cloud["top_ft"]?.doubleValue == report.top)
+  }
+
+  @Test
   func `accepts only a list as a response`() async throws {
     #expect(throws: WeatherFailure.self) {
       try HazardFeed(payload: ["error": "busy"], retrievedAt: .now, rateLimit: nil)
@@ -117,6 +151,10 @@ struct `Weather hazard records` {
     #expect(throws: MCPError.self) {
       try HazardQuery(arguments: ToolArguments(["airport": "KLMO", "products": ["airmet"]]))
     }
+    #expect(throws: MCPError.self) {
+      try HazardQuery(
+        arguments: ToolArguments(["airport": "KLMO", "time": "2020-01-01T00:00:00Z"]))
+    }
     let shuttle = (0..<20).map { Value.array([.int($0.isMultiple(of: 2) ? -179 : 0), 0]) }
     #expect(throws: MCPError.self) {
       try HazardQuery(arguments: ToolArguments(["route": .array(shuttle)]))
@@ -129,4 +167,13 @@ struct `Weather hazard records` {
     #expect(route.path.first == GeoPoint(latitude: 33.46, longitude: -111.73))
     #expect(route.products == ["gairmet", "pirep"])
   }
+}
+
+/// A PIREP's sky condition, the heights AWC decodes it to and those it means.
+struct CloudReport: Sendable {
+  let sky: String
+  let awcBase: Double
+  let awcTop: Double
+  var base: Double?
+  var top: Double?
 }
