@@ -71,6 +71,8 @@ enum ToolErrorSummary {
 struct LiveSourceStamp: Codable, Sendable {
   let provider: String
   let retrievedAt: String
+  /// The provider's product, when it publishes several, such as AWC's G-AIRMETs and PIREPs.
+  var product: String?
   var observationTime: String?
   var validFrom: String?
   var validUntil: String?

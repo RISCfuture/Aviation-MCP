@@ -107,6 +107,8 @@ struct WeatherService: Sendable {
   let awc: Provider?
   let openMeteo: Provider?
   var locate: Locator?
+  /// Fetches AWC hazard products; nil when AWC is disabled.
+  var hazardFeed: WeatherHazards.Fetch?
 
   func weather(_ query: WeatherQuery) async throws -> ToolResult {
     let available = [awc == nil ? nil : "awc", openMeteo == nil ? nil : "open_meteo"].compactMap {
@@ -134,6 +136,31 @@ struct WeatherService: Sendable {
       }
     }
     return try result.response(for: query, selected: selected)
+  }
+
+  /// The G-AIRMETs, SIGMETs and PIREPs near a position, an airport or a route.
+  func hazards(_ arguments: ToolArguments) async throws -> ToolResult {
+    var query = try HazardQuery(arguments: arguments)
+    guard let hazardFeed else {
+      throw WeatherFailure(provider: "awc", reason: "The AWC weather source is disabled.")
+    }
+    if let airport = query.airport {
+      let station = WeatherQuery(
+        station: airport, latitude: nil, longitude: nil, instant: query.instant,
+        fields: ["temperature_c"], sources: nil)
+      // Unlike a report, which AWC can find by station, a search needs the position, so a failed
+      // lookup fails it.
+      let located = try await locate?(station) ?? station
+      guard located.locationProblem == nil, let latitude = located.latitude,
+        let longitude = located.longitude
+      else {
+        throw ToolInputError(
+          reason: located.locationProblem ?? "\(airport) could not be located; supply coordinates.")
+      }
+      query.path = [GeoPoint(latitude: latitude, longitude: longitude)]
+      query.locationSource = located.locationSource
+    }
+    return try await WeatherHazards(fetch: hazardFeed).search(query)
   }
 
   private func located(_ query: WeatherQuery) async throws -> WeatherQuery {

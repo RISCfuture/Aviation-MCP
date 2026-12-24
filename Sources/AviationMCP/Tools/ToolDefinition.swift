@@ -19,6 +19,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   case getAircraft = "get_aircraft"
   case getWeather = "get_weather"
   case parseWeather = "parse_weather"
+  case queryWeatherHazards = "query_weather_hazards"
   case queryNOTAMs = "query_notams"
   case convertCoordinates = "convert_coordinates"
   case computeGeometry = "compute_geometry"
@@ -49,7 +50,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .findProcedures, .getProcedure, .coldTemperatureCorrection: .procedures
     case .queryObstacles: .obstacles
     case .getAircraft: .aircraft
-    case .getWeather, .parseWeather, .runwayWind, .atmosphere: .weather
+    case .getWeather, .parseWeather, .queryWeatherHazards, .runwayWind, .atmosphere: .weather
     case .queryNOTAMs: .notams
     case .convertCoordinates, .computeGeometry, .magneticVariation, .getDaylight: .geography
     case .getDataStatus: .status
@@ -116,6 +117,14 @@ enum ToolDefinition: String, CaseIterable, Sendable {
         + "provider failed."
     case .parseWeather:
       "Parse supplied METAR, TAF or winds-aloft text with an explicit reference date."
+    case .queryWeatherHazards:
+      "Find the AWC G-AIRMETs, SIGMETs (convective and international included) and PIREPs near "
+        + "a position, an airport or a route at a time. G-AIRMETs are snapshots 0 to 12 hours "
+        + "into the package in force: Sierra IFR and mountain obscuration, Tango turbulence, "
+        + "low-level wind shear and surface wind, Zulu icing and freezing levels. Times between "
+        + "snapshots list both. Records give distance_nm, inside for areas, the parts of a route "
+        + "affected as route_segments_nm and altitudes in feet MSL. G-AIRMETs cover the contiguous "
+        + "U.S. only. Not an official briefing."
     case .queryNOTAMs:
       "Find U.S. NOTAMs overlapping a time window for an airport or position, including overlying-ARTCC "
         + "area NOTAMs such as TFRs; runway and procedure text matches are listed first."
@@ -198,6 +207,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .getAircraft: "Get aircraft characteristics"
     case .getWeather: "Get aviation weather"
     case .parseWeather: "Parse weather reports"
+    case .queryWeatherHazards: "Query weather advisories and pilot reports"
     case .queryNOTAMs: "Query NOTAMs"
     case .convertCoordinates: "Convert coordinates"
     case .computeGeometry: "Compute distance and bearings"

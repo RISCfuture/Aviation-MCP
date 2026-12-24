@@ -7,7 +7,7 @@ import SwiftMETAR
 struct AviationWeatherCenter: Sendable {
   /// Hours of METAR history to request: enough for every report that can cover the past hour.
   private static let observationHistoryHours = 2
-  private static let endpoint = "https://aviationweather.gov/api/data/"
+  static let endpoint = "https://aviationweather.gov/api/data/"
 
   let http: WeatherHTTP
   let limits: [BudgetLimit]
