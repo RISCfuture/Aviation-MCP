@@ -30,7 +30,7 @@ let package = Package(
       from: "0.4.0"),
     .package(
       url: "https://github.com/RISCfuture/SwiftMETAR.git",
-      from: "5.0.0"),
+      from: "6.0.0"),
     .package(
       url: "https://github.com/RISCfuture/SwiftGeographic.git",
       from: "1.1.0"),

@@ -43,7 +43,11 @@ extension `Transactional publication` {
         #expect(fields["wind_gust_kt"]?.objectValue?["value"] == .null)
         #expect(result.completeness == "partial")
         let gap = try #require(weather["parsing_gaps"]?.arrayValue?.first?.objectValue)
-        #expect(gap["parse_errors"]?.objectValue?["count"] == .int(expected.parseErrors))
+        let errors = try #require(gap["parse_errors"]?.objectValue)
+        #expect(errors["count"] == .int(expected.parseErrors))
+        #expect(
+          errors["samples"]?.arrayValue?.first?.objectValue?["original_text"]
+            == .string("invalid \(expected.product)"))
         if expected.offset == 0 {
           let types = weather["reports"]?.arrayValue?.compactMap { $0.objectValue?["type"] }
           #expect(types == ["METAR", "TAF"])

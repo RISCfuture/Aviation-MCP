@@ -221,7 +221,8 @@ private struct WeatherAggregation {
     }
     if !parsingGaps.isEmpty {
       warnings.append(
-        "Some aviation reports could not be parsed. See parsing_gaps for affected products and stations."
+        "Some aviation reports could not be parsed. See parsing_gaps for "
+          + "their original text."
       )
     }
     let missing = query.fields.filter { !covers($0) }

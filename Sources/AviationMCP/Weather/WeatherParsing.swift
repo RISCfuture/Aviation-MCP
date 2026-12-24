@@ -3,6 +3,9 @@ import MCP
 import SwiftMETAR
 
 enum WeatherParsing {
+  /// The METAR group for present weather that could not be observed.
+  private static let unobservedWeather = "//"
+
   static func parse(_ arguments: ToolArguments) async throws -> ToolResult {
     guard let type = try arguments.string("type", required: true),
       let text = try arguments.string("report", required: true)
@@ -13,11 +16,8 @@ enum WeatherParsing {
     let value: Value
     switch type.lowercased() {
     case "metar":
-      value = metar(
-        try await decoding {
-          try await METAR.from(string: text, on: reference, lenientRemarks: true)
-        })
-    case "taf": value = taf(try await decoding { try await TAF.from(string: text, on: reference) })
+      value = metar(try await decoding { try await METAR.from(report: text, on: reference) })
+    case "taf": value = taf(try await decoding { try await TAF.from(report: text, on: reference) })
     case "winds_aloft":
       value = winds(try await decoding { try await WindsAloft.from(string: text, on: reference) })
     default: throw MCPError.invalidParams("Supported report types: metar, taf, winds_aloft")
@@ -54,18 +54,18 @@ enum WeatherParsing {
       "type": "METAR", "station": .string(report.stationID),
       "observation_time": .string(report.date.ISO8601Format()), "fields": .object(fields(report)),
       "original_text": .string(report.text ?? ""),
-      "weather_codes": .array((report.weather ?? []).map { .string($0.codedString) }),
+      "weather_codes": .array(
+        report.weather?.map { .string($0.codedString) } ?? [.string(unobservedWeather)]),
       "runway_visibility": .array(report.runwayVisibility.map { .string($0.codedString) })
     ])
   }
 
   static func taf(_ report: TAF) -> Value {
-    var result: [String: Value] = [
+    .object([
       "type": "TAF", "station": .string(report.airportID),
+      "issued_at": .string(report.originDate.ISO8601Format()),
       "original_text": .string(report.text ?? ""), "groups": .array(report.groups.map(group))
-    ]
-    if let issued = report.originDate { result["issued_at"] = .string(issued.ISO8601Format()) }
-    return .object(result)
+    ])
   }
 
   private static func group(_ group: TAF.Group) -> Value {
@@ -91,15 +91,16 @@ enum WeatherParsing {
     case .range(let range):
       value["type"] = "prevailing"
       interval = range.dateInterval
-    case .temporary(let range):
+    case .temporary(let range, let probability):
       value["type"] = "temporary"
+      value["probability_percent"] = probability.map { .int(Int($0.rawValue)) }
       interval = range.dateInterval
     case .becoming(let range):
       value["type"] = "becoming"
       interval = range.dateInterval
     case .probability(let probability, let range):
       value["type"] = "probability"
-      value["probability_percent"] = .int(Int(probability))
+      value["probability_percent"] = .int(Int(probability.rawValue))
       interval = range.dateInterval
     }
     if let interval {
