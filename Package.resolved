@@ -1,5 +1,5 @@
 {
-  "originHash" : "d253e9654ec52205c0d029ae8532084b8d279394dcd5ff2c6918acb2d1206b65",
+  "originHash" : "92a8f2de4f22379bd3d6f5e1711bf327088be8b50c0f2e47e0dc2278b46df732",
   "pins" : [
     {
       "identity" : "astronomykit",
@@ -357,8 +357,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/objecthub/swift-numberkit.git",
       "state" : {
-        "revision" : "6182110549aa7cf614cb6fff3d6142e65be9b602",
-        "version" : "2.6.1"
+        "revision" : "78520c531bf7ddd664cd1c32e203b363d5724de5",
+        "version" : "3.0.1"
       }
     },
     {
@@ -474,8 +474,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/RISCfuture/SwiftMETAR.git",
       "state" : {
-        "revision" : "649e70912e0c1cc21c275545bd26af126bd79326",
-        "version" : "5.0.0"
+        "revision" : "c82a4af197ee384bfa8041cc66c9b45b89478754",
+        "version" : "6.0.0"
       }
     },
     {

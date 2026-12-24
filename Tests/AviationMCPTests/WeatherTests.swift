@@ -138,19 +138,62 @@ struct `Weather selection and provenance` {
     #expect(report["observation_time"] == "2026-10-28T11:53:00Z")
   }
 
+  @Test(arguments: [
+    // A US station, one the US runs abroad, and stations in Canada and Mexico
+    ParsedReport("KOAK 281153Z 24008KT 10SM BKN020 18/12 A2992", clouds: ["BKN020"]),
+    ParsedReport("RODN 281155Z 05008KT 7SM -RA OVC045 21/20 A3008 RMK AO2A", clouds: ["OVC045"]),
+    ParsedReport("CYYZ 281200Z 12008KT 6SM BR BKN004 13/12 A2944 RMK SC7", clouds: ["BKN004"]),
+    ParsedReport("MMMX 281142Z 06003KT 10SM FEW120 16/09 A3021", clouds: ["FEW120"]),
+    // Corrected reports as issued and as aviationweather.gov writes them, and unobserved cloud
+    ParsedReport("COR EGLL 281150Z AUTO 24012KT 9999 NCD 10/07 Q1022 NOSIG", clouds: ["NCD"]),
+    ParsedReport("EGLL 281150Z COR AUTO 24012KT 9999 NCD 10/07 Q1022 NOSIG", clouds: ["NCD"]),
+    ParsedReport("NZAA 281200Z AUTO 22007KT 9999 OVC037/// 21/15 Q1018", clouds: ["OVC037///"])
+  ])
+  func `parses each METAR by its station's standard`(_ expected: ParsedReport) async throws {
+    let fields = try await Self.fields(ofMETAR: expected.text)
+    for name in ["wind_speed_kt", "visibility", "temperature_c", "altimeter_hpa"] {
+      #expect(fields[name] != nil, "\(name)")
+    }
+    let layers = fields["cloud_layers"]?.arrayValue ?? []
+    #expect(layers.compactMap { $0.objectValue?["code"]?.stringValue } == expected.clouds)
+  }
+
+  @Test
+  func `leaves out what a station could not observe`() async throws {
+    let fields = try await Self.fields(
+      ofMETAR: "EGLL 281150Z AUTO /////KT //// // ////// 10/07 Q1022")
+    #expect(fields["wind_speed_kt"] == nil)
+    #expect(fields["visibility"] == nil)
+    #expect(fields["temperature_c"] == 10)
+  }
+
+  @Test
+  func `keeps the probability of temporary forecast changes`() async throws {
+    let result = try await WeatherParsing.parse(
+      ToolArguments([
+        "type": "taf", "reference_date": "2026-10-28T12:00:00Z",
+        "report": "TAF EGLL 281100Z 2812/2918 25012KT 9999 FEW020 PROB30 TEMPO 2815/2820 7000 -RADZ"
+      ]))
+    let groups = try #require(result.results.first?.objectValue?["groups"]?.arrayValue)
+    let change = try #require(groups.last?.objectValue)
+    #expect(change["type"] == "temporary")
+    #expect(change["probability_percent"] == 30)
+    #expect(change["fields"]?.objectValue?["cloud_layers"] == nil)
+  }
+
   @Test
   func `rejects unparseable reports as invalid input`() async throws {
     let error = await #expect(throws: ToolInputError.self) {
       try await WeatherParsing.parse(ToolArguments(["type": "metar", "report": "flights to Rome"]))
     }
-    #expect(error?.reason.contains("‘to’") == true)
+    #expect(error?.reason.contains("‘flights’") == true)
   }
 
   @Test
   func `bounds combined TAF fields at the next transition`() async throws {
     let reference = Date(timeIntervalSince1970: 1_793_188_800)
     let taf = try await TAF.from(
-      string:
+      report:
         "TAF KOAK 281130Z 2812/2918 28010KT P6SM SCT020 FM281500 30015KT P6SM BKN025 TEMPO 2816/2818 3SM BR",
       on: reference)
     let instant = try #require(ISO8601DateFormatter().date(from: "2026-10-28T17:00:00Z"))
@@ -164,6 +207,14 @@ struct `Weather selection and provenance` {
     }
   }
 
+  private static func fields(ofMETAR text: String) async throws -> [String: Value] {
+    let result = try await WeatherParsing.parse(
+      ToolArguments([
+        "type": "metar", "reference_date": "2026-10-28T12:00:00Z", "report": .string(text)
+      ]))
+    return try #require(result.results.first?.objectValue?["fields"]?.objectValue)
+  }
+
   private static func sample(provider: String, instant: Date, values: [String: Value])
     -> WeatherSample
   {
@@ -174,5 +225,15 @@ struct `Weather selection and provenance` {
           modeled: provider == "open_meteo", validFrom: instant,
           validUntil: instant.addingTimeInterval(3600), retrievedAt: instant)
       })
+  }
+}
+
+struct ParsedReport: Sendable {
+  let text: String
+  let clouds: [String]
+
+  init(_ text: String, clouds: [String]) {
+    self.text = text
+    self.clouds = clouds
   }
 }

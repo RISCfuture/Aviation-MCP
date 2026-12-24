@@ -92,8 +92,8 @@ struct AviationWeatherCenter: Sendable {
     for entry in fetched.entries {
       do {
         let report = try await METAR.from(
-          string: try Product.metar.text(of: entry), on: fetched.retrievedAt,
-          lenientRemarks: true)
+          report: try Product.metar.text(of: entry), on: fetched.retrievedAt)
+        guard !report.isMissing else { continue }
         let lifetime = DateInterval(
           start: report.date, duration: AviationReports.observationLifetime)
         guard lifetime.start <= instant, instant < lifetime.end,
@@ -106,7 +106,9 @@ struct AviationWeatherCenter: Sendable {
       } catch is CancellationError {
         throw CancellationError()
       } catch {
-        diagnostics.record(error, kind: "METAR", recordID: scope.recordID(entry))
+        diagnostics.record(
+          error, kind: "METAR", recordID: scope.recordID(entry),
+          details: Product.metar.originalText(of: entry))
       }
     }
     return candidates.min(by: Located.isPreferred)
@@ -120,7 +122,8 @@ struct AviationWeatherCenter: Sendable {
     for entry in fetched.entries {
       do {
         let taf = try await TAF.from(
-          string: try Product.taf.text(of: entry), on: fetched.retrievedAt)
+          report: try Product.taf.text(of: entry), on: fetched.retrievedAt)
+        guard taf.status == .active else { continue }
         guard let first = taf.groups.first, case .range(let validity) = first.period else {
           throw WeatherFailure(
             provider: "awc", reason: "TAF has no usable forecast validity period.")
@@ -131,12 +134,13 @@ struct AviationWeatherCenter: Sendable {
         candidates.append(
           Located(
             station: station.identifier, distanceNM: station.distanceNM, report: taf,
-            issued: taf.originDate ?? validity.dateInterval.start,
-            retrievedAt: fetched.retrievedAt))
+            issued: taf.originDate, retrievedAt: fetched.retrievedAt))
       } catch is CancellationError {
         throw CancellationError()
       } catch {
-        diagnostics.record(error, kind: "TAF", recordID: scope.recordID(entry))
+        diagnostics.record(
+          error, kind: "TAF", recordID: scope.recordID(entry),
+          details: Product.taf.originalText(of: entry))
       }
     }
     return candidates.min(by: Located.isPreferred)
@@ -206,13 +210,19 @@ extension AviationWeatherCenter {
       }
     }
 
+    private var textKey: String { self == .metar ? "rawOb" : "rawTAF" }
+
     func text(of entry: [String: Value]) throws -> String {
-      let key = self == .metar ? "rawOb" : "rawTAF"
-      guard let text = entry[key]?.stringValue else {
+      guard let text = entry[textKey]?.stringValue else {
         throw WeatherFailure(
-          provider: "awc", reason: "\(rawValue.uppercased()) entry is missing \(key).")
+          provider: "awc", reason: "\(rawValue.uppercased()) entry is missing \(textKey).")
       }
       return text
+    }
+
+    /// The report as issued, for diagnostics about an entry that can't be used.
+    func originalText(of entry: [String: Value]) -> [String: Value] {
+      entry[textKey].map { ["original_text": $0] } ?? [:]
     }
   }
 

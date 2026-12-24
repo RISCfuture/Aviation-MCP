@@ -52,7 +52,7 @@ enum AviationReports {
     if values["wind_variable"] == true || values["wind_calm"] == true {
       values["wind_direction_true_deg"] = .null
     }
-    let reportsNoGust = values["wind_report"] != nil && values["wind_gust_kt"] == nil
+    let reportsNoGust = values["wind_speed_kt"] != nil && values["wind_gust_kt"] == nil
     if reportsNoGust { values["wind_gust_kt"] = .null }
     var fields = values.mapValues { value in
       WeatherField(
@@ -70,7 +70,8 @@ enum AviationReports {
   private static func boundaries(_ period: TAF.Group.Period) -> [Date] {
     switch period {
     case .from(let date): return [date.date].compactMap { $0 }
-    case .range(let range), .temporary(let range), .becoming(let range), .probability(_, let range):
+    case .range(let range), .temporary(let range, _), .becoming(let range),
+      .probability(_, let range):
       return [range.dateInterval.start, range.dateInterval.end]
     }
   }
