@@ -13,8 +13,10 @@ description: Brief an airport for a flight with Aviation MCP data — runways an
 - Never invent, estimate or interpolate a figure the tools did not return. If something is
   missing, name it and the input that would supply it.
 - Pass through every non-`value` status (`uncertain`, `offscale_high`, `offscale_low`,
-  `not_available`, `not_authorized`, `invalid`), every warning and any `partial`
-  completeness. Never replace them with a guess.
+  `not_available`, `not_authorized`, `choice_required`, `invalid`) with its `reason`, every
+  warning and any `partial` completeness. Never replace them with a guess.
+- Show a figure's notes with the figure. One that says a correction for the runway condition
+  is missing means the figure is for a dry runway, which is unsafe to use without that warning.
 - List every input with its source and time: `nasr`, `metar`, `taf`, `open_meteo`,
   `override`, `isa` or `assumed`, plus NOTAM numbers and data cycles.
 
@@ -67,6 +69,6 @@ description: Brief an airport for a flight with Aviation MCP data — runways an
 3. Weather at the time: observed, forecast, conditional groups, modeled values labeled.
 4. NOTAMs by group, with numbers, validity and schedules; uncertain matches last.
 5. Procedures and airspace.
-6. Items that would change an SF50 or SR22 performance calculation, with a pointer to the
+6. Items that would change a performance calculation, with a pointer to the
    matching skill (takeoff-planning, landing-and-go-around, departure-climb-vs-terrain,
    performance-limits).

@@ -894,6 +894,100 @@
       }
     },
     {
+      "name": "query_weather_hazards",
+      "description": "Find the AWC G-AIRMETs, SIGMETs (convective and international included) and PIREPs near a position, an airport or a route at a time. G-AIRMETs are snapshots 0 to 12 hours into the package in force: Sierra IFR and mountain obscuration, Tango turbulence, low-level wind shear and surface wind, Zulu icing and freezing levels. Times between snapshots list both. Records give distance_nm, inside for areas, the parts of a route affected as route_segments_nm and altitudes in feet MSL. G-AIRMETs cover the contiguous U.S. only. Not an official briefing.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "airport": {
+            "description": "Airport to search around, as an FAA location identifier or ICAO code, such as LMO or KLMO. Supply exactly one of airport, latitude and longitude, or route.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "altitude_ft": {
+            "description": "MSL altitude to filter by: icing, turbulence and SIGMET areas must span it, and a PIREP or an icing or turbulence layer it reports must lie within 3,000 ft of it. Other G-AIRMETs are always listed.",
+            "maximum": 60000,
+            "minimum": -1500,
+            "type": "number"
+          },
+          "include_geometry": {
+            "default": false,
+            "description": "Include line and polygon GeoJSON geometry, which can be large. Point positions are always included. Defaults to false.",
+            "type": "boolean"
+          },
+          "latitude": {
+            "description": "Latitude in decimal degrees (WGS84); north is positive. Requires longitude.",
+            "maximum": 90,
+            "minimum": -90,
+            "type": "number"
+          },
+          "longitude": {
+            "description": "Longitude in decimal degrees (WGS84); east is positive, so U.S. longitudes are negative. Requires latitude.",
+            "maximum": 180,
+            "minimum": -180,
+            "type": "number"
+          },
+          "pirep_hours": {
+            "default": 3,
+            "description": "Hours of PIREPs before the requested time, 1–12. Defaults to 3.",
+            "maximum": 12,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "pirep_limit": {
+            "default": 50,
+            "description": "Maximum PIREPs returned, nearest first, 1–200. Defaults to 50.",
+            "maximum": 200,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "products": {
+            "description": "Products to search: gairmet, sigmet and pirep. Defaults to all three.",
+            "items": {
+              "enum": [
+                "gairmet",
+                "sigmet",
+                "pirep"
+              ],
+              "type": "string"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          },
+          "radius_nm": {
+            "default": 25,
+            "description": "Search radius in nautical miles around the position or route. Defaults to 25.",
+            "maximum": 200,
+            "minimum": 0,
+            "type": "number"
+          },
+          "route": {
+            "description": "Route as [longitude, latitude] pairs, such as resolve_route's path; searches within radius_nm of its great-circle legs, which may total 10,000 nautical miles.",
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 200,
+            "minItems": 2,
+            "type": "array"
+          },
+          "time": {
+            "description": "Time the advisories must cover and the PIREPs must precede, ISO 8601 with a time zone, at most 30 days ago. Defaults to now.",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
       "name": "convert_coordinates",
       "description": "Convert WGS84 latitude/longitude, UTM, UPS and MGRS coordinates.",
       "inputSchema": {
@@ -1445,17 +1539,120 @@
       }
     },
     {
-      "name": "takeoff_performance",
-      "description": "Takeoff ground run and distance over a 50 ft screen for the Cirrus SF50 Vision Jet or Cirrus SR22, chosen by aircraft, with the wind, slope, surface and wet-turf corrections the manual gives, takeoff climb gradient, margins against the runway, an optional obstacle and limitation notes. Runway data and weather are looked up and can be overridden. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
+      "name": "aircraft_catalog",
+      "description": "List the aircraft with performance data for the takeoff, landing, climb and takeoff-limit tools. Without type, every aircraft type; with type, its manuals as configurations, and its models and modifications; with a configuration, or an airframe that fits only one, that aircraft's documents, figures, options with values and defaults, additional inputs with units, climb schedules and limits. Dimensions and wake category are in get_aircraft.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "airframe_model": {
+            "description": "Model, among those aircraft_catalog lists for the type.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "configuration": {
+            "description": "The manual and supplements to use, as aircraft_catalog lists them for the type. Needed where a type has several and the other fields don't settle on one.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "model_year": {
+            "description": "Model year.",
+            "maximum": 2100,
+            "minimum": 1900,
+            "type": "integer"
+          },
+          "modifications": {
+            "description": "Every modification the airframe has, by the ids aircraft_catalog lists for the type. An empty list says it has none.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "serial_number": {
+            "description": "Airframe serial number.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          },
+          "type": {
+            "description": "Aircraft type as aircraft_catalog lists it, such as sr22, c172 or baron58.",
+            "maxLength": 16384,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      }
+    },
+    {
+      "name": "takeoff_performance",
+      "description": "Takeoff ground run, distance over a 50 ft screen or field length for an aircraft of aircraft_catalog, with the corrections its manual gives, takeoff climb, speeds and limit weights where the manual has them, margins against the runway, an optional obstacle and limitation notes. Runway data and weather are looked up and can be overridden. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "additional_inputs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Numbers some aircraft's figures read beyond weight, runway and weather, by input name and in the unit aircraft_catalog states, such as cg or zero-fuel-weight.",
+            "type": "object"
+          },
           "air_conditioner": {
-            "description": "Whether the air conditioner is on for takeoff, for an aircraft with the air_conditioner_correction capability. Defaults to false.",
+            "description": "Whether the air conditioner is on for takeoff, for an aircraft whose manuals have figures with it on. Defaults to false.",
             "type": "boolean"
           },
           "aircraft": {
             "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "airframe_model": {
+                    "description": "Model, among those aircraft_catalog lists for the type.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "configuration": {
+                    "description": "The manual and supplements to use, as aircraft_catalog lists them for the type. Needed where a type has several and the other fields don't settle on one.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "model_year": {
+                    "description": "Model year.",
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  "modifications": {
+                    "description": "Every modification the airframe has, by the ids aircraft_catalog lists for the type. An empty list says it has none.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "serial_number": {
+                    "description": "Airframe serial number.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "Aircraft type as aircraft_catalog lists it, such as sr22, c172 or baron58.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
               {
                 "additionalProperties": false,
                 "properties": {
@@ -1503,7 +1700,7 @@
                 "type": "object"
               }
             ],
-            "description": "The aircraft and its installed options. Each result lists the aircraft's capabilities, the manuals its figures come from, and any output those manuals have no figures for.",
+            "description": "The aircraft, by a type from aircraft_catalog and whichever fields say which of its manuals applies.",
             "type": "object"
           },
           "airport": {
@@ -1531,7 +1728,7 @@
             "type": "number"
           },
           "contamination": {
-            "description": "Runway contamination, where the aircraft's manuals have figures for it: an aircraft with the contamination capability takes any type on landing, and one with wet_unpaved_correction takes wet on a turf runway for takeoff and landing. water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc.",
+            "description": "Runway contamination. Where the manual has no figures for it, the result says so in its notes, and a figure given then is for a dry runway. water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc.",
             "enum": [
               "wet",
               "water_or_slush",
@@ -1555,7 +1752,7 @@
             "type": "number"
           },
           "model": {
-            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "description": "tabular (default) interpolates the manual's tables and reports offscale or not available outside them; regression reads fitted equations where the aircraft has them, which extrapolate and report an uncertainty of one standard deviation, and the tables elsewhere. Each figure's read_from says which.",
             "enum": [
               "tabular",
               "regression"
@@ -1573,6 +1770,23 @@
             "maximum": 3000,
             "minimum": 0,
             "type": "number"
+          },
+          "options": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "description": "Settings and equipment the figures depend on, as values by option name, such as {\"flaps\": \"10\"}. aircraft_catalog lists each aircraft's options, their values and defaults; a result's questions name any it still needs.",
+            "type": "object"
           },
           "runway": {
             "description": "Runway end, such as 28R. Required with airport.",
@@ -1627,8 +1841,8 @@
           },
           "weight_lb": {
             "description": "Aircraft weight in pounds, no more than the aircraft's maximum for the operation.",
-            "maximum": 6000,
-            "minimum": 1000,
+            "maximum": 100000,
+            "minimum": 500,
             "type": "number"
           },
           "wind_direction_true_deg": {
@@ -1653,12 +1867,66 @@
     },
     {
       "name": "landing_performance",
-      "description": "Landing ground run and distance from 50 ft for the Cirrus SF50 Vision Jet or Cirrus SR22, chosen by aircraft, with corrections for wind, slope, surface and runway contamination where the manual gives them, Vref and the go-around climb gradient or the balked landing climb where it has them, margins against the runway and limitation notes. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
+      "description": "Landing ground run, distance from 50 ft or field length for an aircraft of aircraft_catalog, with the corrections its manual gives, Vref or approach speed, go-around climb and limit weights where the manual has them, margins against the runway and limitation notes. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "additional_inputs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Numbers some aircraft's figures read beyond weight, runway and weather, by input name and in the unit aircraft_catalog states, such as cg or zero-fuel-weight.",
+            "type": "object"
+          },
           "aircraft": {
             "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "airframe_model": {
+                    "description": "Model, among those aircraft_catalog lists for the type.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "configuration": {
+                    "description": "The manual and supplements to use, as aircraft_catalog lists them for the type. Needed where a type has several and the other fields don't settle on one.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "model_year": {
+                    "description": "Model year.",
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  "modifications": {
+                    "description": "Every modification the airframe has, by the ids aircraft_catalog lists for the type. An empty list says it has none.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "serial_number": {
+                    "description": "Airframe serial number.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "Aircraft type as aircraft_catalog lists it, such as sr22, c172 or baron58.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
               {
                 "additionalProperties": false,
                 "properties": {
@@ -1706,7 +1974,7 @@
                 "type": "object"
               }
             ],
-            "description": "The aircraft and its installed options. Each result lists the aircraft's capabilities, the manuals its figures come from, and any output those manuals have no figures for.",
+            "description": "The aircraft, by a type from aircraft_catalog and whichever fields say which of its manuals applies.",
             "type": "object"
           },
           "airport": {
@@ -1728,7 +1996,7 @@
             "type": "number"
           },
           "contamination": {
-            "description": "Runway contamination, where the aircraft's manuals have figures for it: an aircraft with the contamination capability takes any type on landing, and one with wet_unpaved_correction takes wet on a turf runway for takeoff and landing. water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc.",
+            "description": "Runway contamination. Where the manual has no figures for it, the result says so in its notes, and a figure given then is for a dry runway. water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc.",
             "enum": [
               "wet",
               "water_or_slush",
@@ -1752,23 +2020,35 @@
             "type": "number"
           },
           "flaps": {
-            "description": "Landing flap setting, among those the aircraft's manuals give figures for; the _ice settings are with ice protection on. Defaults to 100.",
-            "enum": [
-              "up",
-              "up_ice",
-              "50",
-              "50_ice",
-              "100"
-            ],
+            "description": "Landing flap setting, among those the aircraft's manuals give figures for. A setting followed by _ice, such as 50_ice, is with ice on the airframe or ice protection on. Where the manuals have several and none is given, the result asks for one.",
+            "maxLength": 16384,
+            "minLength": 1,
             "type": "string"
           },
           "model": {
-            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "description": "tabular (default) interpolates the manual's tables and reports offscale or not available outside them; regression reads fitted equations where the aircraft has them, which extrapolate and report an uncertainty of one standard deviation, and the tables elsewhere. Each figure's read_from says which.",
             "enum": [
               "tabular",
               "regression"
             ],
             "type": "string"
+          },
+          "options": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "description": "Settings and equipment the figures depend on, as values by option name, such as {\"flaps\": \"10\"}. aircraft_catalog lists each aircraft's options, their values and defaults; a result's questions name any it still needs.",
+            "type": "object"
           },
           "runway": {
             "description": "Runway end, such as 28R. Required with airport.",
@@ -1822,15 +2102,15 @@
             "type": "string"
           },
           "vref_additive_kt": {
-            "description": "Speed added to Vref in knots, for an aircraft with the vref capability. Defaults to 0.",
+            "description": "Speed added to Vref in knots, for an aircraft whose manuals give Vref. Defaults to 0.",
             "maximum": 20,
             "minimum": 0,
             "type": "number"
           },
           "weight_lb": {
             "description": "Aircraft weight in pounds, no more than the aircraft's maximum for the operation.",
-            "maximum": 6000,
-            "minimum": 1000,
+            "maximum": 100000,
+            "minimum": 500,
             "type": "number"
           },
           "wind_direction_true_deg": {
@@ -1855,12 +2135,66 @@
     },
     {
       "name": "climb_profile",
-      "description": "Climb gradient and rate by altitude from the field to a top altitude for the Cirrus SF50 Vision Jet or Cirrus SR22, chosen by aircraft, for each climb schedule the manual has (takeoff and enroute, and the SF50's enroute-obstacle and ice-protection schedules), using forecast winds aloft, with the SR22's time, fuel and distance to climb. Gives ground gradients along a course and a minimum gradient for query_terrain. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
+      "description": "Climb gradient and rate by altitude from the field to a top altitude for an aircraft of aircraft_catalog, for each climb schedule the manual has, using forecast winds aloft, with time, fuel and distance to climb where the manual gives them. Gives ground gradients along a course and a minimum gradient for query_terrain. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "additional_inputs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Numbers some aircraft's figures read beyond weight, runway and weather, by input name and in the unit aircraft_catalog states, such as cg or zero-fuel-weight.",
+            "type": "object"
+          },
           "aircraft": {
             "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "airframe_model": {
+                    "description": "Model, among those aircraft_catalog lists for the type.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "configuration": {
+                    "description": "The manual and supplements to use, as aircraft_catalog lists them for the type. Needed where a type has several and the other fields don't settle on one.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "model_year": {
+                    "description": "Model year.",
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  "modifications": {
+                    "description": "Every modification the airframe has, by the ids aircraft_catalog lists for the type. An empty list says it has none.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "serial_number": {
+                    "description": "Airframe serial number.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "Aircraft type as aircraft_catalog lists it, such as sr22, c172 or baron58.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
               {
                 "additionalProperties": false,
                 "properties": {
@@ -1908,7 +2242,7 @@
                 "type": "object"
               }
             ],
-            "description": "The aircraft and its installed options. Each result lists the aircraft's capabilities, the manuals its figures come from, and any output those manuals have no figures for.",
+            "description": "The aircraft, by a type from aircraft_catalog and whichever fields say which of its manuals applies.",
             "type": "object"
           },
           "airport": {
@@ -1936,12 +2270,29 @@
             "type": "number"
           },
           "model": {
-            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "description": "tabular (default) interpolates the manual's tables and reports offscale or not available outside them; regression reads fitted equations where the aircraft has them, which extrapolate and report an uncertainty of one standard deviation, and the tables elsewhere. Each figure's read_from says which.",
             "enum": [
               "tabular",
               "regression"
             ],
             "type": "string"
+          },
+          "options": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "description": "Settings and equipment the figures depend on, as values by option name, such as {\"flaps\": \"10\"}. aircraft_catalog lists each aircraft's options, their values and defaults; a result's questions name any it still needs.",
+            "type": "object"
           },
           "runway": {
             "description": "Runway end whose threshold elevation the climb starts from.",
@@ -1962,14 +2313,14 @@
           },
           "top_altitude_ft": {
             "description": "Altitude in feet MSL the climb ends at, no higher than the aircraft's maximum operating altitude.",
-            "maximum": 31000,
+            "maximum": 60000,
             "minimum": 0,
             "type": "number"
           },
           "weight_lb": {
             "description": "Aircraft weight in pounds, no more than the aircraft's maximum for the operation.",
-            "maximum": 6000,
-            "minimum": 1000,
+            "maximum": 100000,
+            "minimum": 500,
             "type": "number"
           }
         },
@@ -1983,12 +2334,66 @@
     },
     {
       "name": "takeoff_limits",
-      "description": "Maximum takeoff weight, or maximum outside air temperature at a weight, for the Cirrus SF50 Vision Jet or Cirrus SR22, chosen by aircraft, for one runway end or every end of an airport, with the constraint that limits each. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
+      "description": "Maximum takeoff weight, or maximum outside air temperature at a weight, for an aircraft of aircraft_catalog, for one runway end or every end of an airport, with the constraint that limits each. For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "additional_inputs": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Numbers some aircraft's figures read beyond weight, runway and weather, by input name and in the unit aircraft_catalog states, such as cg or zero-fuel-weight.",
+            "type": "object"
+          },
           "aircraft": {
             "anyOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "airframe_model": {
+                    "description": "Model, among those aircraft_catalog lists for the type.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "configuration": {
+                    "description": "The manual and supplements to use, as aircraft_catalog lists them for the type. Needed where a type has several and the other fields don't settle on one.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "model_year": {
+                    "description": "Model year.",
+                    "maximum": 2100,
+                    "minimum": 1900,
+                    "type": "integer"
+                  },
+                  "modifications": {
+                    "description": "Every modification the airframe has, by the ids aircraft_catalog lists for the type. An empty list says it has none.",
+                    "items": {
+                      "type": "string"
+                    },
+                    "maxItems": 20,
+                    "type": "array"
+                  },
+                  "serial_number": {
+                    "description": "Airframe serial number.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "type": {
+                    "description": "Aircraft type as aircraft_catalog lists it, such as sr22, c172 or baron58.",
+                    "maxLength": 16384,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "type"
+                ],
+                "type": "object"
+              },
               {
                 "additionalProperties": false,
                 "properties": {
@@ -2036,7 +2441,7 @@
                 "type": "object"
               }
             ],
-            "description": "The aircraft and its installed options. Each result lists the aircraft's capabilities, the manuals its figures come from, and any output those manuals have no figures for.",
+            "description": "The aircraft, by a type from aircraft_catalog and whichever fields say which of its manuals applies.",
             "type": "object"
           },
           "airport": {
@@ -2064,7 +2469,7 @@
             "type": "number"
           },
           "contamination": {
-            "description": "Runway contamination, where the aircraft's manuals have figures for it: an aircraft with the contamination capability takes any type on landing, and one with wet_unpaved_correction takes wet on a turf runway for takeoff and landing. water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc.",
+            "description": "Runway contamination. Where the manual has no figures for it, the result says so in its notes, and a figure given then is for a dry runway. water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc.",
             "enum": [
               "wet",
               "water_or_slush",
@@ -2089,12 +2494,12 @@
           },
           "minimum_weight_lb": {
             "description": "Lightest weight the weight search considers. Defaults to the lightest weight the aircraft's takeoff tables cover.",
-            "maximum": 6000,
-            "minimum": 1000,
+            "maximum": 100000,
+            "minimum": 500,
             "type": "number"
           },
           "model": {
-            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "description": "tabular (default) interpolates the manual's tables and reports offscale or not available outside them; regression reads fitted equations where the aircraft has them, which extrapolate and report an uncertainty of one standard deviation, and the tables elsewhere. Each figure's read_from says which.",
             "enum": [
               "tabular",
               "regression"
@@ -2112,6 +2517,23 @@
             "maximum": 3000,
             "minimum": 0,
             "type": "number"
+          },
+          "options": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                }
+              ]
+            },
+            "description": "Settings and equipment the figures depend on, as values by option name, such as {\"flaps\": \"10\"}. aircraft_catalog lists each aircraft's options, their values and defaults; a result's questions name any it still needs.",
+            "type": "object"
           },
           "runway": {
             "description": "Runway end, such as 15. Omit to calculate every end of the airport.",
@@ -2174,8 +2596,8 @@
           },
           "weight_lb": {
             "description": "Takeoff weight in pounds. Required when solve_for is temperature.",
-            "maximum": 6000,
-            "minimum": 1000,
+            "maximum": 100000,
+            "minimum": 500,
             "type": "number"
           },
           "wind_direction_true_deg": {
@@ -2246,7 +2668,7 @@
             "type": "number"
           },
           "model": {
-            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "description": "tabular (default) interpolates the manual's tables and reports offscale or not available outside them; regression reads fitted equations where the aircraft has them, which extrapolate and report an uncertainty of one standard deviation, and the tables elsewhere. Each figure's read_from says which.",
             "enum": [
               "tabular",
               "regression"
@@ -2372,7 +2794,7 @@
             "type": "number"
           },
           "contamination": {
-            "description": "Runway contamination, where the aircraft's manuals have figures for it: an aircraft with the contamination capability takes any type on landing, and one with wet_unpaved_correction takes wet on a turf runway for takeoff and landing. water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc.",
+            "description": "Runway contamination. Where the manual has no figures for it, the result says so in its notes, and a figure given then is for a dry runway. water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc.",
             "enum": [
               "wet",
               "water_or_slush",
@@ -2396,7 +2818,7 @@
             "type": "number"
           },
           "flaps": {
-            "description": "Landing flap setting, among those the aircraft's manuals give figures for; the _ice settings are with ice protection on. Defaults to 100.",
+            "description": "Landing flap setting. Defaults to 100.",
             "enum": [
               "up",
               "up_ice",
@@ -2407,7 +2829,7 @@
             "type": "string"
           },
           "model": {
-            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "description": "tabular (default) interpolates the manual's tables and reports offscale or not available outside them; regression reads fitted equations where the aircraft has them, which extrapolate and report an uncertainty of one standard deviation, and the tables elsewhere. Each figure's read_from says which.",
             "enum": [
               "tabular",
               "regression"
@@ -2466,7 +2888,7 @@
             "type": "string"
           },
           "vref_additive_kt": {
-            "description": "Speed added to Vref in knots, for an aircraft with the vref capability. Defaults to 0.",
+            "description": "Speed added to Vref in knots, for an aircraft whose manuals give Vref. Defaults to 0.",
             "maximum": 20,
             "minimum": 0,
             "type": "number"
@@ -2539,7 +2961,7 @@
             "type": "number"
           },
           "model": {
-            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "description": "tabular (default) interpolates the manual's tables and reports offscale or not available outside them; regression reads fitted equations where the aircraft has them, which extrapolate and report an uncertainty of one standard deviation, and the tables elsewhere. Each figure's read_from says which.",
             "enum": [
               "tabular",
               "regression"
@@ -2565,7 +2987,7 @@
           },
           "top_altitude_ft": {
             "description": "Altitude in feet MSL the climb ends at, no higher than the aircraft's maximum operating altitude.",
-            "maximum": 31000,
+            "maximum": 60000,
             "minimum": 0,
             "type": "number"
           },
@@ -2638,7 +3060,7 @@
             "type": "number"
           },
           "model": {
-            "description": "tabular (default) interpolates the AFM tables and reports offscale or not available outside them; regression extrapolates and reports an uncertainty.",
+            "description": "tabular (default) interpolates the manual's tables and reports offscale or not available outside them; regression reads fitted equations where the aircraft has them, which extrapolate and report an uncertainty of one standard deviation, and the tables elsewhere. Each figure's read_from says which.",
             "enum": [
               "tabular",
               "regression"
