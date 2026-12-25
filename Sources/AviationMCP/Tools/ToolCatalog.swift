@@ -105,8 +105,9 @@ struct ToolCatalog: Sendable {
     case .getWeather: return try await weather.weather(WeatherQuery(arguments: arguments))
     case .queryWeatherHazards: return try await weather.hazards(arguments)
     case .queryNOTAMs: return try await queryNOTAMs(arguments)
-    case .takeoffPerformance, .landingPerformance, .climbProfile, .takeoffLimits,
-      .sf50TakeoffPerformance, .sf50LandingPerformance, .sf50ClimbProfile, .sf50TakeoffLimits:
+    case .aircraftCatalog, .takeoffPerformance, .landingPerformance, .climbProfile,
+      .takeoffLimits, .sf50TakeoffPerformance, .sf50LandingPerformance, .sf50ClimbProfile,
+      .sf50TakeoffLimits:
       return try await PerformanceTools(store: store, weather: weather).call(tool, arguments)
     case .findAirports, .getAirport, .findNavigation, .getAirway, .findRoutes, .queryAirspace,
       .findProcedures, .getProcedure, .queryObstacles, .getAircraft:

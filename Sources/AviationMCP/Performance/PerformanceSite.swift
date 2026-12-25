@@ -40,12 +40,14 @@ struct PerformanceSite: Sendable {
 
   /// Every input echoed with its origin.
   func inputs(
-    runway: ResolvedRunway, weather: ResolvedWeather, pressureAltitude: Measurement<UnitLength>
+    runway: ResolvedRunway, weather: ResolvedWeather, pressureAltitude: Measurement<UnitLength>,
+    contamination: Contamination? = nil
   ) throws -> [String: MCP.Value] {
     var inputs = try runway.provenance().merging(
       weather.provenance(pressureAltitude: pressureAltitude)
     ) { $1 }
     inputs["airport"] = airport?.description
+    inputs["contamination"] = PerformanceContamination.json(contamination)
     return inputs
   }
 }

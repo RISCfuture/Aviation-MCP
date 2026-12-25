@@ -1,0 +1,2078 @@
+[
+  {
+    "configurations" : 2,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "58-590000-31",
+        "revision" : "B2, Revised: October, 1990 (P/N 58-590000-31B2; reissued January, 1983)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Beechcraft Baron 58 and 58A (Serials TH-1 thru TH-772)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "58-590000-21",
+        "revision" : "A13, Revised: July, 1994 (P/N 58-590000-21A13; issued October, 1976)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Beechcraft Baron 58 and 58A (Serials TH-773 thru TH-1395, except TH-1389)"
+      }
+    ],
+    "models" : [
+      "58",
+      "58A"
+    ],
+    "title" : "Beechcraft Baron 58 and 58A",
+    "type" : "baron58"
+  },
+  {
+    "configurations" : 3,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "96-590011-25",
+        "revision" : "A5, Revised: July, 1994 (P/N 96-590011-25A5; issued October, 1978)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Beechcraft Baron 95-B55 (Serials TC-371, TC-502 thru TC-1607) and 95-B55A"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "131262",
+        "revision" : "Rev 1, Revised: August, 2003 (Rev 1, 8/03)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual Supplement for Operation In The United Kingdom, Beechcraft Baron 95-B55 and 95-B55A"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "96-590010-31",
+        "revision" : "A4, Revised: July, 1994 (P/N 96-590010-31A4; issued March, 1979)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Beechcraft Baron E55 and E55A (Serials TE-938 and TE-943 thru TE-1083)"
+      }
+    ],
+    "models" : [
+      "95-B55",
+      "95-B55A",
+      "E55",
+      "E55A"
+    ],
+    "title" : "Beechcraft Baron 95-B55, 95-B55A, E55 and E55A",
+    "type" : "baron55"
+  },
+  {
+    "configurations" : 3,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "36-590002-19C3",
+        "revision" : "Revision C3, July 1994 (Reissue C, August 1982), with Temporary Change 36-590002-19CTC1, August 26, 1997",
+        "title" : "Bonanza 36 and A36 Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "36-590002-21",
+        "revision" : "Revised February 1980 (Rev 1, 2/80)",
+        "title" : "Pilot's Operating Handbook Supplement for Operation of United Kingdom Registered Aircraft, Bonanza A36 Landplanes (Serials E-185 through E-926)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "36-590002-71A9",
+        "revision" : "Revision A9, July 2014 (original issue October 2005)",
+        "title" : "Model G36 Bonanza Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      }
+    ],
+    "models" : [
+      "36",
+      "A36",
+      "G36"
+    ],
+    "title" : "Beechcraft Bonanza",
+    "type" : "bonanza"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "105-590000-5",
+        "revision" : "A9 Revision, July 1994 (P/N 105-590000-5A9; issued January 1978)",
+        "title" : "Duchess 76 Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      }
+    ],
+    "models" : [
+      "Duchess 76"
+    ],
+    "title" : "Beechcraft Duchess 76",
+    "type" : "duchess76"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "169-590025-15B4",
+        "revision" : "B4 Revision, July 1994 (Reissue B, November 1980), with Temporary Change 169-590025-15BTC1, August 26, 1997",
+        "title" : "Sierra C24R Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      }
+    ],
+    "models" : [
+      "C24R"
+    ],
+    "title" : "Beechcraft Sierra",
+    "type" : "sierra"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "95-590014-61",
+        "revision" : "A1, August 3, 1964 (95-590014-61A1); issued June 12, 1963",
+        "title" : "Beechcraft Travel Air D95A Owner's Manual"
+      }
+    ],
+    "models" : [
+      "D95A"
+    ],
+    "title" : "Beechcraft Travel Air D95A",
+    "type" : "travelair"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1080-13-RPC-6,000-12/77",
+        "revision" : "1977 model year",
+        "title" : "Pilot's Operating Handbook, Cessna 150 Commuter, 1977 Model 150M"
+      }
+    ],
+    "models" : [
+      "150M"
+    ],
+    "title" : "Cessna 150",
+    "type" : "c150"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1170-13-RPC-10000-12/79",
+        "revision" : "Original issue, 1 July 1979 (page 5-10A dated 20 April 1982)",
+        "title" : "Information Manual, Cessna 1980 Model 152"
+      }
+    ],
+    "models" : [
+      "152"
+    ],
+    "title" : "Cessna 152",
+    "type" : "c152"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "162PHUS-04",
+        "revision" : "Revision 4, 21 October 2011 (Original Issue 22 July 2009)",
+        "title" : "Pilot's Operating Handbook and Flight Training Supplement, Cessna Model 162, Garmin G300"
+      }
+    ],
+    "models" : [
+      "162"
+    ],
+    "title" : "Cessna 162 Skycatcher",
+    "type" : "c162"
+  },
+  {
+    "configurations" : 10,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "wet or contaminated runways"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1082-13",
+        "revision" : "1977 model year",
+        "title" : "Pilot's Operating Handbook, Skyhawk, 1977 Model 172N"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "172RIMUS-09",
+        "revision" : "Revision 9 (POH/AFM 172RPHUS-09 Revision 9, 19 July 2004)",
+        "title" : "Model 172R NAV I/NAV II Information Manual, Skyhawk (Pilot's Operating Handbook and FAA Approved Airplane Flight Manual)"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "172RPHUS-S18-00",
+        "revision" : "Original Issue (8 May 2012)",
+        "title" : "Supplement 18, Ukrainian Certified Airplanes (Pilot's Operating Handbook and FAA Approved Airplane Flight Manual supplement for the Model 172R NAV I/NAV II)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "172SIMBUS-00",
+        "revision" : "Original Issue (POH/AFM 172SPHBUS-00 Original Issue, 20 December 2007)",
+        "title" : "Model 172S NAV III GFC 700 AFCS Information Manual (Pilot's Operating Handbook and FAA Approved Airplane Flight Manual)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "172SIM",
+        "revision" : "Revision 5 (POH/AFM 172SPHUS05 Revision 5, 19 July 2004)",
+        "title" : "Model 172S Information Manual, Skyhawk SP (Pilot's Operating Handbook and FAA Approved Airplane Flight Manual)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1083-13",
+        "revision" : "1977 model year; printing code 2/77",
+        "title" : "Pilot's Operating Handbook, Hawk XP, 1977 Model R172K"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1173-1-13PH",
+        "revision" : "Revision 1 (15 November 1979; Original 1 July 1979)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, 1980 Model R172K"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "HP-R172K-AFMS",
+        "revision" : "10/28/04",
+        "title" : "Hartzell Propeller AFM Supplement, three-blade propeller, Cessna R172K Hawk XP"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "STC SE1436CE and SA1437CE",
+        "revision" : "Revision C (August 4, 2000; Original October 17, 1978)",
+        "title" : "Brad E. Isham FAA Approved Airplane Flight Manual Supplement, 210 horsepower modification, Cessna R172K"
+      }
+    ],
+    "models" : [
+      "172N",
+      "172R",
+      "172S",
+      "R172K"
+    ],
+    "title" : "Cessna 172",
+    "type" : "c172"
+  },
+  {
+    "configurations" : 7,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "D905-13-RAND-1500-9/71",
+        "revision" : "1972 model year; printing code 9/71",
+        "title" : "Owner's Manual, Cardinal RG, 1972"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D966-13--RAND-500-1/73",
+        "revision" : "1973 model year; printing code 1/73",
+        "title" : "Owner's Manual, Cardinal RG, 1973"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1019-13-RPC-200-7/81",
+        "revision" : "1974 model year; printing code 7/81",
+        "title" : "Owner's Manual, Cardinal RG, 1974"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "?????-??-???-350-6/9?",
+        "revision" : "1975 model year; printing code 6/93",
+        "title" : "Owner's Manual, Cardinal RG, 1975"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1060-13-RPC-1000-9/78",
+        "revision" : "Original (15 August 1975)",
+        "title" : "Pilot's Operating Handbook, Cardinal RG, 1976 Model 177RG"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1085-1-13-RPC-300-11/8",
+        "revision" : "Change 1 (5 January 1977; Original 27 July 1976)",
+        "title" : "Pilot's Operating Handbook, Cardinal RG, 1977 Model 177RG"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1112-13 (RGI-100-9/01)",
+        "revision" : "Original (17 June 1977)",
+        "title" : "Pilot's Operating Handbook, Cardinal RG, 1978 Model 177RG"
+      }
+    ],
+    "models" : [
+      "177RG",
+      "F177RG"
+    ],
+    "title" : "Cessna 177RG Cardinal RG",
+    "type" : "c177"
+  },
+  {
+    "configurations" : 5,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1003-13-RAND-2000-8/73",
+        "revision" : "1973 model year; printing code 8/73",
+        "title" : "Owner's Manual, Model 182 and Skylane, 1973"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1087-13",
+        "revision" : "Original - 24 August 1976",
+        "title" : "Pilot's Operating Handbook, Skylane, 1977 Model 182Q"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "182TPHBUS-03",
+        "revision" : "Revision 3 - 22 November 2010 (Original Issue 27 October 2006)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Cessna Model 182T NAV III Avionics Option - GFC 700 AFCS"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1216R2-13PH-CES-400-2/82",
+        "revision" : "Revision 2 - 4 February 1982 (Original 21 August 1981)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, 1982 Model T182"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "T182TPHUS02",
+        "revision" : "Revision 2 - 9 October 2001",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Cessna Model T182T"
+      }
+    ],
+    "models" : [
+      "182P",
+      "182Q",
+      "182T",
+      "T182",
+      "T182T"
+    ],
+    "title" : "Cessna 182",
+    "type" : "c182"
+  },
+  {
+    "configurations" : 4,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "T206HIMBUS-04",
+        "revision" : "Revision 4 (POH/AFM T206HPHBUS-04 Revision 4, 22 November 2010; Original Issue 27 October 2006)",
+        "title" : "Model T206H NAV III GFC 700 AFCS Information Manual"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "T206HPHBUS-S22-00",
+        "revision" : "Original Issue 14 April 2023",
+        "title" : "Pilot's Operating Handbook Supplement 22, Hot Weather Operations, Model T206H NAV III GFC 700 AFCS"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1203-13PH-RPC-350-8/80",
+        "revision" : "Original (29 August 1980)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, 1981 Model U206G"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "",
+        "revision" : "29 August 1980",
+        "title" : "Pilot's Operating Handbook Supplement 1, Floatplane, Model U206G (Edo Model 582-3430 floats)"
+      }
+    ],
+    "models" : [
+      "T206H",
+      "U206G"
+    ],
+    "title" : "Cessna 206",
+    "type" : "c206"
+  },
+  {
+    "configurations" : 257,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb",
+      "wet or contaminated runways"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1352-6-13PH",
+        "revision" : "Revision 6 - 30 October 2002",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Model 208 with PT6A-114A (675 SHP) Engine"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "208PHTR02",
+        "revision" : "23 September 2003",
+        "title" : "Temporary Revision 208PHTR02 for Cessna Model 208 Series Pilot's Operating Handbooks and FAA Approved Airplane Flight Manuals (use of flaps prohibited)"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "D1352-S1-03",
+        "revision" : "Revision 3 - 25 June 2001",
+        "title" : "Supplement 1 to the Model 208 (675 SHP) Pilot's Operating Handbook and FAA Approved Airplane Flight Manual: Known Icing Equipment"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "D1352-S14-00",
+        "revision" : "Original Issue - 1 April 1998",
+        "title" : "Supplement 14 to the Model 208 (675 SHP) Pilot's Operating Handbook and FAA Approved Airplane Flight Manual: Inflight Openable Cargo Door"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "D1352-S39-01",
+        "revision" : "Revision 1 - 12 February 2002",
+        "title" : "Supplement 39 to the Model 208 (675 SHP) Pilot's Operating Handbook and FAA Approved Airplane Flight Manual: Airplanes Certified to Russian Configuration"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "D1352-S42-01",
+        "revision" : "Revision 1 - 19 July 2002",
+        "title" : "Supplement 42 to the Model 208 (675 SHP) Pilot's Operating Handbook and FAA Approved Airplane Flight Manual: High Altitude Takeoff and Landing Performance (Above 12,000 Feet Pressure Altitude)"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "D1352-S47-00",
+        "revision" : "Original Issue - 27 March 2000",
+        "title" : "Supplement 47 to the Model 208 (675 SHP) Pilot's Operating Handbook and FAA Approved Airplane Flight Manual: Takeoff Procedures for European Airports with Noise Limitations"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "D1352-S7-00",
+        "revision" : "Original Issue - 1 April 1998",
+        "title" : "Supplement 7 to the Model 208 (675 SHP) Pilot's Operating Handbook and FAA Approved Airplane Flight Manual: Air Conditioning System (Standard 208 Only)"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "D1352-S8-00",
+        "revision" : "Original Issue - 1 April 1998",
+        "title" : "Supplement 8 to the Model 208 (675 SHP) Pilot's Operating Handbook and FAA Approved Airplane Flight Manual: Cargo Doors Removed Kit"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "208BIMBUS-01",
+        "revision" : "Revision 1 (POH/AFM 208BPHBUS-01 Revision 1, 5 June 2008)",
+        "title" : "Model 208B G1000 Information Manual (Pilot's Operating Handbook and FAA Approved Airplane Flight Manual)"
+      }
+    ],
+    "models" : [
+      "208",
+      "208B"
+    ],
+    "title" : "Cessna 208 Caravan (675 SHP) and 208B Grand Caravan (G1000)",
+    "type" : "c208"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "",
+        "revision" : "Revision 4, 2 April 1982 (original issue 1 November 1975)",
+        "title" : "Pilot's Operating Handbook, 1976 Model 310R"
+      }
+    ],
+    "models" : [
+      "310R",
+      "310R II"
+    ],
+    "title" : "Cessna 310R",
+    "type" : "c310"
+  },
+  {
+    "configurations" : 4,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "wet or contaminated runways"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "RB050005",
+        "revision" : "Revision I, 10-22-2008 (Initial Issue December 9, 2005)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Cessna 350 (LC42-550FG) with Garmin Integrated Flight Display"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "RB050005-I TR08",
+        "revision" : "13 August 2010 (approved under Organization Designation Authorization ODA-100129-CE)",
+        "title" : "Temporary Revision for Cessna Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Model 350 (LC42-550FG), RB050005-I TR08: Section 4, Normal Procedures (Amplified Procedures), Landings, Normal Landings"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "RB050005-I TR09",
+        "revision" : "13 August 2010 (approved under Organization Designation Authorization ODA-100129-CE)",
+        "title" : "Temporary Revision for Cessna Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Model 350 (LC42-550FG), RB050005-I TR09: Section 4, Normal Procedures (Amplified Procedures), Landings, Short Field Landings"
+      }
+    ],
+    "models" : [
+      "LC42-550FG"
+    ],
+    "title" : "Cessna 350 Corvalis",
+    "type" : "c350"
+  },
+  {
+    "configurations" : 5,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "",
+        "revision" : "1973 model year",
+        "title" : "Owner's Manual, 1973 Model 402B Businessliner and Utililiner"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "D1582-6-13PH",
+        "revision" : "Revision 6, 29 September 1998 (original issue 1 November 1979)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, 1980 Model 402C"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "C402C-AFMS-1",
+        "revision" : "Rev B, FAA approved 19 August 1996 (pages 6 to 16 original issue, 2 September 1992)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual Supplement for Cessna 402C Micro VG System with Gross Weight Increase"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "POHS 82-2",
+        "revision" : "FAA approved 21 April 1980",
+        "title" : "Robertson-Equipped Cessna Model 402C Pilot's Operating Handbook Supplement and FAA-Approved Airplane Flight Manual Supplement"
+      }
+    ],
+    "models" : [
+      "402B",
+      "402C"
+    ],
+    "title" : "Cessna 402B and 402C",
+    "type" : "c402"
+  },
+  {
+    "configurations" : 8,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "510FM-07",
+        "revision" : "Revision 7, 21 November 2008 (original issue 30 August 2006), with temporary changes to 14 April 2015",
+        "title" : "FAA Approved Airplane Flight Manual, Citation Mustang, Model 510"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "510FM-S15-00",
+        "revision" : "Original, 16 December 2009",
+        "title" : "FAA Approved Airplane Flight Manual Supplement 15, Operational Dispatch Planning Landing Performance"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "510FM-S2-03",
+        "revision" : "Revision 3, 2 April 2009 (original issue 24 April 2007)",
+        "title" : "FAA Approved Airplane Flight Manual Supplement 2, Steep Approach Operations"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "510FM-S4-03",
+        "revision" : "Revision 3, 25 September 2012 (original issue 18 July 2007)",
+        "title" : "FAA Approved Airplane Flight Manual Supplement 4, EASA Certified Airplanes"
+      }
+    ],
+    "models" : [
+      "510"
+    ],
+    "title" : "Cessna Citation Mustang (Model 510)",
+    "type" : "c510"
+  },
+  {
+    "configurations" : 3,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "wet or contaminated runways"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "31452-001",
+        "revision" : "A1",
+        "title" : "G1 AFM (Perspective Touch, FL280 ceiling)"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "AC 91-79B",
+        "revision" : "8/28/23",
+        "title" : "FAA Advisory Circular 91-79B: Table 3-1 landing distance factors (Turbojet, No Reverse)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "31452-002",
+        "revision" : "Reissue A, Revision A1 (29 Oct 2025)",
+        "title" : "G2 AFM (Perspective Touch+, FL310 ceiling)"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "31452-111",
+        "revision" : "Revision 1 (10 Feb 2022)",
+        "title" : "AFM Supplement: Updated Thrust Schedule"
+      }
+    ],
+    "models" : [
+      "SF50"
+    ],
+    "title" : "Cirrus SF50 Vision Jet",
+    "type" : "sf50"
+  },
+  {
+    "configurations" : 3,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "11934-005",
+        "revision" : "Reissue A, Revision A1",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual (Perspective+ Avionics)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "11934-003",
+        "revision" : "Reissue A, Revision A10",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "11934-S37",
+        "revision" : "Revision 02 (05-09-11)",
+        "title" : "POH Supplement: G3 Wing"
+      }
+    ],
+    "models" : [
+      "SR20"
+    ],
+    "title" : "Cirrus SR20",
+    "type" : "sr20"
+  },
+  {
+    "configurations" : 10,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "13772-006",
+        "revision" : "Reissue A",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual for the Cirrus Design SR22"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "44765-001",
+        "revision" : "Original Issue (01 Aug 2023)",
+        "title" : "FAA Approved Airplane Flight Manual for the Cirrus SR22 with Cirrus Perspective Touch+ Avionics System"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "13772-001",
+        "revision" : "Reissue A, Revision A10",
+        "title" : "Pilot's Operating Handbook"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "13772-130",
+        "revision" : "Revision 03 (05-09-11)",
+        "title" : "POH Supplement: SR22 Airplanes Equipped with the G3 Wing"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "13772-129",
+        "revision" : "Revision 02 (08-26-09)",
+        "title" : "POH Supplement: Hartzell Compact Series Propeller with Composite Blades"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Report 215-6",
+        "revision" : "Reissue 3 (Nov 15, 2008)",
+        "title" : "POH Supplement: Tornado Alley Turbonormalizing System (STC SA10588SC/SE10589SC)"
+      }
+    ],
+    "models" : [
+      "SR22"
+    ],
+    "title" : "Cirrus SR22",
+    "type" : "sr22"
+  },
+  {
+    "configurations" : 3,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "44767-001",
+        "revision" : "Revision 1 (15 Jan 2025)",
+        "title" : "FAA Approved Airplane Flight Manual for the Cirrus SR22T with Continental Motors Turbocharged Engine and Perspective Touch+ Avionics System"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "13772-005",
+        "revision" : "Revision 1 (29 Dec 2015)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual for the Cirrus SR22T"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "13772-151",
+        "revision" : "Original Issue (02-01-13)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual Supplement for the TKS Anti-Ice System"
+      }
+    ],
+    "models" : [
+      "SR22T"
+    ],
+    "title" : "Cirrus SR22T",
+    "type" : "sr22t"
+  },
+  {
+    "configurations" : 6,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "T00.DMCPIPYE",
+        "revision" : "Revision 10 of April 14, 2020 (original issue of July 15, 2002, P/N DMCFM00EE0R10EN), with temporary revisions TR32 (July 2025) and TR33 (June 2026)",
+        "title" : "TBM 700 Version C Pilot's Information Manual (Pilot's Operating Handbook), from S/N 244 to S/N 345, plus S/N 205 and S/N 240"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement 41",
+        "revision" : "Rev. 0 to 9",
+        "title" : "TBM 700 Pilot's Operating Handbook Supplement 41, TBM 700C2"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "T00.DMAPIPYE",
+        "revision" : "Revision 16 of March 25, 2019 (original issue of January 31, 1990, P/N Z00.DMAFM00EE0R16EN), with temporary revisions TR32 (July 2025) and TR33 (June 2026)",
+        "title" : "TBM 700 Versions A and B Pilot's Information Manual (Pilot's Operating Handbook), from S/N 1 thru S/N 243, except S/N 205 and 240"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement 12",
+        "revision" : "Rev. 0",
+        "title" : "TBM 700 Pilot's Operating Handbook Supplement 12, WINDOW AND CAPABILITY OF CAMERA / OBSERVATION"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement 38",
+        "revision" : "Rev. 0",
+        "title" : "TBM 700 Pilot's Operating Handbook Supplement 38, OPERATION AT 31000 FT"
+      }
+    ],
+    "models" : [
+      "TBM 700"
+    ],
+    "title" : "Daher TBM 700",
+    "type" : "tbm700"
+  },
+  {
+    "configurations" : 3,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "T00.DMNPIPYE",
+        "revision" : "Revision 8 of April 14, 2020 (original issue of October 31, 2005, P/N DMNFM00EE0R8EN)",
+        "title" : "TBM 850 Pilot's Information Manual (Pilot's Operating Handbook), from S/N 346 thru S/N 433"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "T00.DMNPIPYEE1",
+        "revision" : "Edition 1, Revision 14 (Edition 1 -- June 22, 2007; Revision 14 of February 14, 2020)",
+        "title" : "TBM 850 Pilot's Information Manual (Pilot's Operating Handbook), G1000, from S/N 434 to 999"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement 55",
+        "revision" : "Rev. 0",
+        "title" : "TBM 850 Pilot's Operating Handbook Supplement 55, IAC AR certified airplanes"
+      }
+    ],
+    "models" : [
+      "TBM 700"
+    ],
+    "title" : "Daher TBM 850",
+    "type" : "tbm850"
+  },
+  {
+    "configurations" : 5,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "DMHPIPYEEN",
+        "revision" : "Edition 0, Revision 6 (Original issue of October 31, 2013; 0-6 FEB 20, P/N DMHFM00EE0R6EN)",
+        "title" : "TBM 900 Pilot's Information Manual (Pilot's Operating Handbook), from S/N 1000 to S/N 1049, plus S/N 687"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement 58",
+        "revision" : "Edition 0 - October 31, 2013, Rev. 3",
+        "title" : "TBM 900 Pilot's Operating Handbook Supplement 58, Five-bladed propeller"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement 77",
+        "revision" : "Edition 0 - April 15, 2021, Rev. 0",
+        "title" : "TBM 900 Pilot's Operating Handbook Supplement 77, Installation of the PT6A-66D Build Spec 1354 engine"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "T00.DMHPIPYEE1",
+        "revision" : "Edition 1, Revision 2 (Edition 1 -- December 5, 2014)",
+        "title" : "TBM 900 Pilot's Information Manual (Pilot's Operating Handbook), from S/N 1050"
+      }
+    ],
+    "models" : [
+      "TBM 700"
+    ],
+    "title" : "Daher TBM 900",
+    "type" : "tbm900"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "T00.DMDPIPYEE0",
+        "revision" : "Edition 1, Revision 3 (Edition 1 -- January 11, 2019; 1-3 AUG 22, P/N DMDFM00EE1R3EN), with temporary revision TR30 (July 2023)",
+        "title" : "TBM 910 Pilot's Information Manual"
+      }
+    ],
+    "models" : [
+      "TBM 700"
+    ],
+    "title" : "Daher TBM 910",
+    "type" : "tbm910"
+  },
+  {
+    "configurations" : 2,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "DMJPIPYEE0",
+        "revision" : "Edition 0, Revision 5, with temporary revisions TR29 and TR30 (Edition 0 -- December 31, 2015; 0-5 FEB 20, P/N DMJFM00EE0R5EN; TR29 dated July 2022; TR30 dated July 2023)",
+        "title" : "TBM 930 Pilot's Information Manual"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "DMJPIPYEE0",
+        "revision" : "Edition 1, Revision 5, with temporary revisions TR29 and TR30 (Edition 1 -- January 15, 2018; Revision 5 dated January 20, 2021; TR29 dated July 2022; TR30 dated July 2023)",
+        "title" : "TBM 930 Pilot's Information Manual"
+      }
+    ],
+    "models" : [
+      "TBM 700"
+    ],
+    "title" : "Daher TBM 930",
+    "type" : "tbm930"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "DMKPIPYEE0",
+        "revision" : "Edition 0, Revision 3 (Edition 0 -- March 05, 2019; 0-3 MAY 20, P/N DMKFM00EE0R3EN), with temporary revisions TR29 (July 2022) and TR30 (July 2023)",
+        "title" : "TBM 940 Pilot's Information Manual"
+      }
+    ],
+    "models" : [
+      "TBM 700"
+    ],
+    "title" : "Daher TBM 940",
+    "type" : "tbm940"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "DMMPIPYEE0EN",
+        "revision" : "Edition 0, Revision 04 (original issue January 27, 2022; P/N DMMFM00EE0ENR04, Rev. 04 FEB 2023), with temporary revision TR30 (July 2023)",
+        "title" : "TBM 960 Pilot's Information Manual"
+      }
+    ],
+    "models" : [
+      "TBM 700"
+    ],
+    "title" : "Daher TBM 960",
+    "type" : "tbm960"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "DMLPIPYEE0",
+        "revision" : "Edition 0, Revision 1 (original issue December 15, 2025; P/N DMLFM00EE0R01EN, Rev. 01, latest pages Rev. 01 of JAN 2026)",
+        "title" : "TBM 980 Pilot's Information Manual"
+      }
+    ],
+    "models" : [
+      "TBM 700"
+    ],
+    "title" : "Daher TBM 980",
+    "type" : "tbm980"
+  },
+  {
+    "configurations" : 2,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "Doc. # 6.01.01-E",
+        "revision" : "Revision 10 (18-Sep-2023)",
+        "title" : "DA 40-180 Airplane Flight Manual"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "Doc. # 6.01.15-E",
+        "revision" : "Rev. 0 (01-Apr-2010)",
+        "title" : "DA 40 NG Airplane Flight Manual"
+      }
+    ],
+    "models" : [
+      "DA 40 NG",
+      "DA 40-180"
+    ],
+    "title" : "Diamond DA 40-180 and DA 40 NG",
+    "type" : "da40"
+  },
+  {
+    "configurations" : 3,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "Doc. No. 7.01.06-E",
+        "revision" : "Rev. 2 (30-Nov-2015)",
+        "title" : "Airplane Flight Manual DA 42 with Garmin GFC 700 (OÄM 42-102)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "Doc. No. 7.01.15-E",
+        "revision" : "Rev. 1 (18-Feb-2009)",
+        "title" : "Airplane Flight Manual DA 42 NG"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "Doc. No. 7.01.05-E",
+        "revision" : "Rev. 9 (17-Jan-2022)",
+        "title" : "Airplane Flight Manual DA 42"
+      }
+    ],
+    "models" : [
+      "DA 42",
+      "DA 42 NG"
+    ],
+    "title" : "Diamond DA 42 and DA 42 NG",
+    "type" : "da42"
+  },
+  {
+    "configurations" : 2,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "DOC # DA202-C1",
+        "revision" : "Rev 28 (February 28, 2014)",
+        "title" : "DA20-C1 Airplane Flight Manual"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "E-1342",
+        "revision" : "January 8, 2007",
+        "title" : "MT-Propeller Airplane Flight Manual Supplement for the DA 20-C1 with the MT 175 R 150 - 2Ca propeller"
+      }
+    ],
+    "models" : [
+      "DA20-C1"
+    ],
+    "title" : "Diamond DA20-C1",
+    "type" : "da20"
+  },
+  {
+    "configurations" : 4,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "AA1-137-3",
+        "revision" : "Rev 11-73 (revised pages AA1-137-3R; original printing 5/73)",
+        "title" : "The American Yankee Owners Manual, Model AA-1"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "AA1A-137-3",
+        "revision" : "Rev 11-73 (revised pages AA1A-137-3R; original printing 6/73)",
+        "title" : "The American Trainer Owner's Manual, Model AA-1A"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "AA1B—137-3-RAND-8000-5/75",
+        "revision" : "print code 5/75",
+        "title" : "Model AA-1B Trainer and Tr2 Owner's Manual"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "",
+        "revision" : "Revision 1, February 15, 1977 (issued December 15, 1976)",
+        "title" : "Pilot's Operating Handbook, Model AA-1C T-CAT and LYNX 1977"
+      }
+    ],
+    "models" : [
+      "AA-1",
+      "AA-1A",
+      "AA-1B",
+      "AA-1C"
+    ],
+    "title" : "Grumman American AA-1",
+    "type" : "aa1"
+  },
+  {
+    "configurations" : 4,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "AA5-137-3-MUL-6000-9/74",
+        "revision" : "print code 9/74",
+        "title" : "1975 Model AA-5 and Traveler Owner's Manual"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "",
+        "revision" : "Revision 4: March 2, 1988 (issued January 15, 1977)",
+        "title" : "Pilot's Operating Handbook, Model AA-5A Cheetah 1977/1978/1979"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "",
+        "revision" : "Revision 4, Revised May 12, 1983 (issued September 30, 1976)",
+        "title" : "Pilot's Operating Handbook, Model AA-5B Tiger 1977/1978/1979"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "POH-AGAC-1",
+        "revision" : "Original Issue, November 1, 1991",
+        "title" : "Pilot's Operating Handbook and FAA Approved Flight Manual, Tiger AG-5B"
+      }
+    ],
+    "models" : [
+      "AA-5",
+      "AA-5A",
+      "AA-5B",
+      "AG-5B"
+    ],
+    "title" : "Grumman American AA-5",
+    "type" : "aa5"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "HJ1-29000-003-001",
+        "revision" : "Revision B2, March 3, 2017 (original issue December 8, 2015)",
+        "title" : "Airplane Flight Manual, HondaJet Model HA-420"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "HJ1-29000-005-001",
+        "revision" : "Revision B2, March 3, 2017 (original issue December 10, 2015)",
+        "title" : "Pilot's Operating Manual, HondaJet Model HA-420"
+      }
+    ],
+    "models" : [
+      "HA-420"
+    ],
+    "title" : "HondaJet HA-420",
+    "type" : "hondajet"
+  },
+  {
+    "configurations" : 2,
+    "figures" : [
+      "takeoff",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "FM-126",
+        "revision" : "Reissue of 5-19-2004 (FAA Approved 5-19-2004); log of temporary flight manual changes dated 9-21-2004",
+        "title" : "FAA Approved Airplane Flight Manual, Learjet 45 (Model 45 Aircraft 45-002 thru 45-2000), U.S. units, code F"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "PM-126A",
+        "revision" : "March 2005, Change 3",
+        "title" : "Pilot's Manual, Learjet 45, electronic compilation for F coded aircraft, U.S. units"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "",
+        "revision" : "Reissue 5-19-2004",
+        "title" : "Contaminated Runway Data, addendum to the Learjet 45 Airplane Flight Manual (45-002 thru 45-2000), U.S. units"
+      }
+    ],
+    "models" : [
+      "Learjet 45"
+    ],
+    "title" : "Learjet 45 (TFE731-20BR-1B, SB 45-72-1)",
+    "type" : "learjet45"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "FM-123",
+        "revision" : "Change 37, 11-30-2009 (original issue 1-15-93); incorporates TFM 2009-01 and TFM 2009-03",
+        "title" : "FAA Approved Airplane Flight Manual, Learjet 60"
+      }
+    ],
+    "models" : [
+      "Learjet 60"
+    ],
+    "title" : "Learjet 60",
+    "type" : "learjet60"
+  },
+  {
+    "configurations" : 7,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "",
+        "revision" : "Revised March 1967 (issued September 1966)",
+        "title" : "Executive 21 Owner's Manual, Model M20F"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "AFMS_011007_2",
+        "revision" : "1/10/07 (approved July 12, 2007)",
+        "title" : "FAA Approved Airplane Flight Manual Supplement for STC SA02414CH-D, Hartzell Two-Blade Propeller on Mooney M20E and M20F Aircraft"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "3203",
+        "revision" : "Revision B, 10-97 (issued 1-96, Revision A 5-97)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Mooney M20J"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "POH-003600",
+        "revision" : "Revision G, 03-2000 (original issue 06-1994)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Mooney M20R Ovation"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "",
+        "revision" : "Revision C, 8-94 (issue date 6-29-89; Revision A 6-5-90, Revision B 12-93)",
+        "title" : "FAA Approved Airplane Flight Manual Supplement for Mooney Aircraft Model M20M, M20R with Propeller De-Ice System"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "POH-003900",
+        "revision" : "Original Issue, 12-22-2006",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Mooney M20TN"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "POH-003920",
+        "revision" : "Revision A, 08-18-2017",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Mooney M20V Acclaim Ultra"
+      }
+    ],
+    "models" : [
+      "M20E",
+      "M20F",
+      "M20J",
+      "M20R",
+      "M20TN",
+      "M20V"
+    ],
+    "title" : "Mooney M20",
+    "type" : "m20"
+  },
+  {
+    "configurations" : 4,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "02277",
+        "revision" : "Revision 20 (Jan 06, 2020)",
+        "title" : "Pilot's Information Manual: Pilot's Operating Handbook and EASA Approved Airplane Flight Manual PC-12/47E"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "02277/9/16",
+        "revision" : "Revision 0 (Aug 13, 2018)",
+        "title" : "Supplement No. 16 for FATA Certified PC-12/47E Airplanes to the Pilot's Operating Handbook and EASA Approved Airplane Flight Manual PC-12/47E"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "02277/9/1",
+        "revision" : "Revision 1 (Mar 02, 2016)",
+        "title" : "Supplement No. 1 for IAC AR Certified PC-12/47E Airplanes to the Pilot's Operating Handbook and EASA Approved Airplane Flight Manual PC-12/47E"
+      }
+    ],
+    "models" : [
+      "PC-12/47E"
+    ],
+    "title" : "Pilatus PC-12/47E",
+    "type" : "pc12"
+  },
+  {
+    "configurations" : 4,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "761 455",
+        "revision" : "761 455 (PR901219), Permanent Revision dated December 19, 1990 (issued September 1970); Airplane Flight Manual Report 1630 Part I at Revision 18, May 25, 1989",
+        "title" : "Aztec \"E\" Information Manual, PA-23-250, with the Airplane Flight Manual, Report 1630 Part I"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "1630",
+        "revision" : "FAA approved January 21, 1970, revised March 21, 1977",
+        "title" : "Supplement 4, Installation of Lycoming Turbocharged Engines"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "1948",
+        "revision" : "Rev. 14 - 761 594 (PR880129), FAA approved June 17, 1988",
+        "title" : "Pilot's Operating Handbook, PA-23-250 (Six Place) Aztec F"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "1948",
+        "revision" : "Issued October 1, 1975; pages revised September 17, 1976 (9-5), April 11, 1977 (9-6, 9-7) and August 10, 1979 (9-8, 9-9)",
+        "title" : "Supplement 2, Lycoming Turbocharged Engines Installation"
+      }
+    ],
+    "models" : [
+      "PA-23-250"
+    ],
+    "title" : "Piper PA-23-250 Aztec",
+    "type" : "pa23"
+  },
+  {
+    "configurations" : 3,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-790",
+        "revision" : "Rev. 9 - 761 624 (PR840330), March 30, 1984 (issued June 18, 1976; Handbook Part No. 761 624); pages 2-3, 5-1, 5-3 to 5-6, 5-18 and 5-25 to 5-31 in issues earlier than Revision 8",
+        "title" : "Pilot's Operating Handbook, Piper Cherokee Archer II"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1563",
+        "revision" : "Revision 5 (PR150721), July 21, 2015",
+        "title" : "Archer III PA-28-181 Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-2266",
+        "revision" : "Revision 1 (PR130422), April 22, 2013 (issued April 16, 2013)",
+        "title" : "Archer III PA-28-181 SN 2843701 and up with Garmin G1000 System Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      }
+    ],
+    "models" : [
+      "PA-28-181"
+    ],
+    "title" : "Piper PA-28",
+    "type" : "pa28"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "761 555",
+        "revision" : "Rev. 16 - 761 555 (PR900316), March 16, 1990 (issued July 6, 1973)",
+        "title" : "THE cherokee CRUISER and FLITE LINER PILOT'S OPERATING MANUAL"
+      }
+    ],
+    "models" : [
+      "PA-28-140"
+    ],
+    "title" : "Piper PA-28-140 Cherokee Cruiser and Flite Liner",
+    "type" : "pa28140"
+  },
+  {
+    "configurations" : 3,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1360",
+        "revision" : "Rev. 8 (PR170609), June 9, 2017 (issued September 9, 1988; FAA approved October 7, 1988)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, PA-28-161 Cadet"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-880",
+        "revision" : "Rev. 17 - 761-649 (PR220720), July 20, 2022",
+        "title" : "Pilot's Operating Handbook, PA-28-161 Cherokee Warrior II"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1610",
+        "revision" : "Rev. 22 (PR111121), November 21, 2011 (issued July 12, 1995)",
+        "title" : "Warrior III PA-28-161 SN 2842001 and up Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      }
+    ],
+    "models" : [
+      "PA-28-161"
+    ],
+    "title" : "Piper PA-28-161 Cherokee Warrior II, Warrior III and Cadet",
+    "type" : "pa28161"
+  },
+  {
+    "configurations" : 2,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "753 806",
+        "revision" : "Revised January 1974 (issued October 1969); date codes 691015, 691212 and 740118",
+        "title" : "CHEROKEE 180 E Owner's Handbook"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "761 556",
+        "revision" : "Rev. 8 - 761 556 (PR900320), March 20, 1990 (issued July 9, 1973); and earlier issues of pages 10-7, 10-8 and 10-11 to 10-13",
+        "title" : "THE cherokee ARCHER PILOT'S OPERATING MANUAL"
+      }
+    ],
+    "models" : [
+      "PA-28-180"
+    ],
+    "title" : "Piper PA-28-180 Cherokee 180 E and Cherokee Archer",
+    "type" : "pa28180"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-910",
+        "revision" : "Revision 17 (PR931207), December 7, 1993 (issued June 1, 1978; Handbook Part No. 761 689)",
+        "title" : "Dakota Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      }
+    ],
+    "models" : [
+      "PA-28-236"
+    ],
+    "title" : "Piper PA-28-236 Dakota",
+    "type" : "pa28236"
+  },
+  {
+    "configurations" : 6,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-870",
+        "revision" : "Revision 8 (PR890320), May 1, 1989 (issued December 21, 1976; handbook part number 761 635)",
+        "title" : "Cherokee Arrow III PA-28R-201 Information Manual (serials 28R-7737001 through 28R-7837317)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1612",
+        "revision" : "Revision 24 (PR111024), October 24, 2011",
+        "title" : "Arrow PA-28R-201 SN 2844001 and up Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "E-362-E",
+        "revision" : "Revision 2, April 21, 2006 (Edition Jan. 16, 2004)",
+        "title" : "MT-Propeller Airplane Flight Manual Supplement No. E-362-E for the 3-Blade Constant Speed Propeller System MTV-12-B/180-17"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "VB-1733",
+        "revision" : "Rev. 1 (PR010417), April 17, 2001; issued September 19, 1999",
+        "title" : "PA-28R-201 Arrow Pilot's Operating Handbook and FAA Approved Airplane Flight Manual Special Supplement for Operation in the United Kingdom"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-930",
+        "revision" : "Revision 5 (PR960906), September 6, 1996 (issued November 30, 1978; revision code 761 690)",
+        "title" : "Arrow IV Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      }
+    ],
+    "models" : [
+      "PA-28R-180",
+      "PA-28R-200",
+      "PA-28R-201",
+      "PA-28RT-201"
+    ],
+    "title" : "Piper PA-28R Arrow",
+    "type" : "pa28r"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "753 644",
+        "revision" : "Pages 700505, revised pages 753 664 731112",
+        "title" : "TWIN COMANCHE PA-30 Owner's Handbook"
+      }
+    ],
+    "models" : [
+      "PA-30"
+    ],
+    "title" : "Piper PA-30 Twin Comanche",
+    "type" : "pa30"
+  },
+  {
+    "configurations" : 2,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-840",
+        "revision" : "Revision 11 (PR900920), September 28, 1990 (issued August 20, 1976; Handbook Part No. 761 633)",
+        "title" : "Cherokee Lance Information Manual"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1060",
+        "revision" : "Revision 12 (PR881001), November 29, 1988 (issued January 9, 1980; Handbook Part No. 761 728)",
+        "title" : "Saratoga Information Manual"
+      }
+    ],
+    "models" : [
+      "PA-32-301",
+      "PA-32R-300"
+    ],
+    "title" : "Piper PA-32-301 Saratoga and PA-32R-300 Cherokee Lance",
+    "type" : "pa32"
+  },
+  {
+    "configurations" : 5,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1140",
+        "revision" : "Original issue, approved September 12, 1980",
+        "title" : "Pilot's Operating Handbook, 1999 Kg. Seneca II, PA-34-200T"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1110",
+        "revision" : "Rev. 22 (PR050301), March 1, 2005 (issued and FAA approved January 8, 1981)",
+        "title" : "Seneca III PA-34-220T Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "VB-1110",
+        "revision" : "Issued January 8, 1981 (FAA approved)",
+        "title" : "Supplement No. 6 for Ice Protection System Installation, Piper Dwg. 37700"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1638",
+        "revision" : "Revision 35 (PR121106), November 6, 2012",
+        "title" : "Seneca V PA-34-220T Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "VB-1649",
+        "revision" : "Issued January 23, 1997 (FAA approved January 23, 1997); pages revised August 4, 1998, February 7, 2000 and May 22, 2000",
+        "title" : "Supplement No. 3 for Ice Protection System Installation"
+      }
+    ],
+    "models" : [
+      "PA-34-200T",
+      "PA-34-220T"
+    ],
+    "title" : "Piper PA-34 Seneca",
+    "type" : "pa34"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-2126",
+        "revision" : "Revision 14 (PR120502), May 2, 2012",
+        "title" : "Tomahawk Pilot's Operating Handbook and FAA Approved Airplane Flight Manual (handbook part no. 761 658)"
+      }
+    ],
+    "models" : [
+      "PA-38-112"
+    ],
+    "title" : "Piper PA-38-112 Tomahawk",
+    "type" : "pa38"
+  },
+  {
+    "configurations" : 2,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1616",
+        "revision" : "Revision 15 (PR020801), August 1, 2002 (issued July 12, 1995)",
+        "title" : "PA-44-180 Seminole Information Manual (SN 4496001 and up; manual part number 761-873)"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1942",
+        "revision" : "Original issue, May 26, 2006",
+        "title" : "PA-44-180 Seminole Information Manual (SN 4496174, 4496224 and up; manual part number 767-049)"
+      }
+    ],
+    "models" : [
+      "PA-44-180"
+    ],
+    "title" : "Piper PA-44-180 Seminole",
+    "type" : "pa44"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "VB-1300",
+        "revision" : "Rev. 14 (PR021014), October 14, 2002 (issued July 1, 1986)",
+        "title" : "PA-46-310P Malibu Pilot's Operating Handbook and FAA Approved Airplane Flight Manual"
+      }
+    ],
+    "models" : [
+      "PA-46-310P"
+    ],
+    "title" : "Piper PA-46-310P Malibu",
+    "type" : "pa46"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "100-000-904",
+        "revision" : "Revision 7 (11/17/2010)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Kodiak 100 Series"
+      }
+    ],
+    "models" : [
+      "Kodiak 100"
+    ],
+    "title" : "Quest Kodiak 100",
+    "type" : "kodiak100"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "landing",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "Doc n° 27-13-100-03",
+        "revision" : "4.00 (06-12-2012)",
+        "title" : "Flight Manual US-LSA P92 Eaglet"
+      }
+    ],
+    "models" : [
+      "P92 Eaglet"
+    ],
+    "title" : "Tecnam P92 Eaglet",
+    "type" : "p92"
+  },
+  {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "Doc. No. 2006/044",
+        "revision" : "4th Edition – Rev. 5 (2018, January 12th)",
+        "title" : "Tecnam P2006T Aircraft Flight Manual"
+      }
+    ],
+    "models" : [
+      "P2006T"
+    ],
+    "title" : "Tecnam P2006T",
+    "type" : "p2006t"
+  },
+  {
+    "configurations" : 4,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "",
+        "revision" : "Ed2 rev2 - 06/02/2014",
+        "title" : "Tecnam P2008 Flight Manual US-LSA (Rotax 912 ULS)"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "",
+        "revision" : "Rev 00 (25/11/2013)",
+        "title" : "Supplement No. S1: Airspeed Increment"
+      },
+      {
+        "isSupplement" : false,
+        "partNumber" : "",
+        "revision" : "Ed1 rev3 - 02/08/2017",
+        "title" : "Tecnam P2008 TC Flight Manual US-LSA"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "",
+        "revision" : "Rev 0 (2/8/2017)",
+        "title" : "Supplement No. S2: MTV-33-1 Variable Pitch Propeller"
+      }
+    ],
+    "models" : [
+      "P2008",
+      "P2008 TC"
+    ],
+    "title" : "Tecnam P2008",
+    "type" : "p2008"
+  },
+  {
+    "configurations" : 5,
+    "figures" : [
+      "takeoff",
+      "takeoff climb",
+      "enroute climb",
+      "landing",
+      "approach speed",
+      "go-around climb"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "Doc. No. 2010/100",
+        "revision" : "Ed.2 Rev.3 (2018, April 3)",
+        "title" : "Tecnam P2010 Aircraft Flight Manual"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement no. D02",
+        "revision" : "2nd Edition, Rev. 3",
+        "title" : "AFM Supplement No. D02: AFMS for Variable Pitch Propeller Equipped Airplanes"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement no. D07",
+        "revision" : "Ed. 2, Rev. 0",
+        "title" : "AFM Supplement No. D07: AFMS for Garmin GFC700 Autopilot and Variable Pitch Propeller Equipped Aeroplanes"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement n° D08",
+        "revision" : "Ed. 2, Rev. 0",
+        "title" : "AFM Supplement No. D08: AFMS for Alternative Avionics Configuration and Variable Pitch Propeller Equipped Airplanes"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "Supplement n° D10",
+        "revision" : "Ed. 2, Rev. 1",
+        "title" : "AFM Supplement No. D10: AFMS for Lycoming IO-390 Engine and G1000 NXi Avionic Suite"
+      }
+    ],
+    "models" : [
+      "P2010"
+    ],
+    "title" : "Tecnam P2010",
+    "type" : "p2010"
+  }
+]

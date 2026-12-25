@@ -3,14 +3,23 @@
 Swift 6.4/Vapor aviation server using the official MCP SDK's stateless Streamable
 HTTP transport at **<https://aviation-mcp.org/mcp>**.
 
-The server exposes 29 tools for airports, navigation, holding entries,
+The server exposes 30 tools for airports, navigation, holding entries,
 airspace, procedures, cold temperature altitude corrections, obstacles,
 aircraft, weather, G-AIRMETs, SIGMETs and PIREPs, runway wind components,
 density altitude and airspeed conversion, NOTAMs, geography, magnetic
-variation, daylight and regulatory night, terrain, Cirrus SF50 and SR22
-performance planning and source status, plus four deprecated `sf50_*` aliases of
-the performance tools that keep their SF50-only arguments and results for older
-clients until those clients move.
+variation, daylight and regulatory night, terrain, aircraft performance planning
+and source status, plus four deprecated `sf50_*` aliases of the performance tools
+that keep their SF50-only arguments and results for older clients until those
+clients move.
+
+Performance planning covers the [aircraft in this list](docs/aircraft.md), from
+light singles to business jets. The figures come from
+[AircraftPerformance](https://github.com/SF50-TOLD/SF50-Performance) and the
+packages in [AircraftData](https://github.com/SF50-TOLD/AircraftData), and
+`aircraft_catalog` lists each aircraft's manuals, options, inputs and limits.
+[docs/performance.md](docs/performance.md) explains what each figure means and
+what is not covered.
+
 Airports, navigation, airspace and obstacles combine official FAA and UK AIP data
 with community data from OurAirports, OpenAIP (CC BY-NC 4.0) and open flightmaps.
 Each record comes from the best-ranked source (current official, current

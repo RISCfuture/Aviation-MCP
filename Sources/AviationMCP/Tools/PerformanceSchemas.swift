@@ -1,7 +1,5 @@
 import MCP
 
-import enum AircraftPerformance.FlapSetting
-
 extension ToolDefinition {
   /// The parameters a performance tool requires, and none for any other tool.
   var aircraftRequired: [String] {
@@ -19,6 +17,7 @@ extension ToolDefinition {
   /// The parameters a performance tool accepts, and none for any other tool.
   var aircraftParameters: [String: Value] {
     switch self {
+    case .aircraftCatalog: PerformanceSchemas.airframe
     case .landingPerformance: PerformanceSchemas.landing
     case .climbProfile: PerformanceSchemas.climb
     case .takeoffLimits: PerformanceSchemas.limits
@@ -34,47 +33,88 @@ extension ToolDefinition {
 
 /// Input schemas for the performance tools.
 enum PerformanceSchemas {
-  /// The `aircraft` object: one branch per aircraft type, told apart by `type`.
+  /// The fields that name an aircraft and the manuals that apply to it.
+  static let airframe: [String: Value] = [
+    "type": ToolSchemas.text(
+      "Aircraft type as aircraft_catalog lists it, such as sr22, c172 or baron58."),
+    "configuration": ToolSchemas.text(
+      "The manual and supplements to use, as aircraft_catalog lists them for the type. Needed "
+        + "where a type has several and the other fields don't settle on one."),
+    "airframe_model": ToolSchemas.text("Model, among those aircraft_catalog lists for the type."),
+    "serial_number": ToolSchemas.text("Airframe serial number."),
+    "model_year": ToolSchemas.described(
+      ["type": "integer", "minimum": 1_900, "maximum": 2_100], "Model year."),
+    "modifications": ToolSchemas.described(
+      ["type": "array", "maxItems": 20, "items": .object(["type": "string"])],
+      "Every modification the airframe has, by the ids aircraft_catalog lists for the type. An "
+        + "empty list says it has none.")
+  ]
+
+  /// The `aircraft` object: an aircraft of the catalogue, or an SF50 or SR22 in the shape that
+  /// names it by its generation or installed options.
   static let aircraftObject: Value = ToolSchemas.described(
     [
       "type": "object",
       "anyOf": [
         .object([
+          "type": "object", "required": ["type"], "additionalProperties": false,
+          "properties": .object(airframe)
+        ]),
+        .object([
           "type": "object", "required": ["type", "generation"], "additionalProperties": false,
           "properties": .object([
             "type": .object(["const": "sf50"]),
             "generation": ToolSchemas.choice(
-              SF50Generations.names,
+              LegacyAircraft.generationNames,
               "Cirrus SF50 generation: g1, g2, g2_updated_thrust (G2 with the updated thrust "
                 + "schedule, SB5X-72-01), g2_plus or g3.")
           ])
         ]),
         .object([
           "type": "object",
-          "required": ["type", .string(SR22Fields.hartzell), .string(SR22Fields.turbo)],
+          "required": ["type", .string(LegacyAircraft.hartzell), .string(LegacyAircraft.turbo)],
           "additionalProperties": false,
           "properties": .object([
             "type": .object(["const": "sr22"]),
-            SR22Fields.hartzell: ToolSchemas.boolean(
+            LegacyAircraft.hartzell: ToolSchemas.boolean(
               "Whether the Hartzell composite propeller is installed (POH supplement 13772-129)."),
-            SR22Fields.turbo: ToolSchemas.boolean(
+            LegacyAircraft.turbo: ToolSchemas.boolean(
               "Whether the Tornado Alley turbonormalizing system is installed (STC SA10588SC).")
           ])
         ])
       ]
     ],
-    "The aircraft and its installed options. Each result lists the aircraft's capabilities, "
-      + "the manuals its figures come from, and any output those manuals have no figures for.")
+    "The aircraft, by a type from aircraft_catalog and whichever fields say which of its manuals "
+      + "applies.")
 
   static let aircraft: [String: Value] = [
     "aircraft": aircraftObject,
+    "options": ToolSchemas.described(
+      [
+        "type": "object",
+        "additionalProperties": .object([
+          "anyOf": [
+            .object(["type": "string"]),
+            .object(["type": "array", "items": .object(["type": "string"])])
+          ]
+        ])
+      ],
+      "Settings and equipment the figures depend on, as values by option name, such as "
+        + "{\"flaps\": \"10\"}. aircraft_catalog lists each aircraft's options, their values and "
+        + "defaults; a result's questions name any it still needs."),
+    "additional_inputs": ToolSchemas.described(
+      ["type": "object", "additionalProperties": .object(["type": "number"])],
+      "Numbers some aircraft's figures read beyond weight, runway and weather, by input name and "
+        + "in the unit aircraft_catalog states, such as cg or zero-fuel-weight."),
     "weight_lb": ToolSchemas.number(
       PerformanceAircraft.weightRangeLb,
       "Aircraft weight in pounds, no more than the aircraft's maximum for the operation."),
     "model": ToolSchemas.choice(
       ["tabular", "regression"],
-      "tabular (default) interpolates the AFM tables and reports offscale or not available "
-        + "outside them; regression extrapolates and reports an uncertainty."),
+      "tabular (default) interpolates the manual's tables and reports offscale or not available "
+        + "outside them; regression reads fitted equations where the aircraft has them, which "
+        + "extrapolate and report an uncertainty of one standard deviation, and the tables "
+        + "elsewhere. Each figure's read_from says which."),
     "safety_factor": ToolSchemas.number(
       1...3, "Multiplier applied to the calculated distances. Defaults to 1.")
   ]
@@ -131,11 +171,9 @@ enum PerformanceSchemas {
   static let contamination: [String: Value] = [
     "contamination": ToolSchemas.choice(
       PerformanceContamination.types,
-      "Runway contamination, where the aircraft's manuals have figures for it: an aircraft with "
-        + "the contamination capability takes any type on landing, and one with "
-        + "wet_unpaved_correction takes wet on a turf runway for takeoff and landing. "
-        + "water_or_slush and slush_or_wet_snow require contamination_depth_in; rwycc requires "
-        + "rwycc."),
+      "Runway contamination. Where the manual has no figures for it, the result says so in its "
+        + "notes, and a figure given then is for a dry runway. water_or_slush and "
+        + "slush_or_wet_snow require contamination_depth_in; rwycc requires rwycc."),
     "contamination_depth_in": ToolSchemas.number(0...4, "Contaminant depth in inches."),
     "rwycc": ToolSchemas.described(
       ["type": "integer", "minimum": 1, "maximum": 6],
@@ -145,8 +183,8 @@ enum PerformanceSchemas {
   static let takeoff = aircraft.merging(runway) { $1 }.merging(takeoffDistances) { $1 }
     .merging(weather) { $1 }.merging(obstacle) { $1 }.merging(contamination) { $1 }.merging([
       "air_conditioner": ToolSchemas.boolean(
-        "Whether the air conditioner is on for takeoff, for an aircraft with the "
-          + "air_conditioner_correction capability. Defaults to false.")
+        "Whether the air conditioner is on for takeoff, for an aircraft whose manuals have figures "
+          + "with it on. Defaults to false.")
     ]) { $1 }
 
   static let landing = aircraft.merging(runway) { $1 }.merging(weather) { $1 }.merging([
@@ -154,19 +192,14 @@ enum PerformanceSchemas {
       0...30_000,
       "Landing distance available (LDA) in feet, such as one a NOTAM shortens. Required without "
         + "airport."),
-    "flaps": ToolSchemas.choice(
-      landingFlapSettings.map(\.argument),
-      "Landing flap setting, among those the aircraft's manuals give figures for; the _ice "
-        + "settings are with ice protection on. Defaults to 100."),
+    "flaps": ToolSchemas.text(
+      "Landing flap setting, among those the aircraft's manuals give figures for. A setting "
+        + "followed by _ice, such as 50_ice, is with ice on the airframe or ice protection on. "
+        + "Where the manuals have several and none is given, the result asks for one."),
     "vref_additive_kt": ToolSchemas.number(
       0...20,
-      "Speed added to Vref in knots, for an aircraft with the vref capability. Defaults to 0.")
+      "Speed added to Vref in knots, for an aircraft whose manuals give Vref. Defaults to 0.")
   ]) { $1 }.merging(contamination) { $1 }
-
-  /// Every landing flap setting some aircraft has figures for, in the package's order.
-  private static let landingFlapSettings = FlapSetting.allCases.filter { setting in
-    AircraftArgument.all.contains { $0.landingFlapSettings.contains(setting) }
-  }
 
   static let climb = aircraft.filter { $0.key != "safety_factor" }.merging([
     "airport": runway["airport"] ?? .null,
@@ -175,7 +208,7 @@ enum PerformanceSchemas {
       -1_500...15_000,
       "Field elevation in feet MSL where the climb starts. Required without airport."),
     "top_altitude_ft": ToolSchemas.number(
-      0...PerformanceAircraft.highestCeilingFt,
+      PerformanceAircraft.topAltitudeRangeFt,
       "Altitude in feet MSL the climb ends at, no higher than the aircraft's maximum operating "
         + "altitude."),
     "course_true_deg": ToolSchemas.number(
@@ -210,7 +243,7 @@ enum PerformanceSchemas {
   /// The aircraft arguments of the deprecated SF50 aliases.
   static let sf50AliasAircraft: [String: Value] = [
     "aircraft_generation": ToolSchemas.choice(
-      SF50Generations.names,
+      LegacyAircraft.generationNames,
       "SF50 generation: g1, g2, g2_updated_thrust (G2 with the updated thrust schedule), "
         + "g2_plus or g3."),
     "weight_lb": ToolSchemas.number(
@@ -218,7 +251,10 @@ enum PerformanceSchemas {
   ]
 
   static let sf50Takeoff = sf50Alias(takeoff, removing: contamination.keys + ["air_conditioner"])
-  static let sf50Landing = sf50Alias(landing)
+  static let sf50Landing = sf50Alias(landing).merging([
+    "flaps": ToolSchemas.choice(
+      ["up", "up_ice", "50", "50_ice", "100"], "Landing flap setting. Defaults to 100.")
+  ]) { $1 }
   static let sf50Climb = sf50Alias(climb)
   static let sf50Limits = sf50Alias(limits, removing: Array(contamination.keys)).merging([
     "weight_lb": ToolSchemas.number(
@@ -235,7 +271,8 @@ enum PerformanceSchemas {
   private static func sf50Alias(_ parameters: [String: Value], removing removed: [String] = [])
     -> [String: Value]
   {
-    parameters.filter { $0.key != "aircraft" && !removed.contains($0.key) }
+    let catalogOnly = ["aircraft", "options", "additional_inputs"]
+    return parameters.filter { !(catalogOnly + removed).contains($0.key) }
       .merging(sf50AliasAircraft) { $1 }
   }
 }

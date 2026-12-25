@@ -1,5 +1,5 @@
 {
-  "originHash" : "92a8f2de4f22379bd3d6f5e1711bf327088be8b50c0f2e47e0dc2278b46df732",
+  "originHash" : "f34148fc1840110be1d235647ff36b739d701fe941a60d2fdd23d3a32b9f06b8",
   "pins" : [
     {
       "identity" : "astronomykit",
@@ -143,15 +143,6 @@
       "state" : {
         "revision" : "1a10ccea61e4248effd23b6e814999ce7bdf0ee0",
         "version" : "4.9.3"
-      }
-    },
-    {
-      "identity" : "sf50-performance",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/SF50-TOLD/SF50-Performance.git",
-      "state" : {
-        "revision" : "7746d9d3a537033476fb3954dcbbda44ad85a290",
-        "version" : "2.0.1"
       }
     },
     {

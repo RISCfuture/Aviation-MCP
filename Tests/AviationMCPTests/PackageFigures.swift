@@ -1,3 +1,4 @@
+import AircraftData
 import AircraftPerformance
 import Foundation
 import MeasurementKit
@@ -29,72 +30,93 @@ enum PackageFigures {
 
   /// A G2+ takeoff at 5,800 lb from 28R, and the ground run's correction multipliers.
   static func takeoff() throws -> (figures: [String: Double], runMultipliers: [Double]) {
-    let report = try PerformanceCalculator(settings: .init(aircraft: .sf50(.g2Plus))).takeoff(
-      conditions: reportedConditions, weight: .init(value: 5_800, unit: .pounds),
-      runway: runway28R())
-    let results = report.results
+    let results = try calculator(configuration: "g2+").takeoff(
+      RunwayRequest(
+        conditions: reportedConditions, loadout: loadout(weightLb: 5_800), runway: runway28R())
+    ).results
     return (
       [
-        "takeoff_run_ft": try whole(results.takeoffRun.nominal, in: .feet),
-        "takeoff_distance_ft": try whole(results.takeoffDistance.nominal, in: .feet),
+        "takeoff_run_ft": try whole(results.takeoffRun.value.nominal, in: .feet),
+        "takeoff_distance_ft": try whole(results.takeoffDistance.value.nominal, in: .feet),
         "takeoff_climb_gradient_ft_per_nm": try whole(
-          results.takeoffClimbGradient.nominal, in: .feetPerNauticalMile)
+          results.takeoffClimbGradient.value.nominal, in: .feetPerNauticalMile)
       ],
-      report.groundRunBreakdown.adjustments.map { ($0.multiplier * 1000).rounded() / 1000 }
+      try #require(results.takeoffRun.breakdown).adjustments.compactMap(\.multiplier).map {
+        ($0 * 1000).rounded() / 1000
+      }
     )
   }
 
   /// A dry G2+ flaps 100 landing on 28R.
   static func landing(weightLb: Double) throws -> [String: Double] {
-    let results = try PerformanceCalculator(settings: .init(aircraft: .sf50(.g2Plus))).landing(
-      conditions: reportedConditions,
-      configuration: .init(weight: .init(value: weightLb, unit: .pounds), flapSetting: .flaps100),
-      runway: runway28R()
+    let results = try calculator(configuration: "g2+").landing(
+      RunwayRequest(
+        conditions: reportedConditions,
+        loadout: loadout(weightLb: weightLb, choices: [.flaps: "100"]),
+        runway: runway28R())
     ).results
     return [
-      "landing_run_ft": try whole(results.landingRun.nominal, in: .feet),
-      "landing_distance_ft": try whole(results.landingDistance.nominal, in: .feet),
-      "vref_kt": try whole(results.Vref.nominal, in: .knots)
+      "landing_run_ft": try whole(results.landingRun.value.nominal, in: .feet),
+      "landing_distance_ft": try whole(results.landingDistance.value.nominal, in: .feet),
+      "vref_kt": try whole(results.Vref.value.nominal, in: .knots)
     ]
   }
 
   /// A G2+ climb profile at 5,800 lb from the field, at the METAR's temperature and the lowest
   /// level's wind, through the fixture forecast's two pressure levels.
   static func forecastClimb() throws -> ClimbProfile {
-    func feet(meters: Double) -> Double { meters / 0.304_8 }
-    return try ClimbProfileGenerator.generate(
-      windsAloft: [
-        .init(altitudeFt: 6, temperatureC: 15, windDirectionDeg: 290, windSpeedKts: 20),
-        .init(
-          altitudeFt: feet(meters: 780), temperatureC: 12, windDirectionDeg: 290,
-          windSpeedKts: 20),
-        .init(
-          altitudeFt: feet(meters: 3_100), temperatureC: -2, windDirectionDeg: 270,
-          windSpeedKts: 30)
-      ],
-      weightLb: 5_800, aircraft: .sf50(.g2Plus), seaLevelPressureInHg: 30.12,
-      useRegressionModel: false)
+    func level(
+      _ altitude: Measurement<UnitLength>, temperatureC: Double, windFrom: Double, windKt: Double
+    )
+      -> ClimbLevel
+    {
+      ClimbLevel(
+        altitude: altitude.converted(to: .feet),
+        conditions: Conditions(
+          windDirection: .init(value: windFrom, unit: .degrees),
+          windSpeed: .init(value: windKt, unit: .knots),
+          temperature: .init(value: temperatureC, unit: .celsius),
+          seaLevelPressure: .init(value: 30.12, unit: .inchesOfMercury)))
+    }
+    return try calculator(configuration: "g2+").climbProfile(
+      ClimbRequest(
+        loadout: loadout(weightLb: 5_800), schedules: [ClimbSchedule(phase: .takeoff)],
+        levels: [
+          level(.init(value: 6, unit: .feet), temperatureC: 15, windFrom: 290, windKt: 20),
+          level(.init(value: 780, unit: .meters), temperatureC: 12, windFrom: 290, windKt: 20),
+          level(.init(value: 3_100, unit: .meters), temperatureC: -2, windFrom: 270, windKt: 30)
+        ]))
   }
 
   /// The G1 maximum takeoff weight from 5,000 lb up, and what binds it.
   static func maxTakeoffWeight(runway: RunwayInput) throws -> (
-    limit: Double, constraint: BindingConstraint
+    limit: Double, constraint: BindingConstraint?
   ) {
-    let search = try PerformanceCalculator(settings: .init(aircraft: .sf50(.g1))).maxTakeoffWeight(
-      conditions: reportedConditions, runway: runway,
-      minimumWeight: .init(value: 5_000, unit: .pounds))
+    let search = try calculator(configuration: "g1").maxTakeoffWeight(
+      RunwayRequest(
+        conditions: reportedConditions, loadout: loadout(weightLb: 5_000), runway: runway))
     return (try whole(search.limit, in: .pounds), search.bindingConstraint)
   }
 
   /// The G1 maximum takeoff temperature from 28R at a weight, and what binds it.
   static func maxTakeoffTemperature(weightLb: Double, availableTakeoffRunFt: Double) throws -> (
-    limit: Double, constraint: BindingConstraint
+    limit: Double, constraint: BindingConstraint?
   ) {
-    let search = try PerformanceCalculator(settings: .init(aircraft: .sf50(.g1)))
-      .maxTakeoffTemperature(
-        conditions: reportedConditions, weight: .init(value: weightLb, unit: .pounds),
-        runway: runway28R(availableTakeoffRunFt: availableTakeoffRunFt))
+    let search = try calculator(configuration: "g1").maxTakeoffTemperature(
+      RunwayRequest(
+        conditions: reportedConditions, loadout: loadout(weightLb: weightLb),
+        runway: runway28R(availableTakeoffRunFt: availableTakeoffRunFt)))
     return (try whole(search.limit, in: .celsius), search.bindingConstraint)
+  }
+
+  private static func calculator(configuration: ConfigurationID) throws -> PerformanceCalculator {
+    let package = try AircraftCatalog(bundles: AircraftData.bundles).package("sf50")
+    return PerformanceCalculator(
+      aircraft: try Aircraft(package: package, configuration: configuration))
+  }
+
+  private static func loadout(weightLb: Double, choices: Choices = [:]) -> Loadout {
+    Loadout(weight: .init(value: weightLb, unit: .pounds), choices: choices)
   }
 
   /// A figure in whole units, failing the test where the package gives none.

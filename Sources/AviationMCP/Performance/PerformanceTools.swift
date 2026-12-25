@@ -4,17 +4,31 @@ import MCP
 import MeasurementKit
 
 /// The performance tools: takeoff, landing, climb profile and takeoff limits, for each aircraft
-/// the performance models have data for.
+/// of the catalogue, and the catalogue itself.
 ///
-/// Each resolves its runway from the current NASR cycle and its weather from the weather
-/// service, lets the caller override any input, and echoes every input with its origin.
+/// Each calculation resolves its runway from the current NASR cycle and its weather from the
+/// weather service, lets the caller override any input, and echoes every input with its origin.
 struct PerformanceTools: Sendable {
+  private static let runwayLengths: Set<ReportField> = [
+    .takeoffRun, .takeoffDistance, .landingRun, .landingDistance
+  ]
+
   let store: AviationStore
   let weather: WeatherService
+  var catalog = AircraftCatalog.bundled
 
   /// Runs one of the performance tools, or one of their SF50 aliases.
   func call(_ tool: ToolDefinition, _ arguments: ToolArguments) async throws -> ToolResult {
+    do {
+      return try await run(tool, arguments)
+    } catch let refusal as Refusal {
+      throw ToolInputError(reason: refusal.message)
+    }
+  }
+
+  private func run(_ tool: ToolDefinition, _ arguments: ToolArguments) async throws -> ToolResult {
     switch tool {
+    case .aircraftCatalog: try AircraftCatalogTool(catalog: catalog).call(arguments)
     case .takeoffPerformance: try await takeoff(arguments, through: .current)
     case .landingPerformance: try await landing(arguments, through: .current)
     case .climbProfile: try await climbProfile(arguments, through: .current)
@@ -27,189 +41,123 @@ struct PerformanceTools: Sendable {
     }
   }
 
-  /// Ground run, distance over a 50 ft screen, climb gradient and margins for a takeoff.
+  /// Takeoff lengths, climb, speeds and margins.
   func takeoff(_ arguments: ToolArguments, through interface: PerformanceInterface) async throws
     -> ToolResult
   {
-    let aircraft = try PerformanceAircraft(arguments, through: interface)
+    let aircraft = try PerformanceAircraft(arguments, through: interface, in: catalog)
+    let choices = try aircraft.takeoffChoices(arguments)
     let weight = try aircraft.weight(
-      within: aircraft.limitations.maxTakeoffWeight, operation: "takeoff")
+      within: aircraft.limitations.maxTakeoffWeight(choices: choices), operation: "takeoff")
     let obstacle = try arguments.obstacle()
     let contamination = try PerformanceContamination.parse(arguments)
+    let loadout = try aircraft.loadout(
+      arguments, phase: .takeoff, weight: weight, choices: choices)
     let site = try await site(arguments)
     let runway = try site.runway(arguments, requiring: "available_takeoff_run_ft") {
       $0.takeoffRunFt
     }
-    let input = runway.input(contamination: contamination)
-    try PerformanceContamination.check(
-      contamination, aircraft: aircraft, runway: input, operation: .takeoff)
+    let input = runway.input()
     let weather = try await surfaceWeather(arguments, airport: site.airport, needsTemperature: true)
     let conditions = weather.resolved.conditions(runwayHeadingDeg: runway.headingTrueDeg.value)
-    let airConditioner = try aircraft.airConditioner(arguments)
-    let report = try PerformanceCalculator(settings: aircraft.settings).takeoff(
-      conditions: conditions, weight: weight, runway: input, airConditionerOn: airConditioner)
-    let notes = PerformanceNotes.takeoffNotes(
-      for: report,
-      inputs: PerformanceNoteInputs(
-        settings: aircraft.settings,
-        configuration: Configuration(
-          weight: weight, flapSetting: PerformanceCalculator.takeoffFlapSetting,
-          airConditionerOn: airConditioner),
-        runway: input, conditions: conditions, obstacle: obstacle))
+    var request = RunwayRequest(conditions: conditions, loadout: loadout, runway: input)
+    request.contamination = contamination
+    request.obstacle = obstacle
+    let report = aircraft.calculator.takeoff(request)
     var figures = FigureEncoder(model: aircraft.model)
-    var inputs = try site.inputs(
-      runway: runway, weather: weather.resolved, pressureAltitude: report.pressureAltitude)
-    inputs["contamination"] = PerformanceContamination.json(contamination)
     var value = Self.takeoffFigures(report, runway: input, figures: &figures)
     value.merge([
-      "aircraft": aircraft.description().merging(
-        aircraft.takeoffEcho(airConditioner: airConditioner)),
-      "inputs": .object(inputs),
+      "aircraft": aircraft.description(choices: report.choices, in: .takeoff).merging(
+        aircraft.takeoffEcho(report.choices)),
+      "inputs": .object(
+        try site.inputs(
+          runway: runway, weather: weather.resolved, pressureAltitude: report.pressureAltitude,
+          contamination: contamination)),
       "wind_components": PerformanceJSON.windComponents(input, conditions: conditions),
-      "notes": PerformanceJSON.notes(notes),
-      "disclaimers": .array(aircraft.disclaimers.map(MCP.Value.string))
+      "disclaimers": .array(
+        Self.disclaimers(aircraft, contamination: contamination, notes: report.notes).map(
+          MCP.Value.string))
     ]) { $1 }
-    value["obstacle"] = obstacle.map { Self.obstacle($0, results: report.results, runway: input) }
+    value.merge(
+      Self.reportFields(
+        aircraft, notes: report.notes.filter { !$0.isRefusal }, questions: report.questions,
+        unavailable: report.unavailableFields.compactMap { Self.takeoffOutputs[$0] })
+    ) { $1 }
+    value["obstacle"] = obstacle.map { Self.obstacle($0, report: report) }
     return Self.result(
       [.object(value)], site: site, weather: weather.reported, figures: figures,
       warnings: runway.warnings + weather.resolved.warnings)
   }
 
-  /// Vref, landing run and distance from 50 ft, the go-around gradient and margins for a landing.
+  /// Landing speeds, lengths, go-around climb and margins.
   func landing(_ arguments: ToolArguments, through interface: PerformanceInterface) async throws
     -> ToolResult
   {
-    let aircraft = try PerformanceAircraft(arguments, through: interface)
+    let aircraft = try PerformanceAircraft(arguments, through: interface, in: catalog)
+    let choices = try aircraft.landingChoices(arguments)
     let weight = try aircraft.weight(
-      within: aircraft.limitations.maxLandingWeight, operation: "landing")
-    let flaps = try aircraft.landingFlapSetting(arguments)
+      within: aircraft.limitations.maxLandingWeight(choices: choices), operation: "landing")
     let contamination = try PerformanceContamination.parse(arguments)
+    let loadout = try aircraft.loadout(
+      arguments, phase: .landing, weight: weight, choices: choices)
     let site = try await site(arguments)
     let runway = try site.runway(arguments, requiring: "available_landing_distance_ft") {
       $0.landingDistanceFt
     }
-    let input = runway.input(contamination: contamination)
-    try PerformanceContamination.check(
-      contamination, aircraft: aircraft, runway: input, operation: .landing)
+    let input = runway.input()
     let weather = try await surfaceWeather(arguments, airport: site.airport, needsTemperature: true)
     let conditions = weather.resolved.conditions(runwayHeadingDeg: runway.headingTrueDeg.value)
-    let configuration = Configuration(
-      weight: weight, flapSetting: flaps, iceProtection: flaps.isIceProtected)
-    let report = try PerformanceCalculator(settings: aircraft.settings).landing(
-      conditions: conditions, configuration: configuration, runway: input)
-    let notes = PerformanceNotes.landingNotes(
-      for: report,
-      inputs: PerformanceNoteInputs(
-        settings: aircraft.settings, configuration: configuration, runway: input,
-        conditions: conditions))
+    var request = RunwayRequest(conditions: conditions, loadout: loadout, runway: input)
+    request.contamination = contamination
+    let report = aircraft.calculator.landing(request)
     var figures = FigureEncoder(model: aircraft.model)
-    var inputs = try site.inputs(
-      runway: runway, weather: weather.resolved, pressureAltitude: report.pressureAltitude)
-    inputs["contamination"] = PerformanceContamination.json(contamination)
-    var echoed: [String: MCP.Value] = ["flaps": .string(flaps.argument)]
-    if aircraft.aircraft.capabilities.contains(.vref) {
-      echoed["vref_additive_kt"] = .double(aircraft.settings.VREFAdditiveKts)
-    }
-    var value = Self.landingFigures(
-      report, runway: input, capabilities: aircraft.aircraft.capabilities, figures: &figures)
-    if aircraft.aircraft.capabilities.contains(.balkedLandingClimb) {
-      let model = try PerformanceCalculator(settings: aircraft.settings).model(
-        conditions: conditions, configuration: configuration, runway: input)
-      value.merge(Self.balkedLandingFigures(model, figures: &figures)) { $1 }
-    }
+    var value = Self.landingFigures(report, runway: input, figures: &figures)
     value.merge([
-      "aircraft": aircraft.description().merging(echoed),
-      "inputs": .object(inputs),
+      "aircraft": aircraft.description(choices: report.choices, in: .landing).merging(
+        try aircraft.landingEcho(report.choices?.selection ?? choices)),
+      "inputs": .object(
+        try site.inputs(
+          runway: runway, weather: weather.resolved, pressureAltitude: report.pressureAltitude,
+          contamination: contamination)),
       "wind_components": PerformanceJSON.windComponents(input, conditions: conditions),
-      "notes": PerformanceJSON.notes(notes),
       "disclaimers": .array(
-        Self.disclaimers(aircraft, contamination: contamination).map(MCP.Value.string))
+        Self.disclaimers(aircraft, contamination: contamination, notes: report.notes).map(
+          MCP.Value.string))
     ]) { $1 }
-    value["unavailable_outputs"] = aircraft.unavailable(Self.landingOutputs)
+    value.merge(
+      Self.reportFields(
+        aircraft, notes: report.notes.filter { !$0.isRefusal }, questions: report.questions,
+        unavailable: report.unavailableFields.compactMap { Self.landingOutputs[$0] })
+    ) { $1 }
     return Self.result(
       [.object(value)], site: site, weather: weather.reported, figures: figures,
       warnings: runway.warnings + weather.resolved.warnings)
   }
 
-  private static func takeoffFigures(
-    _ report: TakeoffReport, runway: RunwayInput, figures: inout FigureEncoder
-  ) -> [String: MCP.Value] {
-    let results = report.results
-    return [
-      "takeoff_run_ft": figures.encode(results.takeoffRun, "takeoff_run_ft", in: .feet),
-      "takeoff_run_breakdown": PerformanceJSON.breakdown(report.groundRunBreakdown),
-      "takeoff_distance_ft": figures.encode(
-        results.takeoffDistance, "takeoff_distance_ft", in: .feet),
-      "takeoff_distance_breakdown": PerformanceJSON.breakdown(report.distanceBreakdown),
-      "takeoff_climb_gradient_ft_per_nm": figures.encode(
-        results.takeoffClimbGradient, "takeoff_climb_gradient_ft_per_nm",
-        in: .feetPerNauticalMile),
-      "takeoff_climb_rate_ft_per_min": figures.encode(
-        results.takeoffClimbRate, "takeoff_climb_rate_ft_per_min", in: .feetPerMinute),
-      "runway_margins": .object([
-        "takeoff_run": PerformanceJSON.margin(
-          required: results.takeoffRun, available: runway.availableTakeoffRun),
-        "takeoff_distance": PerformanceJSON.margin(
-          required: results.takeoffDistance, available: runway.availableTakeoffDistance)
-      ])
-    ]
+  /// The aircraft's disclaimers, and the manuals' qualification of contaminated-runway data when a
+  /// run or distance uses it.
+  private static func disclaimers(
+    _ aircraft: PerformanceAircraft, contamination: Contamination?, notes: [PerformanceNote]
+  ) -> [String] {
+    let usesUnapprovedData = notes.contains { note in
+      guard case .dataNotApproved = note.kind else { return false }
+      return note.fields.contains { runwayLengths.contains($0) }
+    }
+    return aircraft.disclaimers
+      + (contamination != nil && usesUnapprovedData
+        ? [FigureEncoder.contaminationDisclaimer] : [])
   }
 
-  /// The landing outputs only some aircraft's manuals have figures for.
-  private static let landingOutputs: [(output: String, capability: PerformanceCapability)] = [
-    ("vref_kt", .vref), ("meets_go_around_climb_gradient", .goAroundClimbGradient),
-    ("balked_landing_climb_gradient_ft_per_nm", .balkedLandingClimb),
-    ("balked_landing_climb_rate_ft_per_min", .balkedLandingClimb)
-  ]
-
-  /// The balked landing climb at the landing's conditions and configuration.
-  private static func balkedLandingFigures(
-    _ model: any PerformanceModel, figures: inout FigureEncoder
+  /// The parts every report has: its notes, open questions and the outputs it leaves out.
+  static func reportFields(
+    _ aircraft: PerformanceAircraft, notes: [PerformanceNote], questions: [ChoiceQuestion],
+    unavailable: [String]
   ) -> [String: MCP.Value] {
-    [
-      "balked_landing_climb_gradient_ft_per_nm": figures.encode(
-        model.balkedLandingClimbGradientFtNM, "balked_landing_climb_gradient_ft_per_nm"),
-      "balked_landing_climb_rate_ft_per_min": figures.encode(
-        model.balkedLandingClimbRateFtMin, "balked_landing_climb_rate_ft_per_min")
-    ]
-  }
-
-  /// The landing figures, leaving out each one the aircraft's manuals have no figures for.
-  private static func landingFigures(
-    _ report: LandingReport, runway: RunwayInput, capabilities: Set<PerformanceCapability>,
-    figures: inout FigureEncoder
-  ) -> [String: MCP.Value] {
-    let results = report.results
-    var fields: [String: MCP.Value] = [
-      "landing_run_ft": figures.encode(results.landingRun, "landing_run_ft", in: .feet),
-      "landing_run_breakdown": PerformanceJSON.breakdown(report.groundRunBreakdown),
-      "landing_distance_ft": figures.encode(
-        results.landingDistance, "landing_distance_ft", in: .feet),
-      "landing_distance_breakdown": PerformanceJSON.breakdown(report.distanceBreakdown),
-      "runway_margins": .object([
-        "landing_distance": PerformanceJSON.margin(
-          required: results.landingDistance, available: runway.availableLandingDistance)
-      ])
-    ]
-    if capabilities.contains(.vref) {
-      fields["vref_kt"] = figures.encode(results.Vref, "vref_kt", in: .knots)
-    }
-    if capabilities.contains(.goAroundClimbGradient) {
-      fields["meets_go_around_climb_gradient"] = figures.encode(
-        results.meetsGoAroundClimbGradient, "meets_go_around_climb_gradient")
-    }
+    var fields = ["notes": PerformanceJSON.notes(notes)]
+    fields["questions"] = PerformanceJSON.questions(questions)
+    fields["unavailable_outputs"] = aircraft.unavailable(unavailable)
     return fields
   }
-
-  /// The aircraft's disclaimers, and the manual's qualification of contaminated-runway data when
-  /// it applies.
-  private static func disclaimers(_ aircraft: PerformanceAircraft, contamination: Contamination?)
-    -> [String]
-  {
-    guard let contamination, contamination != .wetRunway else { return aircraft.disclaimers }
-    return aircraft.disclaimers + [FigureEncoder.contaminationDisclaimer]
-  }
-
 }
 
 // MARK: - Inputs
@@ -331,25 +279,17 @@ extension PerformanceTools {
       liveSources: weather.liveSources(for: Array(weather.fields.keys).sorted()))
   }
 
-  private static func obstacle(
-    _ obstacle: Obstacle, results: TakeoffResults, runway: RunwayInput
-  ) -> MCP.Value {
+  private static func obstacle(_ obstacle: Obstacle, report: TakeoffReport) -> MCP.Value {
     var fields: [String: MCP.Value] = [
       "height_ft": .double(obstacle.height.converted(to: .feet).value),
       "distance_from_departure_end_ft": .double(
         obstacle.distanceFromDepartureEnd.converted(to: .feet).value)
     ]
-    guard let distance = results.takeoffDistance.nominalOrClamped else {
+    guard let requirement = report.climbRequirement else {
       fields["requirement"] = "unknown"
       return .object(fields)
     }
-    let climb = results.takeoffClimbGradient.nominalOrClamped
-    if results.takeoffDistance.isOffscale || results.takeoffClimbGradient.isOffscale {
-      fields["basis"] = "clamped"
-      fields["basis_note"] = .string(PerformanceJSON.clampedNote)
-    }
-    let requirement = obstacle.climbRequirement(
-      takeoffDistance: distance, availableTakeoffRun: runway.availableTakeoffRun)
+    let climb = report.results.takeoffClimbGradient.value.nominal
     fields["cleared"] = .bool(requirement.isMet(by: climb))
     switch requirement {
     case .none: fields["requirement"] = "none"
@@ -365,5 +305,11 @@ extension PerformanceTools {
     }
     return .object(fields)
   }
+}
 
+extension PerformanceNote {
+  /// Whether the note only says why a figure is missing, which the figure's own reason says.
+  fileprivate var isRefusal: Bool {
+    if case .noFigure = kind { true } else { false }
+  }
 }
