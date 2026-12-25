@@ -8,8 +8,12 @@ questions, the source list, and the setup content are readable without JavaScrip
 The coverage section's map (MapLibre GL with OpenFreeMap tiles) loads lazily as the section
 nears the viewport. `pnpm coverage:generate` refreshes its data: OpenAIP's country list
 and simplified Natural Earth country boundaries.
-`/performance/` documents the aircraft performance tools in a tab for each aircraft. It is
-reachable only by URL: no page links to it, the sitemap leaves it out, and it carries
+`/performance/` lists every aircraft the performance tools cover, explains their figures, and
+gives example questions in a tab for each of two aircraft. The build fills its list from
+`src/aircraft.json`, which the server's tests write from the aircraft packages and hold to
+them; after a change to the packages, run
+`UPDATE_AIRCRAFT_LIST=1 swift test --filter "Published aircraft list"` from the repository
+root. It is reachable only by URL: no page links to it, the sitemap leaves it out, and it carries
 `noindex`. Vite builds it as a second entry beside the home page.
 The [hero image provenance and generation prompt](image-generation.md) describe
 the illustrative aviation overlays.
