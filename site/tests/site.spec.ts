@@ -126,7 +126,7 @@ test("keeps core copy and setup usable without JavaScript", async ({
   await expect(page.locator("#endpoint-url")).toHaveText(
     "https://aviation-mcp.org/mcp",
   );
-  await expect(page.locator(".tool-question blockquote")).toHaveCount(11);
+  await expect(page.locator(".tool-question blockquote")).toHaveCount(12);
   await expect(page.locator("#question-terrain")).toContainText(
     "highest terrain",
   );
@@ -155,17 +155,14 @@ test("keeps core copy and setup usable without JavaScript", async ({
   await context.close();
 });
 
-test("documents each aircraft in keyboard-operable tabs on an unlisted page", async ({
+test("documents each aircraft in keyboard-operable tabs", async ({
   page,
   context,
-  request,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/performance/");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-    "content",
-    "noindex",
-  );
+  await page.goto("/");
+  await page.getByRole("link", { name: "Find your aircraft" }).click();
+  await expect(page).toHaveURL(/\/performance\/$/);
   const tabs = page.getByRole("tablist", { name: "Aircraft" });
   const sf50 = tabs.getByRole("tab", { name: "Cirrus SF50" });
   const sr22 = tabs.getByRole("tab", { name: "Cirrus SR22" });
@@ -198,11 +195,6 @@ test("documents each aircraft in keyboard-operable tabs on an unlisted page", as
 
   await page.goto("/performance/#sr22");
   await expect(sr22).toHaveAttribute("aria-selected", "true");
-
-  await page.goto("/");
-  await expect(page.locator('a[href*="performance"]')).toHaveCount(0);
-  const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(sitemap).not.toContain("performance");
 });
 
 test("finds an aircraft by any of its names and opens it", async ({ page }) => {

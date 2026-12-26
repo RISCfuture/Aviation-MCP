@@ -391,6 +391,12 @@ code {
   overflow-wrap: anywhere;
 }
 
+.tool-info .text-link {
+  color: var(--acid);
+  font-size: 13px;
+  margin-top: 24px;
+}
+
 .tool-question .label {
   font: 400 11px var(--mono);
   color: var(--muted);
