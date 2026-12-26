@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aviation-mcp",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Query aviation data (most complete for the U.S.), worldwide terrain, flight calculations and aircraft performance with source cycles, provenance, and explicit coverage gaps.",
   "author": {
     "name": "Tim Morgan",
@@ -64,7 +64,7 @@
               "description": "SF50 takeoff distance",
               "prompt": "I’m flying a G2+ SF50 out of Oakland (KOAK) runway 28R in 18 hours at 5,800 lb. What will my ground run and total takeoff distance be, and what correction factors apply?",
               "tools_triggered": "get_airport, query_notams, takeoff_performance",
-              "expected_behavior": "Convert the departure time to an explicit UTC time, check NOTAMs for 28R and its reciprocal, and call takeoff_performance with aircraft type sf50, generation g2_plus, 5800 lb, KOAK 28R and that time. Report the ground run and the total distance over a 50 ft obstacle against TORA and TODA, each correction multiplier from the breakdowns, and every input’s origin; note that the TAF has no temperature, so the OAT is modeled. Keep any offscale or not-available status and the planning-only disclaimer. Figures vary with the forecast."
+              "expected_behavior": "Convert the departure time to an explicit UTC time, check NOTAMs for 28R and its reciprocal, and call takeoff_performance for the SF50 in its G2+ configuration at 5,800 lb, KOAK 28R and that time. Report the ground run and the total distance over a 50 ft obstacle against TORA and TODA, each correction multiplier from the breakdowns, and every input’s origin; note that the TAF has no temperature, so the OAT is modeled. Keep any offscale or not-available status and the planning-only disclaimer. Figures vary with the forecast."
             },
             {
               "description": "SF50 departure climb versus terrain",
@@ -93,10 +93,10 @@
         },
         "commerce": false,
         "commerce_description": "The plugin does not sell products, accept payments, or modify user accounts.",
-        "demo_recording_url": "https://aviation-mcp.org/review/aviation-data-1.4.0-demo.mp4"
+        "demo_recording_url": "https://aviation-mcp.org/review/aviation-data-1.5.0-demo.mp4"
       },
       "publication": {
-        "release_notes": "Adds six flight calculations: magnetic_variation (World Magnetic Model), get_daylight (sunrise, sunset, twilight and the U.S. night periods for currency and position lights), runway_wind (headwind and crosswind on every runway end), atmosphere (density altitude and airspeed conversion), cold_temperature_correction (ICAO corrections for altitudes and whole procedures) and holding_entry. The takeoff-planning skill takes runway winds from runway_wind, and the airport briefing corrects approach altitudes when the field is colder than standard."
+        "release_notes": "Aircraft performance now covers 58 aircraft types, from the Cessna 152 to the Cirrus SF50 Vision Jet and light jets, instead of only the SF50 and SR22. The new aircraft_catalog tool lists each type’s configurations, manuals, options, required inputs and limits. Every figure carries its unit and notes, and says why when there is none; a choice the manual needs, such as flaps, comes back as a question. The performance skills work with any listed aircraft. query_weather_hazards finds G-AIRMETs, SIGMETs and pilot reports by position, airport or route."
       }
     }
   }
