@@ -1,12 +1,13 @@
 {
-  "originHash" : "8b256c60e3c3dfe1d2d48882adec8a9c64975b868610f559d4d24d1c742f283d",
+  "originHash" : "a0cbfad73e0be85ee325d77d82c78a0e48d2c8fcfbfeeb7b75dfb43300c8e217",
   "pins" : [
     {
       "identity" : "aircraftdata",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/SF50-TOLD/AircraftData.git",
       "state" : {
-        "revision" : "bdb9ecfb1d38ef67985001db2ca2914ae3c85825"
+        "revision" : "1db5ce8d0d908c9c54283cb25da9b98d140015b6",
+        "version" : "1.0.0"
       }
     },
     {
