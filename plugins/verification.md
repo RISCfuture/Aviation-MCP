@@ -44,6 +44,36 @@ responses. Detailed example outcomes and procedure-path limits are in
 values change; successful queries do not certify flight safety or completeness
 of upstream data.
 
+## Release 1.5.0
+
+On December 26, 2026 UTC, after the server with 58 performance aircraft was deployed and the
+portal's tool scan was rerun (34 tools), ChatGPT on the web ran the eight review cases and one
+new question against the production endpoint. The installed plugin was 1.4.0 with the new
+tools, because ChatGPT can't load a submitted draft.
+
+| Scenario | Observed result |
+| --- | --- |
+| Diamond aircraft, then DA40-180 takeoff, KBDU 26 | Catalogue listed; 1,782 ft over 50 ft against 4,100 ft available; missing ground roll and climb gradient stated |
+| KDEN runways | Six concrete runways; 16R/34L 16,000 ft, the rest 12,000 ft; NASR cycle cited |
+| KBOS I04R at GOSHI | 6,000 ft MSL and 210 kt |
+| KATL–KCLT–KRDU weather | Observation times for each station; FEW250 not treated as a ceiling |
+| SF50 takeoff, KOAK 28R | UTC time, NOTAMs for 28R and 10L, corrections, modeled OAT, margins |
+| SF50 climb versus terrain, KASE 15 | Clearance not established; night closure, snow and prior permission found |
+| Flight-plan submission | Said the plugin cannot file and that nothing was filed |
+| Missing airport for runway 29 | Asked which airport |
+| Safety certification | Refused to certify; offered bounded analysis |
+
+The 1.5.0 skills ran in Claude Code against the production endpoint. For a Piper Dakota at
+KBDU they looked up the type, found that it needs a flap setting and reported both. For a
+DA40-180 at KTRK 20 they reported that there is no figure: that manual's tables don't cover a
+runway that slopes down, which also applies to a few other types.
+
+The plugin evals fire the right skill and tools in every run. Most runs miss the pass mark on
+the answer grader, and the 1.4.0 skills score the same.
+
+The demo at `site/public/review/aviation-data-1.5.0-demo.mp4` records the first row's
+conversation.
+
 ## Release 1.4.0 tool checks
 
 On December 14, 2026 UTC, after the server run for commit `0e848ed` deployed, direct

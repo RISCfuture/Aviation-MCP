@@ -28,9 +28,8 @@ As of November 9, 2026, [Claude's Aviation MCP connector](https://claude.ai/dire
 is published in Claude's directory under publisher Tim Morgan.
 
 [OpenAI's Aviation Data plugin](https://platform.openai.com/plugins/manage/plugin_asdk_app_6ae2f4b563f88191a52bfbeed9663e5b)
-version 1.2.0 is published in ChatGPT's plugin directory as of November 20, 2026. It
-replaced 1.1.0, which called the SF50-only `sf50_*` tools the server keeps as deprecated
-aliases. Codex lists it as `aviation-mcp@openai-curated-remote`.
+version 1.4.0 is published in ChatGPT's plugin directory as of December 17, 2026. Codex
+lists it as `aviation-mcp@openai-curated-remote`.
 
 Codex users can also install the plugin from this repository's marketplace:
 
@@ -76,6 +75,9 @@ skills.
    ```
 
 ## OpenAI
+
+ChatGPT offers only the tools of the portal's last scan. After deploying new or changed
+tools, use **Rescan** on the plugin's MCP tab, which publishes them at once.
 
 Upload `dist/plugins/aviation-mcp-openai-<version>.zip` at
 <https://platform.openai.com/plugins> using the verified publisher identity, then connect

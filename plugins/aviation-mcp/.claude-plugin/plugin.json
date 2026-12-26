@@ -1,6 +1,6 @@
 {
   "name": "aviation-mcp",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Query aviation data (most complete for the U.S.), worldwide terrain, flight calculations and aircraft performance with source cycles, provenance, and explicit coverage gaps.",
   "author": {
     "name": "Tim Morgan",
