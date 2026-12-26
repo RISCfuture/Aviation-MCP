@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aviation-mcp",
   "version": "1.4.0",
-  "description": "Query aviation data (most complete for the U.S.), worldwide terrain, flight calculations and Cirrus SF50 and SR22 performance with source cycles, provenance, and explicit coverage gaps.",
+  "description": "Query aviation data (most complete for the U.S.), worldwide terrain, flight calculations and aircraft performance with source cycles, provenance, and explicit coverage gaps.",
   "author": {
     "name": "Tim Morgan",
     "url": "https://aviation-mcp.org"
@@ -15,14 +15,14 @@
       "interface": {
         "displayName": "Aviation Data",
         "shortDescription": "Aviation data and terrain",
-        "longDescription": "Look up airports (most complete for the U.S.), runways, navigation, airspace, instrument procedures, obstacles, aircraft characteristics, aviation weather, and NOTAMs. Analyze worldwide Copernicus terrain and compute geographic distances and bearings. Work out magnetic variation, sunrise, sunset, twilight and U.S. regulatory night, runway wind components, density altitude and airspeed conversions, cold temperature altitude corrections, and holding pattern entries. Plan Cirrus SF50 Vision Jet and SR22 takeoffs, landings, climbs, and takeoff limits from current runway data and weather, with skills that combine them with NOTAMs, procedures, terrain, and obstacles. Results identify source cycles, units, altitude datums, provenance, and coverage gaps. No Aviation MCP account is required. For research and planning; not certified navigation, dispatch, or obstacle-clearance approval, and performance figures are not approved by the FAA, the aircraft manufacturer, or any supplement holder.",
+        "longDescription": "Look up airports (most complete for the U.S.), runways, navigation, airspace, instrument procedures, obstacles, aircraft characteristics, aviation weather, and NOTAMs. Analyze worldwide Copernicus terrain and compute geographic distances and bearings. Work out magnetic variation, sunrise, sunset, twilight and U.S. regulatory night, runway wind components, density altitude and airspeed conversions, cold temperature altitude corrections, and holding pattern entries. Plan takeoffs, landings, climbs, and takeoff limits for general aviation aircraft from the Cessna 152 to the Cirrus SF50 Vision Jet and light jets, from current runway data and weather, with skills that combine them with NOTAMs, procedures, terrain, and obstacles. Results identify source cycles, units, altitude datums, provenance, and coverage gaps. No Aviation MCP account is required. For research and planning; not certified navigation, dispatch, or obstacle-clearance approval, and performance figures are not approved by the FAA, the aircraft manufacturer, or any supplement holder.",
         "developerName": "Tim Morgan",
         "category": "Productivity",
         "capabilities": [
           "Airport and procedure lookup",
           "Weather and NOTAM queries",
           "Obstacle and terrain analysis",
-          "SF50 and SR22 performance planning",
+          "Aircraft performance planning",
           "Wind, density altitude and other flight calculations"
         ],
         "websiteURL": "https://aviation-mcp.org",

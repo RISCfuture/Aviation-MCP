@@ -4,6 +4,9 @@ import MCP
 import MeasurementKit
 
 extension PerformanceTools {
+  /// Stands in for the weight that a search for the weight ignores.
+  private static let unusedWeight = Measurement(value: 0, unit: UnitMass.pounds)
+
   /// The maximum takeoff weight, or the maximum temperature at a weight, for one runway end or
   /// every end of an airport.
   func takeoffLimits(_ arguments: ToolArguments, through interface: PerformanceInterface)
@@ -11,16 +14,18 @@ extension PerformanceTools {
   {
     let target = try LimitTarget(arguments)
     let aircraft = try PerformanceAircraft(
-      arguments, through: interface, requiringWeight: target == .temperature)
+      arguments, through: interface, in: catalog, requiringWeight: target == .temperature)
+    let choices = try aircraft.takeoffChoices(arguments)
+    let loadout = try aircraft.loadout(
+      arguments, phase: .takeoff, weight: aircraft.weight ?? Self.unusedWeight, choices: choices)
     let obstacle = try arguments.obstacle()
     let contamination = try PerformanceContamination.parse(arguments)
+    let minimumWeight = try arguments.number("minimum_weight_lb", range: aircraft.weightRangeLb)
+      .map { Measurement(value: $0, unit: UnitMass.pounds) }
     let site = try await site(arguments)
     let (runways, omitted) = try Self.limitRunways(arguments, site: site, obstacle: obstacle)
     let weather = try await surfaceWeather(
       arguments, airport: site.airport, needsTemperature: target == .weight)
-    let minimumWeightLb =
-      try arguments.number("minimum_weight_lb", range: aircraft.weightRangeLb)
-      ?? aircraft.lightestTakeoffWeight().converted(to: .pounds).value
     var figures = FigureEncoder(model: aircraft.model)
     let ignored = target == .weight ? ["weight_lb"] : ["temperature_c", "minimum_weight_lb"]
     let warnings =
@@ -28,27 +33,27 @@ extension PerformanceTools {
       + ignored.filter { arguments.values[$0] != nil }.map {
         "\($0) is ignored when solving for \(target.rawValue)."
       }
+    let search = TakeoffLimitSearch(
+      target: target, aircraft: aircraft, choices: choices, minimumWeight: minimumWeight)
     let results = try runways.map { runway in
-      let input = runway.input(contamination: contamination)
-      try PerformanceContamination.check(
-        contamination, aircraft: aircraft, runway: input, operation: .takeoff)
+      let input = runway.input()
       let conditions = weather.resolved.conditions(runwayHeadingDeg: runway.headingTrueDeg.value)
-      let search = TakeoffLimitSearch(
-        target: target, aircraft: aircraft, conditions: conditions, obstacle: obstacle,
-        minimumWeightLb: minimumWeightLb)
-      var inputs = try site.inputs(
-        runway: runway, weather: weather.resolved,
-        pressureAltitude: conditions.pressureAltitude(elevation: input.elevation))
-      inputs["contamination"] = PerformanceContamination.json(contamination)
+      var request = RunwayRequest(conditions: conditions, loadout: loadout, runway: input)
+      request.contamination = contamination
+      request.obstacle = obstacle
       var value: [String: MCP.Value] = [
-        "aircraft": aircraft.description().merging([
-          "flaps": .string(PerformanceCalculator.takeoffFlapSetting.argument)
-        ]),
-        "solve_for": .string(target.rawValue), "inputs": .object(inputs),
+        "aircraft": aircraft.description().merging(
+          aircraft.takeoffEcho(try? aircraft.aircraft.choices(for: .takeoff, given: choices))),
+        "solve_for": .string(target.rawValue),
+        "inputs": .object(
+          try site.inputs(
+            runway: runway, weather: weather.resolved,
+            pressureAltitude: conditions.pressureAltitude(elevation: input.elevation),
+            contamination: contamination)),
         "wind_components": PerformanceJSON.windComponents(input, conditions: conditions),
         "disclaimers": .array(aircraft.disclaimers.map(MCP.Value.string))
       ]
-      value.merge(try search.limit(runway: input, figures: &figures)) { $1 }
+      value.merge(search.limit(request, figures: &figures)) { $1 }
       return MCP.Value.object(value)
     }
     return Self.result(
@@ -104,86 +109,111 @@ enum LimitTarget: String {
   }
 }
 
-/// A takeoff limit search at fixed conditions, run for one runway end at a time.
+/// A takeoff limit search, run for one runway end at a time.
 struct TakeoffLimitSearch {
-  private static let constraints: [BindingConstraint: String] = [
-    .fieldLength: "A takeoff distance exceeds what the runway declares available.",
-    .AFMData: "The AFM data gives no figure beyond this point.",
-    .obstacleClearance: "The takeoff climb gradient falls short of what the obstacle requires.",
-    .goAroundClimbGradient: "The aircraft cannot meet the AFM go-around climb gradient.",
-    .structuralLimit: "The structural maximum takeoff weight.",
-    .temperatureLimit: "The AFM maximum operating temperature.",
-    .windLimit: "The tailwind component exceeds the AFM limit.",
-    .elevationLimit: "The airport elevation lies outside the range the AFM approves."
-  ]
-
   let target: LimitTarget
   let aircraft: PerformanceAircraft
-  let conditions: Conditions
-  let obstacle: Obstacle?
-  let minimumWeightLb: Double
-
-  private var calculator: PerformanceCalculator { .init(settings: aircraft.settings) }
+  let choices: Choices
+  /// The lightest weight a weight search considers, or `nil` for the lightest the manual's takeoff
+  /// tables cover.
+  let minimumWeight: Measurement<UnitMass>?
 
   /// The limit for one runway end and the constraint that sets it.
-  func limit(runway: RunwayInput, figures: inout FigureEncoder) throws -> [String: MCP.Value] {
+  func limit(_ request: RunwayRequest, figures: inout FigureEncoder) -> [String: MCP.Value] {
     switch target {
-    case .weight: try maximumWeight(runway: runway, figures: &figures)
-    case .temperature: try maximumTemperature(runway: runway, figures: &figures)
+    case .weight: maximumWeight(request, figures: &figures)
+    case .temperature: maximumTemperature(request, figures: &figures)
     }
   }
 
-  private func maximumWeight(runway: RunwayInput, figures: inout FigureEncoder) throws
+  private func maximumWeight(_ request: RunwayRequest, figures: inout FigureEncoder)
     -> [String: MCP.Value]
   {
-    let search = try calculator.maxTakeoffWeight(
-      conditions: conditions, runway: runway, obstacle: obstacle,
-      minimumWeight: Measurement(value: minimumWeightLb, unit: .pounds))
-    if search.limit == nil {
+    let search = aircraft.calculator.maxTakeoffWeight(request, minimumWeight: minimumWeight)
+    if search.limit == nil, search.questions.isEmpty {
+      let floor = search.range.map {
+        Measurement(value: $0.lowerBound, unit: search.unit).converted(to: .pounds).value
+      }
       figures.warn(
-        "Runway \(runway.name): no takeoff weight from \(Int(minimumWeightLb)) lb up satisfies "
-          + "the constraints.")
+        "Runway \(request.runway.name): no takeoff weight"
+          + (floor.map { " from \(Int($0.rounded())) lb up" } ?? "")
+          + " satisfies the constraints.")
     }
     return Self.fields(
-      search, key: "max_takeoff_weight_lb", runway: runway, figures: &figures
-    ) { $0.converted(to: .pounds).value }
+      search, key: "max_takeoff_weight_lb", runway: request.runway, in: .pounds, figures: &figures)
   }
 
-  private func maximumTemperature(runway: RunwayInput, figures: inout FigureEncoder) throws
+  private func maximumTemperature(_ request: RunwayRequest, figures: inout FigureEncoder)
     -> [String: MCP.Value]
   {
-    let weight = aircraft.weight ?? Measurement(value: 0, unit: .pounds)
-    guard weight <= aircraft.limitations.maxTakeoffWeight else {
+    if let maximum = aircraft.limitations.maxTakeoffWeight(choices: choices),
+      request.loadout.weight > maximum
+    {
       figures.warn(
-        "Runway \(runway.name): weight_lb exceeds the structural maximum takeoff weight.")
+        "Runway \(request.runway.name): weight_lb exceeds the structural maximum takeoff weight.")
       return [
-        "max_temperature_c": .null, "binding_constraint": "structural_limit",
-        "binding_constraint_description": .string(Self.constraints[.structuralLimit] ?? ""),
+        "max_temperature_c": .null,
+        "binding_constraint": .string(BindingConstraint.structuralLimit.rawValue),
+        "binding_constraint_description": .string(
+          BindingConstraint.structuralLimit.explanation),
         "relies_on_offscale_data": false
       ]
     }
-    let search = try calculator.maxTakeoffTemperature(
-      conditions: conditions, weight: weight, runway: runway, obstacle: obstacle)
-    if search.limit == nil {
+    let search = aircraft.calculator.maxTakeoffTemperature(request)
+    if search.limit == nil, search.questions.isEmpty {
       figures.warn(
-        "Runway \(runway.name): no temperature in the AFM range permits a takeoff at weight_lb."
-      )
+        "Runway \(request.runway.name): no temperature the manual covers permits a takeoff at "
+          + "weight_lb.")
     }
-    return Self.fields(search, key: "max_temperature_c", runway: runway, figures: &figures) {
-      $0.converted(to: .celsius).value
-    }
+    return Self.fields(
+      search, key: "max_temperature_c", runway: request.runway, in: .celsius, figures: &figures)
   }
 
   private static func fields<UnitType: Dimension & Sendable>(
-    _ search: LimitSearchResult<UnitType>, key: String, runway: RunwayInput,
-    figures: inout FigureEncoder, value: (Measurement<UnitType>) -> Double
+    _ search: LimitSearchResult<UnitType>, key: String, runway: RunwayInput, in unit: UnitType,
+    figures: inout FigureEncoder
   ) -> [String: MCP.Value] {
     if search.reliesOnOffscaleData { figures.noteOffscale("Runway \(runway.name) \(key)") }
-    return [
-      key: search.limit.map { .double(value($0).rounded()) } ?? .null,
-      "binding_constraint": .string(search.bindingConstraint.rawValue),
-      "binding_constraint_description": .string(constraints[search.bindingConstraint] ?? ""),
-      "relies_on_offscale_data": .bool(search.reliesOnOffscaleData)
+    figures.ask(search.questions)
+    if search.isNonMonotonic {
+      figures.warn(
+        "Runway \(runway.name): some values below \(key) don't satisfy the constraints; check the "
+          + "one you plan to use with takeoff_performance.")
+    }
+    var fields: [String: MCP.Value] = [
+      key: search.limit.map { .double(FigureEncoder.Rounding.down($0.converted(to: unit).value)) }
+        ?? .null,
+      "binding_constraint": (search.bindingConstraint?.rawValue).map(MCP.Value.string) ?? .null,
+      "relies_on_offscale_data": .bool(search.reliesOnOffscaleData),
+      "is_non_monotonic": .bool(search.isNonMonotonic),
+      "notes": PerformanceJSON.notes(search.notes)
     ]
+    fields["data_statuses"] = PerformanceJSON.statuses(search.statuses)
+    fields["binding_constraint_description"] = (search.bindingConstraint?.explanation).map(
+      MCP.Value.string)
+    fields["binding_limit"] = search.limitName.map(MCP.Value.string)
+    fields["questions"] = PerformanceJSON.questions(search.questions)
+    return fields
+  }
+}
+
+extension BindingConstraint {
+  /// What the constraint means, as results explain it.
+  fileprivate var explanation: String {
+    switch self {
+    case .fieldLength: "A takeoff length exceeds what the runway declares available."
+    case .AFMData: "The manual gives no figure beyond this point."
+    case .obstacleClearance:
+      "The takeoff climb gradient falls short of what the obstacle requires."
+    case .goAroundClimbGradient: "The aircraft cannot meet the manual's go-around climb gradient."
+    case .structuralLimit: "The structural maximum takeoff weight."
+    case .temperatureLimit: "The manual's operating temperature limit."
+    case .windLimit: "The wind exceeds the manual's limit."
+    case .elevationLimit: "The airport elevation lies outside the range the manual approves."
+    case .accelerateStop: "The accelerate-stop distance exceeds what the runway declares available."
+    case .climbLimitWeight: "The manual's climb-limited weight."
+    case .brakeEnergyLimitWeight: "The manual's brake-energy-limited weight."
+    case .operatingLimit: "An operating limit of the manual."
+    }
   }
 }

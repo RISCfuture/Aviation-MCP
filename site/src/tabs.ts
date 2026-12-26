@@ -61,7 +61,9 @@ function enhanceTabs(container: HTMLElement) {
 
   const linked = () => tabs.findIndex((tab) => tab.hash === location.hash);
   window.addEventListener("hashchange", () => {
-    if (linked() >= 0) show(linked());
+    if (linked() < 0) return;
+    show(linked());
+    panels[linked()]?.scrollIntoView();
   });
   show(Math.max(linked(), 0));
 }

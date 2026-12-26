@@ -3,8 +3,9 @@
 This plugin connects Claude or ChatGPT to [Aviation MCP](https://aviation-mcp.org), a
 public, read-only MCP server for aviation data from official and community sources, most complete for the U.S.: airports, runways,
 navigation, airspace, instrument procedures, obstacles, aircraft characteristics, weather
-and NOTAMs. It also covers worldwide Copernicus terrain and Cirrus SF50 Vision Jet and SR22
-takeoff, landing, climb and takeoff-limit calculations. Every result names its source cycles,
+and NOTAMs. It also covers worldwide Copernicus terrain and takeoff, landing, climb and
+takeoff-limit calculations for
+[these aircraft](https://github.com/RISCfuture/Aviation-MCP/blob/main/docs/aircraft.md). Every result names its source cycles,
 provenance and coverage gaps. No account is needed.
 
 ## Contents

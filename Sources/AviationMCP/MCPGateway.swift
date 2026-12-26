@@ -32,10 +32,11 @@ struct MCPGateway: Sendable {
     when it has not been refreshed within its threshold; official data is expired after its \
     effective period. A source with no data at all is reported as unavailable with the reason. \
     Error text begins with the error code. \
-    The takeoff, landing, climb and takeoff-limit tools are pre-flight planning aids for the \
-    Cirrus SF50 and SR22, not approved performance data; each takes an aircraft object whose \
-    type selects the aircraft; the sf50_* tools are deprecated aliases of them. Not for \
-    operational navigation.
+    The takeoff, landing, climb and takeoff-limit tools are pre-flight planning aids, not \
+    approved performance data; each takes an aircraft object whose type is one aircraft_catalog \
+    lists. When a result has questions, ask the user, then call again with their choice in \
+    options. Show a figure's notes with the figure, above all when it has no correction for the \
+    runway condition. The sf50_* tools are deprecated aliases. Not for operational navigation.
     """
 
   let origins: [String]

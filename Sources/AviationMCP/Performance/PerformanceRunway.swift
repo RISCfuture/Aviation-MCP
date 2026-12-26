@@ -257,8 +257,8 @@ struct ResolvedRunway: Sendable {
     return length.map { Sourced($0, .nasr, note: "runway length; no \(label) is published") }
   }
 
-  /// The runway as the performance models read it, with any contamination.
-  func input(contamination: Contamination? = nil) -> RunwayInput {
+  /// The runway as the performance calculator reads it.
+  func input() -> RunwayInput {
     let distances = [takeoffRunFt, takeoffDistanceFt, landingDistanceFt].compactMap(\.?.value)
     func feet(_ value: Sourced<Double>?) -> Measurement<UnitLength>? {
       value.map { Measurement(value: $0.value, unit: .feet) }
@@ -274,7 +274,7 @@ struct ResolvedRunway: Sendable {
       recordedSurfaceType: surface.origin == .assumed
         ? nil : SurfaceType(rawValue: surface.value),
       hasKnownGradient: slopePercent.origin != .assumed,
-      notam: PerformanceContamination.notam(contamination),
+      notam: nil,
       airportVariation: Measurement(value: magneticVariationDeg, unit: .degrees))
   }
 

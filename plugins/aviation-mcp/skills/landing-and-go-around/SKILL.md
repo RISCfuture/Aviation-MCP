@@ -1,6 +1,6 @@
 ---
 name: landing-and-go-around
-description: Assess a Cirrus SF50 Vision Jet or SR22 landing and whether a go-around, balked landing or missed approach is possible — landing distance against LDA, runway contamination and RwyCC (SF50) or wet grass (SR22), Vref and the AFM go-around climb gradient (SF50) or the POH balked landing climb (SR22), and the missed-approach climb versus the required gradient, terrain and obstacles for each approach. Use for questions like "is a go-around possible from KASE runway 15 tomorrow at 2pm?", SF50 landing distance on a wet or snowy runway, "how far do I roll landing my SR22 on wet grass?", "can my SR22 make the missed-approach climb gradient?", or whether the SF50 can make a missed-approach climb gradient. Combines landing_performance, find_procedures, get_procedure, climb_profile, query_terrain and query_obstacles.
+description: Assess a landing in any aircraft aircraft_catalog lists and whether a go-around, balked landing or missed approach is possible — landing distance against LDA, runway contamination and RwyCC, Vref or approach speed, the manual's go-around or balked landing climb where it has one, and the missed-approach climb versus the required gradient, terrain and obstacles for each approach. Use for questions like "is a go-around possible from KASE runway 15 tomorrow at 2pm?", SF50 landing distance on a wet or snowy runway, "how far do I roll landing my SR22 on wet grass?", "can my SR22 make the missed-approach climb gradient?", or whether the SF50 can make a missed-approach climb gradient. Combines landing_performance, find_procedures, get_procedure, climb_profile, query_terrain and query_obstacles.
 ---
 
 # Landing and go-around
@@ -13,31 +13,28 @@ description: Assess a Cirrus SF50 Vision Jet or SR22 landing and whether a go-ar
 - Never invent, estimate or interpolate a figure the tools did not return. If something is
   missing, name it and the input that would supply it.
 - Pass through every non-`value` status (`uncertain`, `offscale_high`, `offscale_low`,
-  `not_available`, `not_authorized`, `invalid`), every warning and any `partial`
-  completeness. Never replace them with a guess.
+  `not_available`, `not_authorized`, `choice_required`, `invalid`) with its `reason`, every
+  warning and any `partial` completeness. Never replace them with a guess.
+- Show a figure's notes with the figure. One that says a correction for the runway condition
+  is missing means the figure is for a dry runway, which is unsafe to use without that warning.
 - List every input with its source and time: `nasr`, `metar`, `taf`, `open_meteo`,
   `override`, `isa` or `assumed`, plus NOTAM numbers and data cycles.
 
 ## Inputs to collect
 
-- `aircraft`, an object chosen by `type` (ask if unknown; never assume):
-  - SF50: `{"type": "sf50", "generation": "g2"}`, with `generation` one of `g1`, `g2`,
-    `g2_updated_thrust`, `g2_plus` or `g3`.
-  - SR22 (pre-G3 wing): `{"type": "sr22", "hartzell_propeller": false,
-    "turbonormalized": false}`. Ask whether the aircraft has the Hartzell composite
-    propeller supplement and the Tornado Alley turbonormalizing supplement; both are
-    required.
+- `aircraft`; ask if unknown, never assume. Take the type and configuration from
+  `aircraft_catalog` as takeoff-planning describes under "Choosing the aircraft".
 - The **landing** weight (`weight_lb`), not the takeoff weight. The tool refuses weights
   above the aircraft's maximum.
 - `airport`, `runway` and the arrival time, converted by performance-weather-for-time.
-- `flaps`: `100` by default. The SR22 has only `100`. The SF50 also takes `50` and `up`,
-  and `50_ice` or `up_ice` when ice protection is on. Any other setting is refused with
-  `invalid_argument`.
+- `flaps`: one of the settings in the manual's landing figures. An unknown one is refused with
+  the list. Add `_ice`, as in `50_ice`, with ice on the airframe or ice protection on, where the
+  manual has such figures. Without `flaps`, the result asks for one if there are several; the
+  SF50 and SR22's older aircraft objects default to `100`.
 - NOTAM inputs from notams-to-performance-inputs: `available_landing_distance_ft`,
-  `contamination`, `contamination_depth_in`, `rwycc`. The SF50 takes every contamination
-  type. The SR22 takes only wet grass: `contamination: "wet"` with `surface: "turf"`.
-- `vref_additive_kt`, only for an aircraft with a Vref (the SF50). It is refused without
-  one.
+  `contamination`, `contamination_depth_in`, `rwycc`. Pass what is reported even if the manual
+  may not cover it: the notes then say which figures have no correction for it.
+- `vref_additive_kt`, only for an aircraft with a Vref. It is refused without one.
 
 ## Steps
 
@@ -49,16 +46,18 @@ description: Assess a Cirrus SF50 Vision Jet or SR22 landing and whether a go-ar
    ```
 
    Read `landing_run_ft`, `landing_distance_ft` (from 50 ft), the breakdowns and
-   `runway_margins.landing_distance`, and the outputs the aircraft's `capabilities` give:
-   - SF50 (`vref`, `go_around_climb_gradient`): `vref_kt` and
-     `meets_go_around_climb_gradient`. That field is the AFM go-around gradient check at
-     these conditions. If it is false or not a `value`, say a go-around is not established
-     by the AFM data, and continue only to show the missed-approach picture.
-   - SR22 (`balked_landing_climb`): `balked_landing_climb_gradient_ft_per_nm` and
-     `balked_landing_climb_rate_ft_per_min`, the POH balked landing climb at these
-     conditions. Use them in place of the go-around check. The SR22 POH has no Vref and
-     no go-around gradient check: `vref_kt` and `meets_go_around_climb_gradient` are
-     listed in `unavailable_outputs` and absent. Never supply a Vref.
+   `runway_margins`, or `landing_field_length_ft` for a jet that gives it, and what else the
+   aircraft's data has:
+   - `vref_kt` or `approach_speed_kt`. Never supply a speed the result lacks.
+   - `meets_go_around_climb_gradient`, the manual's go-around gradient check at these
+     conditions. False means it is not met. Without a value it is **not published** for this
+     flap setting or ice condition, which is not a "no": say a go-around is not established by
+     the manual, and continue to show the missed-approach picture.
+   - `balked_landing_climb_gradient_ft_per_nm` and `balked_landing_climb_rate_ft_per_min`, the
+     manual's go-around or balked landing climb. Use them where there is no gradient check.
+   Anything the data does not have is absent and listed in `unavailable_outputs`.
+   A length without a value for a runway condition code means the manual publishes none for that
+   code. Never put the dry figure in its place.
 2. **Approaches.** Call `find_procedures` with `airport` and `procedure_type: "approach"`.
    Call it without `runway` as well: circling approaches list no runway (`runways: []`,
    `landing: "circle_to_land"`), yet they may be how you reach runway 15. If the result
@@ -80,12 +79,12 @@ description: Assess a Cirrus SF50 Vision Jet or SR22 landing and whether a go-ar
 6. **Climb.** Call `climb_profile` with the landing weight, `airport`, `runway`,
    `time`, `course_true_deg` (the initial missed-approach course in true) and
    `top_altitude_ft` (the highest missed-approach altitude constraint, usually the hold).
-   - The tool has no go-around configuration. The `takeoff` schedule (SF50 91 KIAS) is the
-     closest proxy for the initial climb; the SF50's `enroute_obstacle` (120 KIAS) applies
-     later. The SR22 has `takeoff` and `enroute` schedules only. Say which you used.
-   - For the SR22, compare the balked landing climb from step 1 with the required
+   - The tool has no go-around configuration. The `takeoff` schedule is the closest proxy for
+     the initial climb, or `enroute` where the manual has no takeoff climb; the SF50's
+     `enroute_obstacle` applies later. Say which you used.
+   - Compare the balked landing climb from step 1, where there is one, with the required
      gradient as well.
-   - Use `schedules.takeoff.minimum_ground_gradient_ft_per_nm`. A headwind on the
+   - Use that schedule's `minimum_ground_gradient_ft_per_nm`. A headwind on the
      missed-approach course raises the ground gradient; a tailwind lowers it. The `levels`
      array gives gradients per 1,000 ft if the requirement applies only up to an altitude.
    - `bands_without_gradient` and non-`value` statuses mean the manual's data does not cover
@@ -122,9 +121,8 @@ go-around safe or certified.
 
 ## Answer format
 
-1. Landing: landing distance against LDA with margin, contamination effect, and for the
-   SF50 Vref and the AFM go-around check, or for the SR22 the balked landing climb
-   gradient and rate. Note any `unavailable_outputs`.
+1. Landing: landing distance against LDA with margin, contamination effect, the approach
+   speed, and the go-around check or balked landing climb. Note any `unavailable_outputs`.
 2. The per-approach verdict table.
 3. Inputs with origin and time; NOTAMs applied and uncertain.
 4. The disclaimers from the results, including the manuals' configuration notes, and the

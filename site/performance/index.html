@@ -8,7 +8,7 @@
     <meta name="robots" content="noindex" />
     <meta
       name="description"
-      content="The Aviation MCP performance tools for the Cirrus SF50 Vision Jet and the Cirrus SR22, with example questions."
+      content="The aircraft the Aviation MCP performance tools cover, what their figures mean, and example questions."
     />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.ts"></script>
     <script type="module" src="/src/tabs.ts"></script>
+    <script type="module" src="/src/aircraft-finder.ts"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -61,9 +62,138 @@
         <h1 id="performance-title">Aircraft<br /><em>performance tools</em></h1>
         <p class="section-deck showcase-deck">
           Four tools calculate takeoff, landing, climb and takeoff limits from
-          current runway data and weather. Each takes an
-          <code>aircraft</code> object, and each result says which manuals its
-          figures come from and which outputs those manuals don’t cover.
+          current runway data and weather, for
+          <!-- aircraft-count -->
+          aircraft types. A fifth, <code>aircraft_catalog</code>, lists each
+          type’s manuals, options, inputs and limits.
+        </p>
+
+        <nav class="page-contents" aria-label="On this page">
+          <a class="contents-link" href="#aircraft">Find your aircraft</a
+          ><a class="contents-link" href="#figures">What the figures mean</a
+          ><a class="contents-link" href="#gaps">What isn’t covered</a
+          ><a class="contents-link" href="#examples">Example questions</a>
+        </nav>
+
+        <section
+          class="reference aircraft-finder"
+          id="aircraft"
+          aria-labelledby="aircraft-title"
+        >
+          <h2 id="aircraft-title">Find your <em>aircraft</em></h2>
+          <form class="aircraft-search" role="search" hidden>
+            <label for="aircraft-query">Name, model or type</label>
+            <input
+              id="aircraft-query"
+              type="search"
+              placeholder="172S, Warrior, TBM 930"
+              autocomplete="off"
+              spellcheck="false"
+            />
+          </form>
+          <p class="aircraft-status" role="status">
+            <!-- aircraft-count -->
+            aircraft types
+          </p>
+          <div class="aircraft-index">
+            <!-- aircraft-list -->
+          </div>
+          <p class="aircraft-none" hidden>
+            No supported aircraft matches. Try a shorter name, such as
+            <q>PA-28</q>. An aircraft that isn’t listed has no figures here, and
+            a similar one is no substitute.
+          </p>
+        </section>
+
+        <section class="reference" id="figures" aria-labelledby="figures-title">
+          <h2 id="figures-title">What each <em>figure means</em></h2>
+          <dl class="figure-guide">
+            <dt>Run and distance</dt>
+            <dd>
+              The run is on the ground. The distance also clears, or starts
+              from, the manual’s screen height, usually 50 ft. The breakdown
+              shows the manual’s figure and each correction after it.
+            </dd>
+            <dt>Field length</dt>
+            <dd>
+              Given in place of a distance, or beside it, by some jets. It
+              already includes the margins the manual describes.
+            </dd>
+            <dt>Climb gradient and rate</dt>
+            <dd>
+              In still air, at the weight given. The climb profile also gives
+              the gradient over the ground along a course.
+            </dd>
+            <dt>Vref and approach speed</dt>
+            <dd>
+              The manual’s speed for the landing, with your additive if you give
+              one.
+            </dd>
+            <dt>Go-around climb</dt>
+            <dd>
+              Whether the manual’s go-around gradient is met, or its go-around
+              or balked landing climb. No answer means the manual publishes
+              none, not that the climb is impossible.
+            </dd>
+            <dt>Takeoff limits</dt>
+            <dd>
+              The highest weight or temperature that meets every constraint the
+              manual has figures for, and the constraint that sets it.
+            </dd>
+            <dt><code>read_from</code></dt>
+            <dd>
+              <code>table</code> is interpolated from the manual’s table.
+              <code>equation</code> comes from an equation fitted to it, which
+              can extrapolate. Its uncertainty is one standard deviation and
+              grows beyond the table.
+            </dd>
+            <dt><code>data_statuses</code></dt>
+            <dd>
+              Only where the source has a reservation about the figure, such as
+              <code>advisory</code>, <code>estimated</code> or
+              <code>unverified</code>.
+            </dd>
+            <dt><code>notes</code> and <code>reason</code></dt>
+            <dd>
+              Notes qualify a figure and belong with it. A reason says why there
+              is no figure.
+            </dd>
+            <dt><code>questions</code></dt>
+            <dd>
+              A choice the figures wait for, such as the flap setting, with the
+              values to choose from. Answer it in <code>options</code>.
+            </dd>
+          </dl>
+        </section>
+
+        <section class="reference" id="gaps" aria-labelledby="gaps-title">
+          <h2 id="gaps-title">What isn’t <em>covered</em></h2>
+          <ul class="gap-list">
+            <li>
+              Anything a manual leaves out. Each result lists the outputs its
+              aircraft has no figures for under
+              <code>unavailable_outputs</code>.
+            </li>
+            <li>
+              Contaminated runways, where the manual has no correction. The
+              result has no figure, or a dry-runway figure with a warning that
+              must stay with it.
+            </li>
+            <li>Gusts. The steady wind is used, and the gust is a warning.</li>
+            <li>
+              Cruise, descent, weight and balance, and climb after an engine
+              failure where the manual’s figures assume every engine.
+            </li>
+            <li>
+              Obstacles, for an aircraft without a takeoff climb gradient.
+            </li>
+          </ul>
+        </section>
+
+        <h2 class="examples-title" id="examples">Example <em>questions</em></h2>
+        <p class="setup-note examples-note">
+          Two aircraft worked through. The same questions work for any aircraft
+          above.
         </p>
         <div class="aircraft-tabs" data-tabs>
           <nav class="tab-list" aria-label="Aircraft">
@@ -77,17 +207,23 @@
               <div>
                 <span class="label">Aircraft object</span>
                 <code class="aircraft-object"
-                  >{"type": "sf50", "generation": "g2_plus"}</code
+                  >{"type": "sf50", "configuration": "g2+"}</code
                 >
               </div>
               <dl>
+                <dt><code>configuration</code></dt>
+                <dd>
+                  <code>g1</code>, <code>g2</code> or <code>g2+</code>. The G2+,
+                  the G3 and a G2 with SB5X-72-01 all use <code>g2+</code>, the
+                  Updated Thrust Schedule supplement (31452-111) over the G2
+                  AFM.
+                </dd>
                 <dt><code>generation</code></dt>
                 <dd>
+                  The older way to name an SF50, which still works:
                   <code>g1</code>, <code>g2</code>,
-                  <code>g2_updated_thrust</code> (a G2 with SB5X-72-01),
-                  <code>g2_plus</code> or <code>g3</code>. The G2+, G3 and
-                  updated G2 use the Updated Thrust Schedule supplement
-                  (31452-111) over the G2 AFM.
+                  <code>g2_updated_thrust</code>, <code>g2_plus</code> or
+                  <code>g3</code>.
                 </dd>
               </dl>
             </div>
@@ -97,16 +233,15 @@
                 <p>
                   Vref, the go-around climb gradient check, contaminated-runway
                   landings (wet, water or slush, slush or wet snow, dry snow,
-                  compact snow and RwyCC), ice protection, and the
-                  enroute-obstacle climb.
+                  compact snow and RwyCC), ice protection, the enroute-obstacle
+                  climb, and time, fuel and distance to climb.
                 </p>
               </div>
               <div>
                 <span class="label">Not in the AFM</span>
                 <p>
-                  Balked landing climb, time, fuel and distance to climb, and
-                  the air conditioner and wet grass corrections. Results list
-                  these under <code>unavailable_outputs</code>.
+                  Balked landing climb, takeoffs from a contaminated runway, and
+                  the air conditioner and wet grass corrections.
                 </p>
               </div>
             </div>
@@ -173,7 +308,7 @@
               </article>
               <article class="tool-row" aria-labelledby="sf50-climb-title">
                 <div class="tool-info">
-                  <span class="number">03 / Five climb schedules</span>
+                  <span class="number">03 / Six climb schedules</span>
                   <h3 id="sf50-climb-title">Climb profile</h3>
                   <p>
                     Gradient and rate by altitude for the takeoff, enroute
@@ -248,47 +383,48 @@
               <div>
                 <span class="label">Aircraft object</span>
                 <code class="aircraft-object"
-                  >{"type": "sr22", "hartzell_propeller": false,
-                  "turbonormalized": true}</code
+                  >{"type": "sr22", "configuration": "poh+tornado-alley"}</code
                 >
               </div>
               <dl>
-                <dt><code>hartzell_propeller</code></dt>
+                <dt><code>configuration</code></dt>
                 <dd>
-                  The Hartzell composite propeller (POH supplement 13772-129).
-                  Its enroute climb tables replace the POH’s.
+                  <code>poh</code>, with <code>+hartzell</code> for the Hartzell
+                  composite propeller (POH supplement 13772-129) and
+                  <code>+tornado-alley</code> for the Tornado Alley
+                  turbonormalizing system (STC SA10588SC).
+                  <code>aircraft_catalog</code> lists the others.
                 </dd>
-                <dt><code>turbonormalized</code></dt>
+                <dt>
+                  <code>hartzell_propeller</code> and
+                  <code>turbonormalized</code>
+                </dt>
                 <dd>
-                  The Tornado Alley turbonormalizing system (STC SA10588SC). It
-                  raises the ceiling to 25,000 ft and adds lean-of-peak climb
-                  figures. Takeoff stays limited to 10,000 ft.
+                  The older way to name an SR22’s equipment, which still works.
+                  Both are required.
                 </dd>
               </dl>
             </div>
             <p class="setup-note">
-              Both options are required. The figures are for the pre-G3 wing POH
-              (13772-001), and results carry the supplements’ notes, including
-              that no document covers both supplements together.
+              These configurations are for the pre-G3 wing POH (13772-001).
+              Results carry the supplements’ notes.
             </p>
             <div class="coverage-note capability-note">
               <div>
                 <span class="label">In the POH</span>
                 <p>
-                  Balked landing climb, time, fuel and distance to climb (lean
-                  of peak too when turbonormalized), the wet grass correction
-                  for takeoff and landing, and the air conditioner correction
-                  for takeoff.
+                  Vref, balked landing climb, time, fuel and distance to climb
+                  (lean of peak too when turbonormalized), the wet grass
+                  correction for takeoff and landing, and the air conditioner
+                  correction for takeoff.
                 </p>
               </div>
               <div>
                 <span class="label">Not in the POH</span>
                 <p>
-                  Vref, the go-around gradient check, contaminated-runway data
-                  other than wet grass, ice protection, and the enroute-obstacle
-                  climb. Results list these under
-                  <code>unavailable_outputs</code>, and contamination other than
-                  wet grass is refused.
+                  The go-around gradient check, contaminated-runway data other
+                  than wet grass, ice protection, and the enroute-obstacle
+                  climb.
                 </p>
               </div>
             </div>
@@ -300,7 +436,6 @@
                   <p>
                     Ground roll and distance over a 50 ft obstacle, with the
                     slope, grass, wet grass and air conditioner corrections.
-                    Above 10,000 ft the POH does not authorize a takeoff.
                   </p>
                   <code>takeoff_performance</code>
                 </div>
@@ -361,8 +496,7 @@
                   <p>
                     Gradient and rate by altitude in the forecast winds aloft,
                     with the time, fuel and distance to climb. These leave out
-                    the POH’s start, taxi and takeoff fuel and its hot-day
-                    addition, and say so.
+                    the POH’s start, taxi and takeoff fuel, and say so.
                   </p>
                   <code>climb_profile</code>
                 </div>
@@ -420,14 +554,13 @@
         </div>
         <div class="coverage-note">
           <p>
-            Figures come from digitized manual tables, or from regression
-            equations fitted to them that extrapolate with an uncertainty.
-            Anything the tables don’t cover is reported, not estimated.
+            Figures come from digitized manual tables, or from equations fitted
+            to them. Anything they don’t cover is reported, not estimated.
           </p>
           <p class="operational-note">
             For pre-flight planning only, not for cockpit use. These figures are
-            not approved by the FAA or by Cirrus Aircraft; verify them with the
-            aircraft’s flight manual.
+            not approved by the FAA or by any aircraft manufacturer; verify them
+            with the aircraft’s flight manual.
           </p>
         </div>
       </section>

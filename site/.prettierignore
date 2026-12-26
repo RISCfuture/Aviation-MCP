@@ -6,3 +6,4 @@ pnpm-lock.yaml
 test-results
 playwright-report
 public/coverage
+src/aircraft.json
