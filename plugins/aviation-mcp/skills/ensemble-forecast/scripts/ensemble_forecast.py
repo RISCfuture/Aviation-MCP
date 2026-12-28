@@ -83,6 +83,23 @@ def split(start, end, step, zone):
     return periods
 
 
+def daily(start, end, hours, zone):
+    """Takes the same local hours of every day, cut to the window."""
+    first, last = hours
+    day = start.astimezone(zone).replace(tzinfo=None, minute=0, second=0, microsecond=0)
+    day = day.replace(hour=0)
+    periods = []
+    while day.replace(tzinfo=zone) < end:
+        begin, until = (
+            (day + timedelta(hours=hour)).replace(tzinfo=zone).astimezone(timezone.utc)
+            for hour in (first, last)
+        )
+        if max(begin, start) < min(until, end):
+            periods.append((max(begin, start), min(until, end)))
+        day += timedelta(days=1)
+    return periods
+
+
 def percentile(ordered, fraction):
     position = fraction * (len(ordered) - 1)
     low = math.floor(position)
@@ -125,6 +142,7 @@ def summarize(hourly, start, end, thresholds):
         if name in thresholds:
             reaching = sum(value >= thresholds[name] for value in values)
             figure["threshold"] = thresholds[name]
+            figure["runs_at_or_above_threshold"] = reaching
             figure["share_at_or_above_threshold"] = round(reaching / len(values), 2)
         figures[name] = figure
     return figures
@@ -170,7 +188,9 @@ def spread(figure, places=0):
 
 
 def share(figure):
-    return f"{figure['share_at_or_above_threshold']:.0%}" if figure else "-"
+    if not figure:
+        return "-"
+    return f"{figure['runs_at_or_above_threshold']} of {figure['members']}"
 
 
 def table(record, zone, gust_limit, precipitation_limit):
@@ -215,6 +235,16 @@ def instant(text):
     return value
 
 
+def daily_hours(text):
+    try:
+        first, last = (int(part) for part in text.split("-"))
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"{text} is not like 08-17") from error
+    if not 0 <= first < last <= 24:
+        raise argparse.ArgumentTypeError(f"{text} must rise within 00-24")
+    return first, last
+
+
 def time_zone(name):
     try:
         return ZoneInfo(name)
@@ -256,6 +286,11 @@ def arguments(argv):
         default=6,
         help="hours per period, split at local clock times; 0 treats the window as one period",
     )
+    parser.add_argument(
+        "--hours",
+        type=daily_hours,
+        help="one period per day for these local hours, such as 08-17; replaces --step",
+    )
     parser.add_argument("--models", default="gefs", help="gefs, ecmwf or gefs,ecmwf")
     parser.add_argument(
         "--gust", type=float, default=25, help="gust threshold in knots"
@@ -295,7 +330,12 @@ def main(argv=None):
     options = arguments(argv)
     now = datetime.now(timezone.utc)
     start, end = window(options, now)
-    periods = split(start, end, options.step, options.zone)
+    if options.hours:
+        periods = daily(start, end, options.hours, options.zone)
+        if not periods:
+            raise ForecastError("The window holds none of those --hours.")
+    else:
+        periods = split(start, end, options.step, options.zone)
     thresholds = {
         "wind_gust_max_kt": options.gust,
         "precipitation_total_mm": options.precip,
@@ -318,8 +358,8 @@ def main(argv=None):
         for record in records:
             print(f"\n{table(record, options.zone, options.gust, options.precip)}")
         print(
-            "\nShares are uncalibrated counts of runs, not probabilities. No ceiling, visibility or "
-            "icing.\nPlanning aid only. Weather data by Open-Meteo (https://open-meteo.com/), "
+            "\nCounts of runs are uncalibrated, not probabilities. No ceiling, visibility, "
+            "icing or wind direction.\nPlanning aid only. Weather data by Open-Meteo (https://open-meteo.com/), "
             "CC BY 4.0, summarized here."
         )
     for failure in failures:

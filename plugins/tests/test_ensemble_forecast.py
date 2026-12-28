@@ -62,6 +62,7 @@ class SummaryTests(unittest.TestCase):
         raw = answer([[0, n, n, n] for n in (24, 25, 26, 10)])
         gust = self.summarize(raw, thresholds={"wind_gust_max_kt": 25})
         self.assertEqual(gust["wind_gust_max_kt"]["share_at_or_above_threshold"], 0.5)
+        self.assertEqual(gust["wind_gust_max_kt"]["runs_at_or_above_threshold"], 2)
 
     def test_leaves_out_runs_with_a_missing_hour(self):
         raw = answer([[0, 1, 1, 1], [0, 9, None, 9]])
@@ -111,6 +112,23 @@ class PeriodTests(unittest.TestCase):
         periods = ensemble.split(start, start + timedelta(days=3), 24, self.denver)
         lengths = [(end - begin).total_seconds() / 3600 for begin, end in periods]
         self.assertEqual(lengths, [24, 25, 23])
+
+    def test_daily_hours_follow_the_local_clock(self):
+        start = datetime(2026, 10, 31, 16, tzinfo=timezone.utc)  # 10:00 in Denver
+        end = start + timedelta(days=2)  # 09:00 in Denver, after the clocks change
+        periods = ensemble.daily(start, end, (8, 17), self.denver)
+        local = [
+            tuple(time.astimezone(self.denver).hour for time in period)
+            for period in periods
+        ]
+        self.assertEqual(local, [(10, 17), (8, 17), (8, 9)])
+
+    def test_daily_hours_may_end_at_midnight(self):
+        start = datetime(2026, 11, 7, 7, tzinfo=timezone.utc)  # midnight in Denver
+        end = start + timedelta(days=1)
+        self.assertEqual(
+            ensemble.daily(start, end, (0, 24), self.denver), [(start, end)]
+        )
 
     def test_zero_keeps_one_period(self):
         self.assertEqual(self.local_hours(START, 2, 0), [5])
