@@ -1,5 +1,5 @@
 {
-  "originHash" : "04ad1eedb7bbedc39f529c4da368279dd1b155719ad3eaffa4093f6a6023dd71",
+  "originHash" : "f97919ba2a57ed4043133a62442cb671814f63d54b852fceb31e722dc350f874",
   "pins" : [
     {
       "identity" : "aircraftdata",
@@ -159,8 +159,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/SF50-TOLD/SF50-Performance.git",
       "state" : {
-        "revision" : "65b87a02721f0f1ff76ec04510e4998d9d3820fa",
-        "version" : "3.1.0"
+        "revision" : "fedeab4b9b631ba5a30c09b62c888491804aae0b",
+        "version" : "3.1.1"
       }
     },
     {
