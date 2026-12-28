@@ -2124,6 +2124,12 @@
             "maximum": 100,
             "minimum": 0,
             "type": "number"
+          },
+          "wind_gust_kt": {
+            "description": "Peak gust in knots. An approach speed includes it where the manual corrects for gusts; landing lengths use the steady wind. Defaults to the reported gust, or to none when wind_speed_kt is given.",
+            "maximum": 150,
+            "minimum": 0,
+            "type": "number"
           }
         },
         "required": [
@@ -2908,6 +2914,12 @@
           "wind_speed_kt": {
             "description": "Steady wind speed in knots.",
             "maximum": 100,
+            "minimum": 0,
+            "type": "number"
+          },
+          "wind_gust_kt": {
+            "description": "Peak gust in knots. An approach speed includes it where the manual corrects for gusts; landing lengths use the steady wind. Defaults to the reported gust, or to none when wind_speed_kt is given.",
+            "maximum": 150,
             "minimum": 0,
             "type": "number"
           }

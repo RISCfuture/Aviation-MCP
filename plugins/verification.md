@@ -59,6 +59,13 @@ that covers 60 performance aircraft. They have not run against the production en
 A runway that slopes where a manual has no slope correction, such as KTRK 20 for a DA40-180, gets
 the length for a level runway and the note `level_runway_length`.
 
+In the Linux image, limited to 512 MB and one CPU, the server was healthy within 0.2 s and used
+94 MB after three rounds of every calculation for every type.
+
+The plugin evals fired the right skill and tools in all 12 runs. The answer grader failed all 12
+answers. It fails an answer that omits any one listed item, such as saying that the TAF gives no
+temperature. Its verdicts on the 1.4.0 and 1.5.0 skills were also mostly failures.
+
 ## Release 1.5.0
 
 On December 26, 2026 UTC, after the server with 58 performance aircraft was deployed and the
