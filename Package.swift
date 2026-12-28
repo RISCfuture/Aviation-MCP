@@ -36,9 +36,9 @@ let package = Package(
       from: "1.1.0"),
     .package(url: "https://github.com/RISCfuture/SwiftOpenAIP.git", from: "1.0.0"),
     .package(url: "https://github.com/RISCfuture/SwiftAIXM.git", from: "1.1.0"),
-    .package(url: "https://github.com/SF50-TOLD/SF50-Performance.git", from: "3.1.1"),
+    .package(url: "https://github.com/SF50-TOLD/SF50-Performance.git", from: "3.2.0"),
     .package(
-      url: "https://github.com/SF50-TOLD/AircraftData.git", from: "2.0.0", traits: ["All"]),
+      url: "https://github.com/SF50-TOLD/AircraftData.git", from: "3.0.0", traits: ["All"]),
     .package(url: "https://github.com/RISCfuture/MeasurementKit.git", from: "1.2.1"),
     .package(url: "https://github.com/RISCfuture/SwiftGeomagnetism.git", from: "1.0.0"),
     .package(url: "https://github.com/heirloomlogic/AstronomyKit.git", exact: "5.0.0"),

@@ -90,11 +90,28 @@ struct `Aircraft argument and options` {
       try PerformanceFixtures.aircraft(
         ["type": "pa30"], ["vref_additive_kt": 5])
     }
-    #expect(throws: ToolInputError.self) {
+    let refusal = try #require(throws: ToolInputError.self) {
       try AdditionalInputs.parse(
-        ToolArguments(["additional_inputs": ["weight": 3_000]]),
+        ToolArguments(["additional_inputs": ["weight": 3_000, "cg": 140]]),
         for: PerformanceFixtures.aircraft(sr22).aircraft, phase: .takeoff, choices: [:])
     }
+    #expect(refusal.reason.contains("cg, weight"))
+  }
+
+  @Test(arguments: [
+    ("sf50", "g1", Phase.landing, Axis.landingTechnique),
+    ("learjet60", "afm", .landing, .antiIce), ("c172", "172r-rev9", .climb, "category")
+  ])
+  func `sets apart the options that change only other figures of a report`(
+    type: AircraftTypeID, configuration: ConfigurationID, phase: Phase, axis: Axis
+  ) throws {
+    let aircraft = try Aircraft(
+      package: AircraftCatalog.bundled.package(type), configuration: configuration)
+    let options = try ReportOptions(for: phase, of: aircraft)
+    #expect(options.secondary.map(\.variation.axis).contains(axis))
+    #expect(
+      Set(options.principal.map(\.variation.axis))
+        .isDisjoint(with: options.secondary.map(\.variation.axis)))
   }
 
   @Test

@@ -22,8 +22,11 @@ which of its manuals applies:
 Two older shapes still work: `{"type": "sf50", "generation": …}` and `{"type": "sr22",
 "hartzell_propeller": …, "turbonormalized": …}`. They land with flaps 100 unless told otherwise.
 
-`options` chooses settings and equipment by the names the catalogue lists. `flaps` and
-`air_conditioner` are shorthand for the common ones. `additional_inputs` gives numbers that only
+`options` chooses settings and equipment by the names the catalogue lists. For each phase, its
+`options` change the main figures, and its `options_for_other_figures` change only something else
+the tool shows, such as an approach speed, a limit weight or the climb after a balked landing. One
+that is `required` there is needed only for those figures; the main ones don't wait for it. `flaps`
+and `air_conditioner` are shorthand for the common ones. `additional_inputs` gives numbers that only
 some aircraft need, such as a center of gravity.
 
 When a figure depends on a choice nobody has made, it has the status `choice_required`, and

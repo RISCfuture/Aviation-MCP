@@ -259,8 +259,8 @@ extension PerformanceAircraft {
       "documents": .array(aircraft.documents.map(PerformanceJSON.document))
     ]) { $1 }
     if let choices, let phase {
-      let axes = (try? aircraft.options(for: phase, given: options).map(\.variation.axis)) ?? []
-      fields["options"] = PerformanceJSON.options(choices, on: Set(axes))
+      let axes = (try? ReportOptions(for: phase, of: aircraft, given: options).axes) ?? []
+      fields["options"] = PerformanceJSON.options(choices, on: axes)
     }
     return .object(fields)
   }

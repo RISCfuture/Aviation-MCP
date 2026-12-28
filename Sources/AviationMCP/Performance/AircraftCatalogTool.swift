@@ -95,13 +95,16 @@ struct AircraftCatalogTool {
     ])
   }
 
-  /// The figures a phase has, the options that change them and the inputs they read.
+  /// The figures a phase has, the options that change them or something else its tool shows, and the
+  /// inputs they read.
   private func phase(_ phase: Phase, of aircraft: Aircraft) throws -> MCP.Value? {
     let figures = aircraft.principalIdentities(of: phase)
     guard !figures.isEmpty else { return nil }
+    let options = try ReportOptions(for: phase, of: aircraft)
     return .object([
       "figures": .array(figures.map(\.rawValue).sorted().map(MCP.Value.string)),
-      "options": .array(try aircraft.options(for: phase).map(CatalogJSON.option)),
+      "options": .array(options.principal.map(CatalogJSON.option)),
+      "options_for_other_figures": .array(options.secondary.map(CatalogJSON.option)),
       "additional_inputs": .array(
         try AdditionalInputs.accepted(by: aircraft, phase: phase).map(CatalogJSON.input))
     ])

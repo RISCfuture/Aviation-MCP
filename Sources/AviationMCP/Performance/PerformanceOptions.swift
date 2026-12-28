@@ -66,13 +66,17 @@ enum AdditionalInputs {
       throw MCPError.invalidParams("additional_inputs must be an object of numbers by input name")
     }
     let accepted = try accepted(by: aircraft, phase: phase, choices: choices)
-    for (name, value) in given {
-      guard let requirement = accepted.first(where: { $0.variable.rawValue == name }) else {
-        let names = accepted.map(\.variable.rawValue)
-        throw ToolInputError(
-          reason: "\(name) is not an additional input of the \(aircraft.title) \(phase) figures, "
-            + "which read \(names.isEmpty ? "none" : names.joined(separator: ", ")).")
-      }
+    let names = accepted.map(\.variable.rawValue)
+    let unread = given.keys.filter { !names.contains($0) }.sorted()
+    guard unread.isEmpty else {
+      throw ToolInputError(
+        reason: "The \(aircraft.title) \(phase) figures do not read "
+          + "\(unread.joined(separator: ", ")); the additional inputs they read are "
+          + "\(names.isEmpty ? "none" : names.joined(separator: ", ")).")
+    }
+    for requirement in accepted {
+      let name = requirement.variable.rawValue
+      guard let value = given[name] else { continue }
       guard let number = value.number, number.isFinite else {
         throw MCPError.invalidParams("additional_inputs.\(name) must be a finite number")
       }
