@@ -1,6 +1,6 @@
 # Aircraft with performance data
 
-The 58 aircraft types of the takeoff, landing, climb and takeoff-limit tools.
+The 60 aircraft types of the takeoff, landing, climb and takeoff-limit tools.
 Pass a type as `aircraft.type`. The manuals column counts the combinations of a manual and its
 supplements; `aircraft_catalog` describes each one. Figures are listed where at least one of
 them has any.
@@ -15,7 +15,7 @@ them has any.
 | Beechcraft Bonanza | `bonanza` | 3 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed |
 | Beechcraft Duchess 76 | `duchess76` | 1 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed; go-around climb |
 | Beechcraft Sierra | `sierra` | 1 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed |
-| Beechcraft Travel Air D95A | `travelair` | 1 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed |
+| Beechcraft Travel Air D95A and B95 | `travelair` | 2 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed |
 | Cessna 150 | `c150` | 1 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed |
 | Cessna 152 | `c152` | 1 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed |
 | Cessna 162 Skycatcher | `c162` | 1 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed |
@@ -26,8 +26,10 @@ them has any.
 | Cessna 208 Caravan (675 SHP) and 208B Grand Caravan (G1000) | `c208` | 257 | takeoff; takeoff climb; enroute climb; time, fuel and distance to climb; landing; approach speed; go-around climb; wet or contaminated runways |
 | Cessna 310R | `c310` | 1 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed; go-around climb |
 | Cessna 350 Corvalis | `c350` | 4 | takeoff; enroute climb; time, fuel and distance to climb; landing; wet or contaminated runways |
+| Cessna 400 Corvalis | `c400` | 1 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed; wet or contaminated runways |
 | Cessna 402B and 402C | `c402` | 5 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed; go-around climb |
 | Cessna Citation Mustang (Model 510) | `c510` | 8 | takeoff; enroute climb; landing; approach speed |
+| Cessna T240 TTx | `t240` | 2 | takeoff; enroute climb; time, fuel and distance to climb; landing; approach speed |
 | Cirrus SF50 Vision Jet | `sf50` | 3 | takeoff; takeoff climb; enroute climb; time, fuel and distance to climb; landing; approach speed; wet or contaminated runways |
 | Cirrus SR20 | `sr20` | 3 | takeoff; takeoff climb; enroute climb; time, fuel and distance to climb; landing; approach speed; go-around climb |
 | Cirrus SR22 | `sr22` | 10 | takeoff; takeoff climb; enroute climb; time, fuel and distance to climb; landing; approach speed; go-around climb |

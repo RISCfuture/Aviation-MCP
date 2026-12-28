@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "aviation-mcp",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "description": "Query aviation data (most complete for the U.S.), worldwide terrain, flight calculations and aircraft performance with source cycles, provenance, and explicit coverage gaps.",
   "author": {
     "name": "Tim Morgan",
@@ -96,7 +96,7 @@
         "demo_recording_url": "https://aviation-mcp.org/review/aviation-data-1.5.0-demo.mp4"
       },
       "publication": {
-        "release_notes": "Aircraft performance now covers 58 aircraft types, from the Cessna 152 to the Cirrus SF50 Vision Jet and light jets, instead of only the SF50 and SR22. The new aircraft_catalog tool lists each type’s configurations, manuals, options, required inputs and limits. Every figure carries its unit and notes, and says why when there is none; a choice the manual needs, such as flaps, comes back as a question. The performance skills work with any listed aircraft. query_weather_hazards finds G-AIRMETs, SIGMETs and pilot reports by position, airport or route."
+        "release_notes": "Aircraft performance now covers 60 aircraft types, from the Cessna 152 to the Cirrus SF50 Vision Jet and light jets, instead of only the SF50 and SR22. The new aircraft_catalog tool lists each type’s configurations, manuals, options, required inputs and limits. Every figure carries its unit and notes, and says why when there is none; a choice the manual needs, such as flaps, comes back as a question. The performance skills work with any listed aircraft. query_weather_hazards finds G-AIRMETs, SIGMETs and pilot reports by position, airport or route."
       }
     }
   }

@@ -181,6 +181,7 @@ enum CatalogJSON {
       "sources": .array(note.sources.map(MCP.Value.string))
     ]
     fields["text"] = note.text.map(MCP.Value.string)
+    if note.isUnapplied { fields["left_out_of_figures"] = true }
     if !note.conditions.valuesByAxis.isEmpty { fields["when"] = choices(note.conditions) }
     return .object(fields)
   }

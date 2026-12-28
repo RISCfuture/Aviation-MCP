@@ -44,6 +44,21 @@ responses. Detailed example outcomes and procedure-path limits are in
 values change; successful queries do not certify flight safety or completeness
 of upstream data.
 
+## Release 1.5.1
+
+On December 27, 2026, the tools and skills of 1.5.1 were tested with a local build of the server
+that covers 60 performance aircraft. They have not run against the production endpoint.
+
+| Check | Observed result |
+| --- | --- |
+| Catalogue, takeoff, landing, climb and limits for each of the 60 types | Each call returns a report |
+| 9,600 calculations, 200 configurations, compared with 1.5.0's server | Differences traced to the new aircraft data, the calculation library or the server's own rules |
+| SF50 landing at 5,000 lb with a 25 kt gust | Higher approach speed; same landing distance |
+| SF50 takeoff on turf, 4,000 ft TORA and 9,000 ft TODA | No ground run, so the distance is compared with 4,000 ft |
+
+A runway that slopes where a manual has no slope correction, such as KTRK 20 for a DA40-180, gets
+the length for a level runway and the note `level_runway_length`.
+
 ## Release 1.5.0
 
 On December 26, 2026 UTC, after the server with 58 performance aircraft was deployed and the

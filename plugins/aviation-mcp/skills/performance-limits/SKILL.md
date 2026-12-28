@@ -62,7 +62,7 @@ A `null` value means no value satisfies the constraints, or that a choice is sti
 
 | `binding_constraint` | Meaning |
 | --- | --- |
-| `field_length` | Required takeoff run or distance exceeds TORA or TODA |
+| `field_length` | Required takeoff run or distance exceeds TORA or TODA (without a run, the distance must fit the shorter) |
 | `afm_data` | The manual's tables end (not available or offscale) before any other limit |
 | `obstacle_clearance` | The required gradient over the supplied obstacle is not met |
 | `go_around_climb_gradient` | The manual's go-around climb gradient is not met |
@@ -99,7 +99,9 @@ For each end, use `wind_components` and the runway inputs:
   (`wind_limit`). Crosswind never binds: the manual's figure is a demonstrated value, not a
   limit, so a strong crosswind shows up only as a note.
 - **Slope:** `slope_percent` is positive uphill in the direction of travel. Uphill costs
-  distance; downhill helps.
+  distance; downhill helps. Some manuals don't correct for slope: with the note
+  `level_runway_length` the limit takes the runway as level, and as a warning that means the
+  slope makes the real distance longer.
 - **Distances:** TORA and TODA may differ by end (displaced thresholds, stopways,
   clearways).
 - **Obstacles** apply only to the end you named them for.

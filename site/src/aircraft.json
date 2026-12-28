@@ -154,7 +154,7 @@
     "type" : "sierra"
   },
   {
-    "configurations" : 1,
+    "configurations" : 2,
     "figures" : [
       "takeoff",
       "enroute climb",
@@ -165,15 +165,42 @@
     "manuals" : [
       {
         "isSupplement" : false,
+        "partNumber" : "95-590014-37",
+        "revision" : "A2, March 15, 1968 (95-590014-37A2); issued November 5, 1959",
+        "title" : "Beechcraft Travel Air B95 Owner's Manual"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "96-590011-9",
+        "revision" : "Issued February 11, 1972",
+        "title" : "Beechcraft 55 and 95 series Owner's Manual Supplement, usable fuel and range"
+      },
+      {
+        "isSupplement" : false,
         "partNumber" : "95-590014-61",
         "revision" : "A1, August 3, 1964 (95-590014-61A1); issued June 12, 1963",
         "title" : "Beechcraft Travel Air D95A Owner's Manual"
       }
     ],
     "models" : [
-      "D95A"
+      "55",
+      "95",
+      "A55",
+      "B55",
+      "B55A",
+      "B55B",
+      "B95",
+      "B95A",
+      "C55",
+      "C55A",
+      "D55",
+      "D55A",
+      "D95A",
+      "E55",
+      "E55A",
+      "E95"
     ],
-    "title" : "Beechcraft Travel Air D95A",
+    "title" : "Beechcraft Travel Air D95A and B95",
     "type" : "travelair"
   },
   {
@@ -615,6 +642,30 @@
     "type" : "c350"
   },
   {
+    "configurations" : 1,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed",
+      "wet or contaminated runways"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "RC050005",
+        "revision" : "Revision H, 12-07-2007 (Initial Issue December 9, 2005)",
+        "title" : "Pilot's Operating Handbook and FAA Approved Airplane Flight Manual, Cessna 400 (LC41-550FG) with Garmin Integrated Flight Display"
+      }
+    ],
+    "models" : [
+      "LC41-550FG"
+    ],
+    "title" : "Cessna 400 Corvalis",
+    "type" : "c400"
+  },
+  {
     "configurations" : 5,
     "figures" : [
       "takeoff",
@@ -696,6 +747,35 @@
     ],
     "title" : "Cessna Citation Mustang (Model 510)",
     "type" : "c510"
+  },
+  {
+    "configurations" : 2,
+    "figures" : [
+      "takeoff",
+      "enroute climb",
+      "time, fuel and distance to climb",
+      "landing",
+      "approach speed"
+    ],
+    "manuals" : [
+      {
+        "isSupplement" : false,
+        "partNumber" : "T240PHCUS-01",
+        "revision" : "Revision 1, 13 June 2013 (Original Issue 2 January 2013), as Information Manual T240IMCUS-01",
+        "title" : "Information Manual, Model T240 with Garmin G2000"
+      },
+      {
+        "isSupplement" : true,
+        "partNumber" : "T240PHCUS-S3-00",
+        "revision" : "Original Issue, 2 January 2013",
+        "title" : "Supplement 3, Inadvertent TKS Ice Protection System"
+      }
+    ],
+    "models" : [
+      "T240"
+    ],
+    "title" : "Cessna T240 TTx",
+    "type" : "t240"
   },
   {
     "configurations" : 3,

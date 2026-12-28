@@ -23,17 +23,19 @@ extension PerformanceTools {
     let results = report.results
     var encoder = ReportEncoder(
       outputs: takeoffOutputs, unavailable: report.unavailableFields, notes: report.notes)
+    let shorterAvailable = min(runway.availableTakeoffRun, runway.availableTakeoffDistance)
+    let hasRun = results.takeoffRun.value.nominal != nil
     encoder.length(
       results.takeoffRun, breakdown: "takeoff_run_breakdown",
       against: ("takeoff_run", runway.availableTakeoffRun), figures: &figures)
     encoder.length(
       results.takeoffDistance, breakdown: "takeoff_distance_breakdown",
-      against: ("takeoff_distance", runway.availableTakeoffDistance), figures: &figures)
+      against: (
+        "takeoff_distance", hasRun ? runway.availableTakeoffDistance : shorterAvailable
+      ), figures: &figures)
     encoder.length(
       results.takeoffFieldLength, breakdown: "takeoff_field_length_breakdown",
-      against: (
-        "takeoff_field_length", min(runway.availableTakeoffRun, runway.availableTakeoffDistance)
-      ), figures: &figures)
+      against: ("takeoff_field_length", shorterAvailable), figures: &figures)
     encoder.length(
       results.accelerateStopDistance,
       against: ("accelerate_stop_distance", runway.availableTakeoffRun), figures: &figures)

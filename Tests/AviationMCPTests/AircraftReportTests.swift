@@ -1,5 +1,7 @@
 import AircraftPerformance
+import Foundation
 import MCP
+import Synchronization
 import Testing
 
 @testable import AviationMCP
@@ -63,6 +65,64 @@ extension `Transactional publication` {
           name: "takeoff_performance", arguments: arguments.merging(["weight_lb": weight]) { $1 }))
       #expect(takeoff.structuredContent?.objectValue?["error"] == nil)
     }
+  }
+
+  @Test
+  func `compares the takeoff distance with the shorter length when there is no ground run`()
+    async throws
+  {
+    try await withPerformanceCatalog { catalog in
+      let result = try await catalog.call(
+        .init(
+          name: "takeoff_performance",
+          arguments: Self.sf50Arguments([
+            "surface": "turf", "available_takeoff_run_ft": 4_000,
+            "available_takeoff_distance_ft": 9_000
+          ])))
+      let turf = try #require(Self.results(result).first?.objectValue)
+      #expect(turf["takeoff_run_ft"]?.objectValue?["value"] == nil)
+      #expect(
+        turf["runway_margins"]?.objectValue?["takeoff_distance"]?.objectValue?["available_ft"]
+          == 4_000)
+    }
+  }
+
+  @Test
+  func `adds a reported or given gust to the approach speed and not to the landing distance`()
+    async throws
+  {
+    let steady = try await landing()
+    let reported = try await landing(weather: PerformanceFixtures.weather(gust: 25))
+    let given = try await landing(["wind_gust_kt": 25])
+    let steadySpeed = try #require(steady["approach_speed_kt"]?.objectValue?["value"]?.number)
+    let gustySpeed = try #require(reported["approach_speed_kt"]?.objectValue?["value"]?.number)
+    #expect(gustySpeed > steadySpeed)
+    #expect(given["approach_speed_kt"] == reported["approach_speed_kt"])
+    #expect(reported["landing_distance_ft"] == steady["landing_distance_ft"])
+  }
+
+  private static func sf50Arguments(_ extra: [String: MCP.Value]) -> [String: MCP.Value] {
+    [
+      "airport": "KOAK", "runway": "28R", "weight_lb": 5_000,
+      "aircraft": ["type": "sf50", "generation": "g2_plus"],
+      "time": .string(PerformanceFixtures.time.ISO8601Format())
+    ].merging(extra) { $1 }
+  }
+
+  /// An SF50's landing at KOAK.
+  private func landing(
+    _ extra: [String: MCP.Value] = [:], weather: WeatherService = PerformanceFixtures.weather()
+  ) async throws -> [String: MCP.Value] {
+    let result = Mutex<[String: MCP.Value]>([:])
+    try await withPerformanceCatalog(weather: weather) { catalog in
+      let answer = try await catalog.call(
+        .init(
+          name: "landing_performance",
+          arguments: Self.sf50Arguments(extra)))
+      let landing = try #require(Self.results(answer).first?.objectValue)
+      result.withLock { $0 = landing }
+    }
+    return result.withLock(\.self)
   }
 
   private static func checkReports(on type: String, from catalog: ToolCatalog) async throws {
