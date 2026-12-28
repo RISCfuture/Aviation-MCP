@@ -1,6 +1,6 @@
 ---
 name: notams-to-performance-inputs
-description: Turn NOTAMs into Cirrus SF50 and SR22 performance inputs. Use before any takeoff_performance, landing_performance, takeoff_limits or climb_profile call that names an airport, runway and time, and whenever a user asks how NOTAMs affect a takeoff, landing, go-around or departure — runway closures, shortened runways, declared-distance changes, displaced or relocated thresholds, FICON contamination and RwyCC, cranes and other temporary obstacles, lighting or NAVAID outages, and amended or not-authorized procedures. Produces the tool overrides and a baseline-versus-NOTAM table, and keeps schedules, reciprocal-runway notices and uncertain matches visible.
+description: Turn NOTAMs into aircraft performance inputs. Use before any takeoff_performance, landing_performance, takeoff_limits or climb_profile call that names an airport, runway and time, and whenever a user asks how NOTAMs affect a takeoff, landing, go-around or departure — runway closures, shortened runways, declared-distance changes, displaced or relocated thresholds, FICON contamination and RwyCC, cranes and other temporary obstacles, lighting or NAVAID outages, and amended or not-authorized procedures. Produces the tool overrides and a baseline-versus-NOTAM table, and keeps schedules, reciprocal-runway notices and uncertain matches visible.
 ---
 
 # NOTAMs to performance inputs
@@ -16,8 +16,10 @@ each one into the matching performance-tool override, or a reason no calculation
 - Never invent, estimate or interpolate a figure the tools did not return. If something is
   missing, name it and the input that would supply it.
 - Pass through every non-`value` status (`uncertain`, `offscale_high`, `offscale_low`,
-  `not_available`, `not_authorized`, `invalid`), every warning and any `partial`
-  completeness. Never replace them with a guess.
+  `not_available`, `not_authorized`, `choice_required`, `invalid`) with its `reason`, every
+  warning and any `partial` completeness. Never replace them with a guess.
+- Show a figure's notes with the figure. One that says a correction for the runway condition
+  is missing means the figure is for a dry runway, which is unsafe to use without that warning.
 - List every input with its source and time: `nasr`, `metar`, `taf`, `open_meteo`,
   `override`, `isa` or `assumed`, plus NOTAM numbers and data cycles.
 
@@ -63,15 +65,13 @@ or `scope_match: "uncertain"`. Read those too; they are uncertain, not irrelevan
 - FICON codes are given by thirds in the direction of the runway number. For the
   reciprocal, read them in reverse. Use the lowest code that applies to the landing roll and
   say which third it came from.
-- `takeoff_performance` takes contamination only for the SR22's wet-grass correction
-  (`contamination: "wet"` with `surface: "turf"`). For every other contaminated takeoff, never
-  apply a landing factor; say that contaminated takeoff figures are not available from
-  these tools.
-- The SF50 takes contamination on landing only. The SR22 takes only `wet` on a `turf`
-  surface, on takeoff and landing; any other contamination is refused with
-  `invalid_argument`. Say that the aircraft's manual has no figures for it.
-- Every contaminated landing (anything but `wet`) carries a supplemental-data disclaimer.
-  Keep it.
+- `takeoff_performance`, `landing_performance` and `takeoff_limits` all take contamination. For
+  wet grass, pass `contamination: "wet"` with `surface: "turf"`.
+- Whether the manual corrects for it differs by aircraft and phase. The note
+  `runway_condition_not_applied` means a figure is the dry one; a length without a value means the
+  manual publishes none for that condition. Report either plainly, and never apply a landing
+  factor to a takeoff.
+- Keep the supplemental-data disclaimer where the result has it.
 
 ### Temporary obstacles: AGL versus MSL
 

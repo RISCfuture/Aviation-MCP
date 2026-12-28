@@ -1,6 +1,6 @@
 ---
 name: performance-weather-for-time
-description: Work out the weather a Cirrus SF50 or SR22 performance calculation will use at a departure or arrival time, and build what-if overrides. Use when a takeoff, landing, climb or takeoff-limits question gives a time such as "now", "in 18 hours" or "tomorrow at 2pm"; when converting a local time to ISO 8601 with the airport's offset; when the forecast is a U.S. TAF, which has no temperature; when TEMPO, PROB, BECMG groups, gusts or variable winds could change the answer; when an ATIS or tower wind (magnetic) must be converted to true; or when the time is beyond the forecast range.
+description: Work out the weather an aircraft performance calculation will use at a departure or arrival time, and build what-if overrides. Use when a takeoff, landing, climb or takeoff-limits question gives a time such as "now", "in 18 hours" or "tomorrow at 2pm"; when converting a local time to ISO 8601 with the airport's offset; when the forecast is a U.S. TAF, which has no temperature; when TEMPO, PROB, BECMG groups, gusts or variable winds could change the answer; when an ATIS or tower wind (magnetic) must be converted to true; or when the time is beyond the forecast range.
 ---
 
 # Performance weather for a time
@@ -17,8 +17,10 @@ conditional forecast groups.
 - Never invent, estimate or interpolate a figure the tools did not return. If something is
   missing, name it and the input that would supply it.
 - Pass through every non-`value` status (`uncertain`, `offscale_high`, `offscale_low`,
-  `not_available`, `not_authorized`, `invalid`), every warning and any `partial`
-  completeness. Never replace them with a guess.
+  `not_available`, `not_authorized`, `choice_required`, `invalid`) with its `reason`, every
+  warning and any `partial` completeness. Never replace them with a guess.
+- Show a figure's notes with the figure. One that says a correction for the runway condition
+  is missing means the figure is for a dry runway, which is unsafe to use without that warning.
 - List every input with its source and time: `nasr`, `metar`, `taf`, `open_meteo`,
   `override`, `isa` or `assumed`, plus NOTAM numbers and data cycles.
 
@@ -65,8 +67,10 @@ For each weather input the performance tools record an origin and time in `input
   runway end in `get_airport` as `heading_true_deg − heading_magnetic_deg`. For example,
   KASE runway 15 is 151° magnetic and 160° true, so the variation is 9° east.
 - The tools use the NASR true runway heading, not the runway number.
-- **Gusts** appear in warnings; the steady wind feeds the model. Do not take credit for
-  the gust as headwind.
+- **Gusts** appear in warnings; the steady wind feeds the runway lengths. Do not take credit
+  for the gust as headwind. An approach speed includes the manual's gust correction where it
+  has one: `landing_performance` uses the reported gust, or `wind_gust_kt`. When you override
+  `wind_speed_kt`, supply the gust too.
 - **Variable winds (VRB).** The tools take the full wind speed as a tailwind along the
   runway and say so in a warning. Report that it is a worst case, or supply
   `wind_direction_true_deg` for a particular direction.
