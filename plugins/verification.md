@@ -47,7 +47,7 @@ of upstream data.
 ## Release 1.5.1
 
 On December 27, 2026, the tools and skills of 1.5.1 were tested with a local build of the server
-that covers 60 performance aircraft. They have not run against the production endpoint.
+that covers 60 performance aircraft.
 
 | Check | Observed result |
 | --- | --- |
@@ -56,8 +56,18 @@ that covers 60 performance aircraft. They have not run against the production en
 | SF50 landing at 5,000 lb with a 25 kt gust | Higher approach speed; same landing distance |
 | SF50 takeoff on turf, 4,000 ft TORA and 9,000 ft TODA | No ground run, so the distance is compared with 4,000 ft |
 
-A runway that slopes where a manual has no slope correction, such as KTRK 20 for a DA40-180, gets
-the length for a level runway and the note `level_runway_length`.
+A runway that slopes where a manual has no slope correction gets the length for a level runway. A
+slope of at least 0.05% adds the note `level_runway_length`.
+
+After that server was deployed, direct calls to the production endpoint returned:
+
+| Tool | Inputs | Result |
+| --- | --- | --- |
+| `aircraft_catalog` | No type | 60 types, with `c400` and `t240` |
+| `takeoff_performance` | DA40-180 at 2,400 lb, KTRK 20, 15 °C, calm | 1,523 ft run and 2,260 ft over 50 ft; the runway slopes 0.002% |
+| `takeoff_performance` | The same with a slope of −1% | Same lengths, with `level_runway_length` |
+| `landing_performance` | SF50 G2+ at 5,000 lb, KOAK 28R, 280° at 10 kt | Approach at 91 kt; 2,021 ft |
+| `landing_performance` | The same gusting to 25 kt | Approach at 99 kt; 2,021 ft |
 
 In the Linux image, limited to 512 MB and one CPU, the server was healthy within 0.2 s and used
 94 MB after three rounds of every calculation for every type.
