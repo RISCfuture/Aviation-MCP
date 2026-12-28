@@ -31,6 +31,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
   case holdingEntry = "holding_entry"
   case getDataStatus = "get_data_status"
   case queryTerrain = "query_terrain"
+  case aircraftCatalog = "aircraft_catalog"
   case takeoffPerformance = "takeoff_performance"
   case landingPerformance = "landing_performance"
   case climbProfile = "climb_profile"
@@ -55,8 +56,9 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .convertCoordinates, .computeGeometry, .magneticVariation, .getDaylight: .geography
     case .getDataStatus: .status
     case .queryTerrain: .terrain
-    case .takeoffPerformance, .landingPerformance, .climbProfile, .takeoffLimits,
-      .sf50TakeoffPerformance, .sf50LandingPerformance, .sf50ClimbProfile, .sf50TakeoffLimits:
+    case .aircraftCatalog, .takeoffPerformance, .landingPerformance, .climbProfile,
+      .takeoffLimits, .sf50TakeoffPerformance, .sf50LandingPerformance, .sf50ClimbProfile,
+      .sf50TakeoffLimits:
       .performance
     }
   }
@@ -141,22 +143,28 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .queryTerrain:
       "Find native-cell terrain maxima within a coordinate route corridor, "
         + "with optional conservative supplied-gradient comparison in EGM2008."
+    case .aircraftCatalog:
+      "List the aircraft with performance data for the takeoff, landing, climb and takeoff-limit "
+        + "tools. Without type, every aircraft type; with type, its manuals as configurations, "
+        + "and its models and modifications; with a configuration, or an airframe that fits only "
+        + "one, that aircraft's documents, figures, options with values and defaults, additional "
+        + "inputs with units, climb schedules and limits. Dimensions and wake category are in "
+        + "get_aircraft."
     case .takeoffPerformance:
-      "Takeoff ground run and distance over a 50 ft screen for \(Self.aircraft), with the wind, "
-        + "slope, surface and wet-turf corrections the manual gives, takeoff climb gradient, "
-        + "margins against the runway, an optional obstacle and limitation notes. Runway data and "
-        + "weather are looked up and can be overridden. \(Self.planningOnly)"
+      "Takeoff ground run, distance over a 50 ft screen or field length for \(Self.aircraft), "
+        + "with the corrections its manual gives, takeoff climb, speeds and limit weights where "
+        + "the manual has them, margins against the runway, an optional obstacle and limitation "
+        + "notes. Runway data and weather are looked up and can be overridden. "
+        + "\(Self.planningOnly)"
     case .landingPerformance:
-      "Landing ground run and distance from 50 ft for \(Self.aircraft), with corrections for "
-        + "wind, slope, surface and runway contamination where the manual gives them, Vref and "
-        + "the go-around climb gradient or the balked landing climb where it has them, margins "
-        + "against the runway and "
-        + "limitation notes. \(Self.planningOnly)"
+      "Landing ground run, distance from 50 ft or field length for \(Self.aircraft), with the "
+        + "corrections its manual gives, Vref or approach speed, go-around climb and limit "
+        + "weights where the manual has them, margins against the runway and limitation notes. "
+        + "\(Self.planningOnly)"
     case .climbProfile:
       "Climb gradient and rate by altitude from the field to a top altitude for "
-        + "\(Self.aircraft), for each climb schedule the manual has (takeoff and enroute, and the "
-        + "SF50's enroute-obstacle and ice-protection schedules), using forecast winds aloft, "
-        + "with the SR22's time, fuel and distance to climb. "
+        + "\(Self.aircraft), for each climb schedule the manual has, using forecast winds aloft, "
+        + "with time, fuel and distance to climb where the manual gives them. "
         + "Gives ground gradients along a course and a minimum gradient for query_terrain. "
         + "\(Self.planningOnly)"
     case .takeoffLimits:
@@ -190,7 +198,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
 
   private static let planningOnly =
     "For pre-flight planning only, not for cockpit use; not FAA- or manufacturer-approved."
-  private static let aircraft = "the Cirrus SF50 Vision Jet or Cirrus SR22, chosen by aircraft"
+  private static let aircraft = "an aircraft of aircraft_catalog"
 
   var title: String {
     switch self {
@@ -219,6 +227,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .holdingEntry: "Get holding pattern entry"
     case .getDataStatus: "Get data availability and cycles"
     case .queryTerrain: "Query terrain elevations"
+    case .aircraftCatalog: "List aircraft with performance data"
     case .takeoffPerformance: "Calculate takeoff performance"
     case .landingPerformance: "Calculate landing performance"
     case .climbProfile: "Calculate climb profile"
@@ -239,10 +248,13 @@ enum ToolDefinition: String, CaseIterable, Sendable {
         openWorldHint: fetchesLiveData),
       outputSchema: ToolSchemas.output)
   }
+}
 
+extension ToolDefinition {
   /// Whether the tool reads services outside the published data, such as current weather.
   var fetchesLiveData: Bool {
-    [.weather, .notams, .terrain, .performance].contains(group)
+    guard self != .aircraftCatalog else { return false }
+    return [.weather, .notams, .terrain, .performance].contains(group)
       || self == .coldTemperatureCorrection
   }
 
