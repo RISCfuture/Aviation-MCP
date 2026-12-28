@@ -196,6 +196,11 @@ enum PerformanceSchemas {
       "Landing flap setting, among those the aircraft's manuals give figures for. A setting "
         + "followed by _ice, such as 50_ice, is with ice on the airframe or ice protection on. "
         + "Where the manuals have several and none is given, the result asks for one."),
+    "wind_gust_kt": ToolSchemas.number(
+      0...150,
+      "Peak gust in knots. An approach speed includes it where the manual corrects for gusts; "
+        + "landing lengths use the steady wind. Defaults to the reported gust, or to none when "
+        + "wind_speed_kt is given."),
     "vref_additive_kt": ToolSchemas.number(
       0...20,
       "Speed added to Vref in knots, for an aircraft whose manuals give Vref. Defaults to 0.")

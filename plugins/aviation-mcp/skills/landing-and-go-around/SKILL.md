@@ -34,6 +34,8 @@ description: Assess a landing in any aircraft aircraft_catalog lists and whether
 - NOTAM inputs from notams-to-performance-inputs: `available_landing_distance_ft`,
   `contamination`, `contamination_depth_in`, `rwycc`. Pass what is reported even if the manual
   may not cover it: the notes then say which figures have no correction for it.
+- `wind_gust_kt`, when you override the wind and it gusts. Some manuals add to the approach speed
+  for it; the note `steady_wind_assumed` says that no gust was given.
 - `vref_additive_kt`, only for an aircraft with a Vref. It is refused without one.
 
 ## Steps
@@ -58,6 +60,8 @@ description: Assess a landing in any aircraft aircraft_catalog lists and whether
    Anything the data does not have is absent and listed in `unavailable_outputs`.
    A length without a value for a runway condition code means the manual publishes none for that
    code. Never put the dry figure in its place.
+   The note `level_runway_length` means that a length leaves out the runway's slope. As a
+   warning, it means the slope makes the real distance longer: say so beside the margin.
 2. **Approaches.** Call `find_procedures` with `airport` and `procedure_type: "approach"`.
    Call it without `runway` as well: circling approaches list no runway (`runways: []`,
    `landing: "circle_to_land"`), yet they may be how you reach runway 15. If the result

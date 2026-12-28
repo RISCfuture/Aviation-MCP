@@ -67,8 +67,10 @@ For each weather input the performance tools record an origin and time in `input
   runway end in `get_airport` as `heading_true_deg − heading_magnetic_deg`. For example,
   KASE runway 15 is 151° magnetic and 160° true, so the variation is 9° east.
 - The tools use the NASR true runway heading, not the runway number.
-- **Gusts** appear in warnings; the steady wind feeds the model. Do not take credit for
-  the gust as headwind.
+- **Gusts** appear in warnings; the steady wind feeds the runway lengths. Do not take credit
+  for the gust as headwind. An approach speed includes the manual's gust correction where it
+  has one: `landing_performance` uses the reported gust, or `wind_gust_kt`. When you override
+  `wind_speed_kt`, supply the gust too.
 - **Variable winds (VRB).** The tools take the full wind speed as a tailwind along the
   runway and say so in a warning. Report that it is a worst case, or supply
   `wind_direction_true_deg` for a particular direction.

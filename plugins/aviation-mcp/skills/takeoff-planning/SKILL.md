@@ -107,13 +107,17 @@ choose for them.
   contamination, safety factor and others), its `description`, its `multiplier` where it has one,
   and the `result_ft` after it. These are the correction factors; quote them in order. The
   safety factor applies to dry and contaminated distances alike.
-- `runway_margins` compares required with available TORA and TODA (`margin_ft`).
+- `runway_margins` compares required with available TORA and TODA (`margin_ft`). Without a
+  ground run, the total distance is compared with the shorter of the two.
 - `takeoff_climb_gradient_ft_per_nm` and `takeoff_climb_rate_ft_per_min` describe the
   initial climb.
 - `wind_components` gives headwind or tailwind and crosswind. `notes` flag limits
   (tailwind, elevation, temperature, weight), distances exceeding what is available, inputs
   held at the edge of a table (`input_held`), and a crosswind above the maximum demonstrated
   one, which is a caution and not a limit. A note's `concerns` names the figures it affects.
+- `level_runway_length` means that the length leaves out the runway's slope. As a warning, it
+  means the slope makes the real distance longer: say so, and never call that margin firm.
+  `configuration_note` names an effect the manual states and the figure leaves out; report it.
 - `aircraft.options` lists every option used and its `origin`: `override` is the caller's;
   the others are defaults worth stating.
 

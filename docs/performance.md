@@ -52,6 +52,9 @@ falls back to the table for each figure that has none.
 Time, fuel and distance to climb include the manual's allowance for air warmer than standard, where
 it prints one. Don't add it again. They leave out fuel for start, taxi and takeoff.
 
+`runway_margins` compares each length with the runway. Where there is no ground run to compare,
+the takeoff distance is compared with the shorter of TORA and TODA.
+
 `safety_factor` multiplies the takeoff and landing distances, on dry and contaminated runways
 alike.
 
@@ -60,9 +63,16 @@ alike.
 - **Outputs a manual lacks.** `unavailable_outputs` lists them with a reason.
 - **Runway conditions a manual doesn't correct for.** The result has no figure, or has the dry
   one with the note `runway_condition_not_applied`. The dry figure is not safe without that note.
+- **Slopes a manual doesn't correct for.** The length is the level runway's, with the note
+  `level_runway_length`. It is a warning where the slope makes the real distance longer. A slope
+  beyond those the manual corrects for has no figure.
+- **Effects a manual states without a correction.** The note `configuration_note` names each
+  figure that leaves one out, and the catalogue marks it `left_out_of_figures`.
 - **An unpublished go-around answer.** No value for `meets_go_around_climb_gradient` means that
   the manual gives none for that flap setting or ice condition. It is not a "no".
-- **Gusts.** The steady wind is used. A reported gust is a warning.
+- **Gusts, except in an approach speed.** Runway lengths and climbs use the steady wind, and a gust
+  is a warning. An approach speed includes the manual's gust correction where it has one, from the
+  reported gust or `wind_gust_kt`. The note `steady_wind_assumed` means that neither was given.
 - **Cruise, descent, and weight and balance.**
 
 ## Memory

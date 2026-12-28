@@ -80,15 +80,17 @@ struct WeatherOverrides: Sendable {
   var temperatureC: Double?
   var windDirectionDeg: Double?
   var windSpeedKt: Double?
+  var windGustKt: Double?
   var altimeterInHg: Double?
 
   init(
     temperatureC: Double? = nil, windDirectionDeg: Double? = nil, windSpeedKt: Double? = nil,
-    altimeterInHg: Double? = nil
+    windGustKt: Double? = nil, altimeterInHg: Double? = nil
   ) {
     self.temperatureC = temperatureC
     self.windDirectionDeg = windDirectionDeg
     self.windSpeedKt = windSpeedKt
+    self.windGustKt = windGustKt
     self.altimeterInHg = altimeterInHg
   }
 
@@ -96,6 +98,7 @@ struct WeatherOverrides: Sendable {
     temperatureC = try arguments.number("temperature_c", range: -60...60)
     windDirectionDeg = try arguments.number("wind_direction_true_deg", range: 0...360)
     windSpeedKt = try arguments.number("wind_speed_kt", range: 0...100)
+    windGustKt = try arguments.number("wind_gust_kt", range: 0...150)
     altimeterInHg = try arguments.number("altimeter_inhg", range: 26...32)
   }
 
@@ -170,11 +173,14 @@ struct ResolvedWeather: Sendable {
           + "taken as a tailwind along the runway, the worst case. Supply "
           + "wind_direction_true_deg to calculate a particular direction.")
     }
-    let gust = overrides.windSpeedKt == nil ? sourced(nil, "wind_gust_kt") : nil
+    let gust =
+      overrides.windSpeedKt == nil
+      ? sourced(overrides.windGustKt, "wind_gust_kt")
+      : overrides.windGustKt.map { Sourced($0, .override) }
     if let gust, gust.value > speed.value {
       warnings.append(
-        "Gusts to \(Int(gust.value.rounded())) kt are reported; the calculation uses the steady "
-          + "wind of \(Int(speed.value.rounded())) kt.")
+        "Gusts to \(Int(gust.value.rounded())) kt: runway lengths, climb and wind components use "
+          + "the steady wind of \(Int(speed.value.rounded())) kt.")
     }
     return Self(
       time: time, temperatureC: temperature, windDirectionDeg: direction, windSpeedKt: speed,

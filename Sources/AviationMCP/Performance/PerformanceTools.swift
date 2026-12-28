@@ -109,6 +109,9 @@ struct PerformanceTools: Sendable {
     let conditions = weather.resolved.conditions(runwayHeadingDeg: runway.headingTrueDeg.value)
     var request = RunwayRequest(conditions: conditions, loadout: loadout, runway: input)
     request.contamination = contamination
+    request.windGust = weather.resolved.windGustKt.map {
+      Measurement(value: $0.value, unit: .knots)
+    }
     let report = aircraft.calculator.landing(request)
     var figures = FigureEncoder(model: aircraft.model)
     var value = Self.landingFigures(report, runway: input, figures: &figures)
