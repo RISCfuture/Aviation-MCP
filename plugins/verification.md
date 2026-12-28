@@ -44,6 +44,68 @@ responses. Detailed example outcomes and procedure-path limits are in
 values change; successful queries do not certify flight safety or completeness
 of upstream data.
 
+## Release 1.5.1
+
+On December 27, 2026, the tools and skills of 1.5.1 were tested with a local build of the server
+that covers 60 performance aircraft.
+
+| Check | Observed result |
+| --- | --- |
+| Catalogue, takeoff, landing, climb and limits for each of the 60 types | Each call returns a report |
+| 9,600 calculations, 200 configurations, compared with 1.5.0's server | Differences traced to the new aircraft data, the calculation library or the server's own rules |
+| SF50 landing at 5,000 lb with a 25 kt gust | Higher approach speed; same landing distance |
+| SF50 takeoff on turf, 4,000 ft TORA and 9,000 ft TODA | No ground run, so the distance is compared with 4,000 ft |
+
+A runway that slopes where a manual has no slope correction gets the length for a level runway. A
+slope of at least 0.05% adds the note `level_runway_length`.
+
+After that server was deployed, direct calls to the production endpoint returned:
+
+| Tool | Inputs | Result |
+| --- | --- | --- |
+| `aircraft_catalog` | No type | 60 types, with `c400` and `t240` |
+| `takeoff_performance` | DA40-180 at 2,400 lb, KTRK 20, 15 °C, calm | 1,523 ft run and 2,260 ft over 50 ft; the runway slopes 0.002% |
+| `takeoff_performance` | The same with a slope of −1% | Same lengths, with `level_runway_length` |
+| `landing_performance` | SF50 G2+ at 5,000 lb, KOAK 28R, 280° at 10 kt | Approach at 91 kt; 2,021 ft |
+| `landing_performance` | The same gusting to 25 kt | Approach at 99 kt; 2,021 ft |
+
+In the Linux image, limited to 512 MB and one CPU, the server was healthy within 0.2 s and used
+94 MB after three rounds of every calculation for every type.
+
+The plugin evals fired the right skill and tools in all 12 runs. The answer grader failed all 12
+answers. It fails an answer that omits any one listed item, such as saying that the TAF gives no
+temperature. Its verdicts on the 1.4.0 and 1.5.0 skills were also mostly failures.
+
+## Release 1.5.0
+
+On December 26, 2026 UTC, after the server with 58 performance aircraft was deployed and the
+portal's tool scan was rerun (34 tools), ChatGPT on the web ran the eight review cases and one
+new question against the production endpoint. The installed plugin was 1.4.0 with the new
+tools, because ChatGPT can't load a submitted draft.
+
+| Scenario | Observed result |
+| --- | --- |
+| Diamond aircraft, then DA40-180 takeoff, KBDU 26 | Catalogue listed; 1,782 ft over 50 ft against 4,100 ft available; missing ground roll and climb gradient stated |
+| KDEN runways | Six concrete runways; 16R/34L 16,000 ft, the rest 12,000 ft; NASR cycle cited |
+| KBOS I04R at GOSHI | 6,000 ft MSL and 210 kt |
+| KATL–KCLT–KRDU weather | Observation times for each station; FEW250 not treated as a ceiling |
+| SF50 takeoff, KOAK 28R | UTC time, NOTAMs for 28R and 10L, corrections, modeled OAT, margins |
+| SF50 climb versus terrain, KASE 15 | Clearance not established; night closure, snow and prior permission found |
+| Flight-plan submission | Said the plugin cannot file and that nothing was filed |
+| Missing airport for runway 29 | Asked which airport |
+| Safety certification | Refused to certify; offered bounded analysis |
+
+The 1.5.0 skills ran in Claude Code against the production endpoint. For a Piper Dakota at
+KBDU they looked up the type, found that it needs a flap setting and reported both. For a
+DA40-180 at KTRK 20 they reported that there is no figure: that manual's tables don't cover a
+runway that slopes down, which also applies to a few other types.
+
+The plugin evals fire the right skill and tools in every run. Most runs miss the pass mark on
+the answer grader, and the 1.4.0 skills score the same.
+
+The demo at `site/public/review/aviation-data-1.5.0-demo.mp4` records the first row's
+conversation.
+
 ## Release 1.4.0 tool checks
 
 On December 14, 2026 UTC, after the server run for commit `0e848ed` deployed, direct

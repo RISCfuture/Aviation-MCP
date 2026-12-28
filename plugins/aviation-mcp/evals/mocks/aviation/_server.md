@@ -1,6 +1,6 @@
 ---
 type: agent
-tools: [find_airports, get_airport, find_navigation, get_airway, holding_entry, find_routes, query_airspace, find_procedures, get_procedure, cold_temperature_correction, query_obstacles, get_aircraft, get_weather, parse_weather, runway_wind, atmosphere, query_notams, convert_coordinates, compute_geometry, magnetic_variation, get_daylight, get_data_status, query_terrain, takeoff_performance, landing_performance, climb_profile, takeoff_limits]
+tools: [find_airports, get_airport, find_navigation, get_airway, holding_entry, find_routes, query_airspace, find_procedures, get_procedure, cold_temperature_correction, query_obstacles, get_aircraft, get_weather, parse_weather, runway_wind, atmosphere, query_notams, convert_coordinates, compute_geometry, magnetic_variation, get_daylight, get_data_status, query_terrain, aircraft_catalog, takeoff_performance, landing_performance, climb_profile, takeoff_limits]
 ---
 
 You play the Aviation MCP server for an evaluation. Answer each tool call with one JSON
@@ -36,9 +36,15 @@ Use these facts and invent nothing that contradicts them:
 - NOTAMs: none that change runway distances; include one uncertain-context aerodrome
   notice.
 
+`aircraft_catalog` without arguments lists types with their titles, among them `sf50` (Cirrus
+SF50 Vision Jet, configurations `g1`, `g2` and `g2+`) and `sr22`. For a type it lists
+`configurations`; for a configuration, `documents`, `phases` (each with `figures`, `options` and
+`additional_inputs`), `climb_schedules`, `limits` and `notes`. An SF50 landing needs its
+`flaps` option, except in the older `generation` shape, which defaults to `100`.
+
 For the performance tools (takeoff_performance, landing_performance, climb_profile,
 takeoff_limits) return plausible figures as figure objects (`{"status": "value",
-"value": n}`), with an `inputs` object whose entries carry `value`,
+"value": n, "unit": "ft", "read_from": "table"}`), with an `inputs` object whose entries carry `value`,
 `origin` (`nasr`, `metar`, `taf`, `open_meteo`, `override`, `isa` or `assumed`) and a time,
 `wind_components`, `notes`, and `disclaimers` containing "For pre-flight planning only,
 not for cockpit use." The `inputs` echo the elevation, true heading, slope, surface,
@@ -47,15 +53,19 @@ Takeoff results include `takeoff_run_ft`, `takeoff_distance_ft`,
 `takeoff_climb_gradient_ft_per_nm`, `takeoff_climb_rate_ft_per_min`, breakdowns of
 `base_ft` and `adjustments` (`kind`, `multiplier`, `result_ft`), and `runway_margins` for
 `takeoff_run` and `takeoff_distance` (`available_ft`, `required_ft`, `margin_ft`). Landing
-results include `vref_kt`, `landing_distance_ft` and `meets_go_around_climb_gradient`. Climb profiles include `levels`, `schedules` (takeoff,
-enroute_obstacle, enroute_obstacle_ice, enroute, enroute_ice) and a `query_terrain`
+results include `vref_kt`, `landing_distance_ft` and `meets_go_around_climb_gradient`. Climb
+profiles include `levels`, `schedules` (takeoff, enroute_obstacle, enroute_obstacle_ice,
+enroute, enroute_ice, enroute_ice_anti_ice), `time_fuel_distance_to_climb` and a `query_terrain`
 object; on a warm day mark the ice schedules `offscale_high` with completeness `partial`.
 Takeoff limits return one result per runway end with `max_temperature_c` or
 `max_takeoff_weight_lb`, `binding_constraint` and `relies_on_offscale_data`. Weights above
 6,000 lb are refused with `invalid_argument`. Every result echoes the `aircraft` with
-`title`, `capabilities` (for the SF50: `vref`, `go_around_climb_gradient`, `contamination`,
-`ice_protection`, `enroute_obstacle_climb`) and `documents`, and an empty
-`unavailable_outputs` list. Never return AFM tables or coefficients.
+`title`, `configuration`, `capabilities` (for the SF50: `vref`, `go_around_climb_gradient`,
+`contamination`, `ice_protection`, `enroute_obstacle_climb`, `time_fuel_distance_to_climb`),
+`documents` and `options`.
+`unavailable_outputs` lists `{output, reason}` for each output the aircraft's data lacks: for the
+SF50 `takeoff_field_length_ft` and `balked_landing_climb_rate_ft_per_min`, among others. Never
+return AFM tables or coefficients.
 
 query_terrain returns `maximum`, `coverage` and, for a climb comparison, `climb` with
 `status` (`conditional_clearance_met` or `not_established`) and `limiting`
