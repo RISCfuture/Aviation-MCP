@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import aircraft from "../src/aircraft.json" with { type: "json" };
 
 const stubStyle = {
   version: 8,
@@ -125,7 +126,7 @@ test("keeps core copy and setup usable without JavaScript", async ({
   await expect(page.locator("#endpoint-url")).toHaveText(
     "https://aviation-mcp.org/mcp",
   );
-  await expect(page.locator(".tool-question blockquote")).toHaveCount(11);
+  await expect(page.locator(".tool-question blockquote")).toHaveCount(12);
   await expect(page.locator("#question-terrain")).toContainText(
     "highest terrain",
   );
@@ -154,17 +155,14 @@ test("keeps core copy and setup usable without JavaScript", async ({
   await context.close();
 });
 
-test("documents each aircraft in keyboard-operable tabs on an unlisted page", async ({
+test("documents each aircraft in keyboard-operable tabs", async ({
   page,
   context,
-  request,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/performance/");
-  await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
-    "content",
-    "noindex",
-  );
+  await page.goto("/");
+  await page.getByRole("link", { name: "Find your aircraft" }).click();
+  await expect(page).toHaveURL(/\/performance\/$/);
   const tabs = page.getByRole("tablist", { name: "Aircraft" });
   const sf50 = tabs.getByRole("tab", { name: "Cirrus SF50" });
   const sr22 = tabs.getByRole("tab", { name: "Cirrus SR22" });
@@ -197,11 +195,43 @@ test("documents each aircraft in keyboard-operable tabs on an unlisted page", as
 
   await page.goto("/performance/#sr22");
   await expect(sr22).toHaveAttribute("aria-selected", "true");
+});
 
-  await page.goto("/");
-  await expect(page.locator('a[href*="performance"]')).toHaveCount(0);
-  const sitemap = await (await request.get("/sitemap.xml")).text();
-  expect(sitemap).not.toContain("performance");
+test("finds an aircraft by any of its names and opens it", async ({ page }) => {
+  await page.goto("/performance/");
+  const finder = page.getByRole("region", { name: "Find your aircraft" });
+  const shown = finder.locator("summary").filter({ visible: true });
+  const status = finder.getByRole("status");
+  await expect(status).toContainText(`${aircraft.length} aircraft types`);
+
+  const search = finder.getByRole("searchbox", { name: "Name, model or type" });
+  await search.fill("piper");
+  await expect(finder.getByRole("region")).toHaveCount(1);
+  await search.fill("172s");
+  await expect(shown).toHaveCount(1);
+  await expect(status).toHaveText(`1 of ${aircraft.length} aircraft types`);
+  await expect(finder.locator("#aircraft-c172")).toContainText(
+    "Has figures for",
+  );
+
+  await search.fill("spitfire");
+  await expect(shown).toHaveCount(0);
+  await expect(finder).toContainText("No supported aircraft matches");
+
+  await page.goto("/performance/#aircraft-sr22");
+  await expect(shown).toHaveCount(aircraft.length);
+  const sr22 = finder.locator("#aircraft-sr22");
+  await expect(sr22).toHaveAttribute("open");
+  await expect(sr22).toBeInViewport();
+  await sr22.getByRole("link", { name: "See example questions" }).click();
+  await expect(
+    page.getByRole("tabpanel", { name: "Cirrus SR22" }),
+  ).toBeInViewport();
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= window.innerWidth,
+    ),
+  ).toBe(true);
 });
 
 test("shows every aircraft's tools and questions without JavaScript", async ({
@@ -214,6 +244,13 @@ test("shows every aircraft's tools and questions without JavaScript", async ({
   });
   const page = await context.newPage();
   await page.goto("/performance/");
+  const finder = page.getByRole("region", { name: "Find your aircraft" });
+  await expect(finder.locator("summary")).toHaveCount(aircraft.length);
+  await expect(finder.getByRole("searchbox")).toBeHidden();
+  await finder.locator("#aircraft-c152 summary").click();
+  await expect(finder.locator("#aircraft-c152")).toContainText(
+    aircraft.find(({ type }) => type === "c152")!.manuals[0].partNumber,
+  );
   await expect(page.locator("#sf50")).toBeVisible();
   await expect(page.locator("#sr22")).toBeVisible();
   await expect(page.locator(".tool-question blockquote")).toHaveCount(8);
