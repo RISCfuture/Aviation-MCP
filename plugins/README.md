@@ -8,6 +8,7 @@ point to the public, unauthenticated production endpoint, `https://aviation-mcp.
 | `plugin.json`, `mcp.json`, `assets/` | OpenAI (Agent Plugins format) |
 | `.claude-plugin/plugin.json`, `.mcp.json`, `README.md`, `LICENSE` | Claude |
 | `skills/<name>/SKILL.md` | Both; frontmatter holds only `name` and `description` |
+| `skills/ensemble-forecast/scripts/` | Both; a Python script the agent runs, tested by `tests/` |
 | `evals/` | `claude plugin eval` |
 | `../.claude-plugin/marketplace.json` | The repository's Claude marketplace |
 
