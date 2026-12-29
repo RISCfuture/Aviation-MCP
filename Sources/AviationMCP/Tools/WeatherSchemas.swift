@@ -1,6 +1,8 @@
 import MCP
 
 enum WeatherSchemas {
+  private static let optionalFields = WeatherQuery.optionalFields.joined(separator: " and ")
+
   static let query = Common.position.merging([
     "station": ToolSchemas.text(
       "Weather station as an ICAO identifier or FAA location identifier, such as KSFO or SFO. "
@@ -21,7 +23,7 @@ enum WeatherSchemas {
         "items": .object([
           "type": "string", "enum": .array(WeatherQuery.supportedFields.map(Value.string))
         ])
-      ], "Weather fields to return. Defaults to all.")
+      ], "Weather fields to return. Defaults to all but \(optionalFields), which must be named.")
   ]) { $1 }
   static let parsing: [String: Value] = [
     "type": ToolSchemas.choice(["metar", "taf", "winds_aloft"], "Report type."),

@@ -17,10 +17,17 @@ struct WeatherQuery: Sendable {
   /// Why `station` could not be located, when it could not.
   var locationProblem: String?
 
-  static let supportedFields = [
+  static let defaultFields = [
     "temperature_c", "dewpoint_c", "altimeter_inhg", "altimeter_hpa", "wind_speed_kt",
     "wind_direction_true_deg", "wind_gust_kt", "visibility", "cloud_layers", "pressure_levels"
   ]
+  /// Modeled fields fetched only when named, because they cost several Open-Meteo units.
+  static let optionalFields = ["modeled_cloud_levels", "freezing_level_ft"]
+  static let supportedFields = defaultFields + optionalFields
+  /// Fields only a METAR or TAF supplies.
+  static let reportedFields = ["visibility", "cloud_layers"]
+  /// Fields only the model supplies.
+  static let modeledFields = ["pressure_levels"] + optionalFields
 
   /// The identifier to request from AWC by name: the ICAO identifier NASR publishes, or a
   /// four-character identifier NASR could not look up.
@@ -51,7 +58,7 @@ struct WeatherQuery: Sendable {
     latitude = coordinate?.latitude
     longitude = coordinate?.longitude
     instant = try arguments.instant("time", default: .now) ?? .now
-    fields = try arguments.strings("fields") ?? Self.supportedFields
+    fields = try arguments.strings("fields") ?? Self.defaultFields
     sources = try arguments.strings("sources")
     guard !fields.isEmpty, Set(fields).isSubset(of: Set(Self.supportedFields)) else {
       throw MCPError.invalidParams("Unsupported weather fields")
@@ -235,9 +242,7 @@ private struct WeatherAggregation {
       )
     }
     let missing = query.fields.filter { !covers($0) }
-    if !missing.isEmpty {
-      warnings.append("Unavailable fields: \(missing.joined(separator: ", ")).")
-    }
+    warnings += Self.explanations(ofMissing: missing, query: query, selected: selected)
     if fields.isEmpty {
       warnings.append(
         "No aviation observation or terminal forecast is available; every value is a modeled "
@@ -256,6 +261,42 @@ private struct WeatherAggregation {
       completeness: missing.isEmpty && failures.isEmpty && parsingGaps.isEmpty
         ? "complete" : "partial",
       warnings: warnings, rateLimits: try .encoded(budgets))
+  }
+
+  /// Why each missing field is absent: its provider was not selected, no report gives it, or its
+  /// provider had no value.
+  private static func explanations(
+    ofMissing missing: [String], query: WeatherQuery, selected: [String]
+  ) -> [String] {
+    func list(_ fields: [String]) -> String { fields.joined(separator: ", ") }
+    func isUnselected(_ field: String) -> Bool {
+      WeatherQuery.reportedFields.contains(field) && !selected.contains("awc")
+        || WeatherQuery.modeledFields.contains(field) && !selected.contains("open_meteo")
+    }
+    let unselected = missing.filter(isUnselected)
+    let unreported = missing.filter {
+      WeatherQuery.reportedFields.contains($0) && !unselected.contains($0)
+    }
+    let unavailable = missing.filter { !unselected.contains($0) && !unreported.contains($0) }
+    var explanations: [String] = []
+    if !unselected.isEmpty {
+      explanations.append(
+        "Not requested, because their provider was not consulted: \(list(unselected)).")
+    }
+    if !unreported.isEmpty {
+      explanations.append(
+        "No METAR or TAF supplied these fields, and no modeled value is requested for them: "
+          + "\(list(unreported)).")
+    }
+    if !unavailable.isEmpty {
+      explanations.append("Unavailable fields: \(list(unavailable)).")
+    }
+    if missing.contains("cloud_layers"), !query.fields.contains("modeled_cloud_levels") {
+      explanations.append(
+        "Modeled cloud cover by height was not requested; name modeled_cloud_levels in fields "
+          + "to get it from open_meteo.")
+    }
+    return explanations
   }
 
   /// True when every provider that fell short did so only because nothing it holds covers the
