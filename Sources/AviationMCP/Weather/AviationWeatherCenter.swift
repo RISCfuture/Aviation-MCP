@@ -40,8 +40,8 @@ struct AviationWeatherCenter: Sendable {
     query.locationProblem == nil && (query.directStation != nil || StationSearchArea(query) != nil)
   }
 
-  /// Uses the latest covering METAR alongside the covering TAF for recent times, and the covering
-  /// TAF alone otherwise.
+  /// Uses the latest covering METAR for recent times, alongside the covering TAF when the query
+  /// includes it, and the covering TAF alone otherwise.
   private func sample(
     for query: WeatherQuery, from scope: Scope, diagnostics: inout ImportDiagnostics
   ) async throws -> WeatherSample? {
@@ -52,6 +52,7 @@ struct AviationWeatherCenter: Sendable {
         metar: observation.report, at: query.instant, retrievedAt: observation.retrievedAt)
       sample.reports = [observation.describe(WeatherParsing.metar(observation.report))]
       sample.reportingStation = observation.stationValue
+      guard query.includesForecastReport else { return sample }
       return try await appendingForecast(
         to: sample, from: scope, at: query.instant, diagnostics: &diagnostics)
     }

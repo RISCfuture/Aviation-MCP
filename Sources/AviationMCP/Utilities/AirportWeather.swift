@@ -17,7 +17,8 @@ struct AirportWeather: Sendable {
     let found = try await weather.weather(
       WeatherQuery(
         station: airport.identifier, latitude: point.latitude, longitude: point.longitude,
-        instant: time, fields: fields, sources: nil))
+        instant: time, fields: fields, sources: nil
+      ).fieldsOnly())
     let reported = ReportedWeather(found)
     guard found.error == nil, !reported.fields.isEmpty else {
       throw WeatherFailure(

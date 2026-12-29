@@ -288,7 +288,11 @@ The server retries an upstream weather request up to twice, after about 1 s and
 2 s, when it gets a 5xx without `Retry-After`, a timeout or a connection error.
 Retries do not consume more provider budget. A failure that remains after the
 retries is shared for about 10 s; a 429 or any response with `Retry-After` is
-not retried and keeps its provider cooldown.
+not retried and keeps its provider cooldown. Attempts and retries end 2 s
+before `MCP_TIMEOUT_SECONDS`, so a slow provider produces an answer that names
+it instead of a 504; a failure cut short that way is not shared. Tools that
+only compute from weather values, such as `takeoff_performance`, do not fetch
+the TAF when a METAR supplies the values.
 
 ## Error reporting and logs
 

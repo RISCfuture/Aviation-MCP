@@ -1,18 +1,21 @@
 import Crypto
 import Foundation
 import MCP
+import NIOCore
 import Vapor
 
 struct WeatherHTTP: Sendable {
   let cache: WeatherCache
   let budgets: ProviderBudgets
   var allowance = ClientAllowance()
-  /// Pauses before each retry of a transient failure. Three attempts of `attemptTimeoutSeconds` plus
+  /// Pauses before each retry of a transient failure. Three attempts of `attemptTimeout` plus
   /// these pauses stay under the cache's 25-second waiter limit and 30-second lease.
   var retryDelays: [Duration] = [.seconds(1), .seconds(2)]
   let send: @Sendable (ClientRequest) async throws -> ClientResponse
 
-  private static let attemptTimeoutSeconds: Int64 = 6
+  private static let attemptTimeout: Duration = .seconds(6)
+  /// The least time an attempt is worth starting with.
+  private static let shortestAttempt: Duration = .seconds(1)
   private static let transientRetryInterval: TimeInterval = 10
   private static let defaultRetryInterval: TimeInterval = 30
 
@@ -21,6 +24,7 @@ struct WeatherHTTP: Sendable {
   {
     let key = "\(provider):\(SHA256.hash(data: Data(url.utf8)))"
     return try await cache.value(key: key, provider: provider) {
+      guard Self.timeForAttempt() != nil else { throw Self.outOfTime(provider: provider) }
       let client = RequestClient.key
       if let client {
         try await reserveShare(provider: provider, client: client, units: units, limits: limits)
@@ -65,12 +69,28 @@ struct WeatherHTTP: Sendable {
       retryAt: retry, clientSpecific: true)
   }
 
-  /// Fetches once and retries transient failures after each of `retryDelays`.
+  /// The timeout for an attempt starting after `delay`: ``attemptTimeout``, or what the tool call
+  /// has left when that is less; `nil` when too little is left to be worth starting.
+  private static func timeForAttempt(after delay: Duration = .zero) -> Duration? {
+    guard let deadline = ToolCallContext.fetchDeadline else { return attemptTimeout }
+    let remaining = ContinuousClock.now.advanced(by: delay).duration(to: deadline)
+    return remaining < shortestAttempt ? nil : min(attemptTimeout, remaining)
+  }
+
+  private static func outOfTime(provider: String, report: BudgetReport? = nil) -> WeatherFailure {
+    WeatherFailure(
+      provider: provider, reason: "The provider did not answer in the time this request had left.",
+      retryAt: .now, rateLimits: report, clientSpecific: true)
+  }
+
+  /// Fetches once and retries transient failures after each of `retryDelays` that leaves time for
+  /// another attempt.
   private func fetch(provider: String, url: String, report: BudgetReport) async throws -> Value {
     for delay in retryDelays {
       do {
         return try await attempt(provider: provider, url: url, report: report)
-      } catch is TransientFailure {
+      } catch let error as TransientFailure {
+        guard Self.timeForAttempt(after: delay) != nil else { throw error.failure }
         try await Task.sleep(for: delay)
       }
     }
@@ -82,11 +102,15 @@ struct WeatherHTTP: Sendable {
   }
 
   private func attempt(provider: String, url: String, report: BudgetReport) async throws -> Value {
+    guard let timeout = Self.timeForAttempt() else {
+      throw Self.outOfTime(provider: provider, report: report)
+    }
     let request = ClientRequest(
       method: .GET, url: URI(string: url),
       headers: ["User-Agent": "aviation-mcp.org/0.1", "Accept": "application/json"],
-      timeout: .seconds(Self.attemptTimeoutSeconds))
-    let response = try await transmit(request, provider: provider, report: report)
+      timeout: TimeAmount(timeout))
+    let response = try await transmit(
+      request, timeout: timeout, provider: provider, report: report)
     guard (200..<300).contains(response.status.code) else {
       throw try await upstreamFailure(response, provider: provider, report: report)
     }
@@ -98,13 +122,16 @@ struct WeatherHTTP: Sendable {
     return try JSONDecoder().decode(Value.self, from: Data(body.readableBytesView))
   }
 
-  private func transmit(_ request: ClientRequest, provider: String, report: BudgetReport)
-    async throws -> ClientResponse
-  {
+  private func transmit(
+    _ request: ClientRequest, timeout: Duration, provider: String, report: BudgetReport
+  ) async throws -> ClientResponse {
     do {
       return try await send(request)
     } catch {
       try Task.checkCancellation()
+      guard timeout == Self.attemptTimeout else {
+        throw Self.outOfTime(provider: provider, report: report)
+      }
       throw TransientFailure(
         failure: WeatherFailure(
           provider: provider, reason: "Upstream request failed or timed out.",

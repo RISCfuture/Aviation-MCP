@@ -8,6 +8,8 @@ struct WeatherQuery: Sendable {
   let instant: Date
   var fields: [String]
   var sources: [String]?
+  /// Whether to fetch the TAF's text alongside a METAR that already supplies the fields.
+  var includesForecastReport = true
   /// The ICAO identifier NASR publishes for `station`.
   var reportingStation: String?
   /// The NASR cycle that located `station`.
@@ -64,6 +66,13 @@ struct WeatherQuery: Sendable {
     guard station != nil || coordinate != nil else {
       throw MCPError.invalidParams("A station or coordinate is required")
     }
+  }
+
+  /// This query for callers that read only the fields, not the reports' text.
+  func fieldsOnly() -> Self {
+    var query = self
+    query.includesForecastReport = false
+    return query
   }
 
   func unlocated(_ problem: String) -> Self {
