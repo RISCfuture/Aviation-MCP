@@ -56,7 +56,7 @@ For each weather input the performance tools record an origin and time in `input
 - Past the model's range, ask for hypothetical temperature, wind and altimeter, run with
   overrides, and label the result hypothetical.
 - The model gives one value with no sign of its certainty. Past the TAF, use the
-  ensemble-forecast skill to see how far model runs agree.
+  ensemble-forecast skill to see how far model runs agree, and at what heights they put cloud.
 - To see the raw report and every TAF group, call `get_weather` with `station` and the same
   `time`. Values in `model_supplement` are modeled and must not be presented as reported.
 

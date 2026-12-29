@@ -1,6 +1,6 @@
 ---
 name: ensemble-forecast
-description: Show how certain a weather forecast is by comparing the 31 to 51 runs of an ensemble model, up to 15 days ahead. Use when the user asks how sure, likely or reliable the wind, gusts, clouds, precipitation or temperature are for a flight; asks for the odds of gusts or precipitation above a limit; is choosing between days for a trip past the TAF (about 24 to 30 hours out); or when a single modeled value from get_weather needs a sense of its spread. Needs to run a bundled Python script with internet access.
+description: Show how certain a forecast is, and at what heights cloud is likely, by comparing the 31 to 51 runs of an ensemble model up to 15 days ahead. Use when the user asks how sure or likely the wind, gusts, total cloud, precipitation or temperature are for a flight; is choosing between days past the TAF (about 24 to 30 hours out); or asks days out about cloud by level or height, such as "can I fly under the layer", "where will the cloud be", "cloud bases days out", "freezing level", or icing-free altitudes along a route. Needs to run bundled Python scripts with internet access.
 ---
 
 # Ensemble forecast
@@ -9,17 +9,28 @@ description: Show how certain a weather forecast is by comparing the 31 to 51 ru
 runs a script on the user's side that downloads every run of an ensemble model from Open-Meteo and
 reports how far the runs agree. No API key is needed.
 
+| Script | Question it answers |
+| --- | --- |
+| `scripts/ensemble_forecast.py` | How sure are the wind, gusts, total cloud, precipitation and temperature at one place? |
+| `scripts/cloud_levels.py` | At what heights do runs put cloud, freezing and strong wind, at points along a route? |
+
 ## Safety
 
 - Planning aid only. For a flight inside TAF range, the TAF and METAR from `get_weather` come first.
 - Counts of runs are uncalibrated. Say "6 of 31 runs" or "about 20% of runs", never "a 20% chance".
-- The script gives no ceiling, visibility, icing or wind direction, so no crosswind. Say they are not
-  covered. Cloud % is sky cover at any height; never infer ceilings or VFR conditions from it.
-- Model cells are about 25 km wide or more. They smooth out mountain, valley, thunderstorm and
+- Neither script gives a ceiling, visibility, icing or wind direction, so no crosswind. Say they are
+  not covered.
+- Cloud % from `ensemble_forecast.py` is sky cover at any height. Never infer heights from it; run
+  `cloud_levels.py`.
+- From `cloud_levels.py`, say "cloud at about 10,000 ft in 12 of 31 runs". Never state a ceiling, a
+  cloud base, VFR, or that a layer or altitude is clear. Its levels are about 4,000 ft apart over the
+  mountains, so a base at 11,500 ft and one at 13,500 ft look the same, and thin layers are missed.
+- Model cells are 25 to 50 km wide. They smooth out mountain, valley, thunderstorm and
   runway-scale wind, so low spread is not proof of low risk.
-- Never estimate a figure the script did not return. Pass on every warning it prints.
+- TAFs, the Graphical Forecasts for Aviation and G-AIRMETs replace all of this once they reach the day.
+- Never estimate a figure the scripts did not return. Pass on every warning they print.
 
-## Steps
+## Certainty at one place
 
 1. **Place.** Call `get_airport` and take the latitude and longitude from `geometry` (GeoJSON order
    is longitude, latitude).
@@ -44,16 +55,55 @@ reports how far the runs agree. No API key is needed.
 4. **Compare models** with `--models gefs,ecmwf` when the decision is close or several days out. Never
    average or pool them. Disagreement between them is itself uncertainty.
 
+## Cloud, freezing and wind by height
+
+1. **Points.** List the airports and high terrain along the route, each with the time the flight passes
+   it. For terrain, call `query_terrain` for the leg on either side of a point, one call at a time (it
+   refuses parallel calls), split legs that come back partial, and use the higher maximum.
+2. **Run the script** with one `--point NAME,LATITUDE,LONGITUDE,TIME,TERRAIN_FT` for each. The terrain is
+   optional. The route comes back as one table for each model:
+
+   ```sh
+   python3 scripts/cloud_levels.py \
+     --point KRTN,36.7424,-104.5017,2026-11-07T11:00-07:00,8014 \
+     --point KCOS,38.8058,-104.7008,2026-11-07T12:00-07:00,8014
+   ```
+
+   | Option | Meaning |
+   | --- | --- |
+   | `--cloud` | Cloud cover at a level that counts as cloud, in percent (50) |
+   | `--clearance-ft` | Counts runs with cloud lower than this above the terrain (3000: 2,000 over mountains and 1,000 below cloud) |
+   | `--models` | `gefs`, `ecmwf` or `gefs,ecmwf` (default) |
+   | `--json` | Prints JSON instead of tables |
+
+3. **Read it.**
+   - Heights are ft MSL. Levels under the ground are left out.
+   - "None below" means no run put enough cloud at a level that low. It does not mean there is room:
+     cloud can sit between levels.
+   - The +5 °C height is the highest place each run cools through +5 °C. When runs have air under +5 °C
+     below that height, an inversion hides colder air underneath, so do not call the air below it warm.
+     "ground" means the run is colder than that from the ground up.
+   - Wind at 700 and 500 hPa (about 10,000 and 18,000 ft) is only a proxy for mountain wave and
+     mechanical turbulence. Call it that; it is not a turbulence forecast.
+
+A five-point route with both models costs about 500 units, close to Open-Meteo's limit of 600 a minute,
+so the script may pause for up to a minute. It says so when it does.
+
+## If a script can't run
+
 If the script can't run (no shell, no Python 3 or no internet access), say so and offer the single
-modeled value from `get_weather`, labeled as having no certainty information. The script is the only source of these figures: do not open Open-Meteo or any other forecast site in a
+modeled value from `get_weather`, labeled as having no certainty information. The scripts are the only source of these figures: do not open Open-Meteo or any other forecast site in a
 browser, fetch the address with a web tool, or read values off a page or chart instead.
 
-The request goes from the user's computer straight to Open-Meteo with the coordinates and dates, and
+## Quota and privacy
+
+The request goes from the user's computer straight to Open-Meteo with the coordinates
+and dates, and
 counts against the free allowance of that internet address: 10,000 units a day for non-commercial
 use. Fifteen days cost about 17 units from GEFS and about 27 from ECMWF. If Open-Meteo answers 429,
 wait as it says and do not retry in a loop.
 
-## Reading the result
+## Reading the certainty table
 
 - Triples are p10/p50/p90 across runs: 10% of runs fall below the first and 10% above the last.
 - Each run is reduced over the period first, then the runs are compared. The gust figure is therefore
@@ -68,7 +118,7 @@ wait as it says and do not retry in a loop.
    not name a weather system or cause; the script reports none.
 2. A table for the periods that matter, in local time, with p10/p50/p90 and run counts.
 3. Where the models disagree, if both ran.
-4. What this does not cover: ceiling, visibility, icing, wind direction and local effects.
+4. What this does not cover: ceiling, cloud base, visibility, icing, wind direction and local effects.
 5. When to look again. Point to the TAF once the flight is in its range, or to a
    nearby airport's when this one has none.
 6. Source: Open-Meteo, the model names, the number of runs and the retrieval time.

@@ -48,11 +48,16 @@ def fetch(model, latitude, longitude, start, end):
         "start_date": f"{start.astimezone(timezone.utc):%Y-%m-%d}",
         "end_date": f"{end.astimezone(timezone.utc):%Y-%m-%d}",
     }
-    url = f"{ENDPOINT}?{urllib.parse.urlencode(parameters, safe=',')}"
+    return download(ENDPOINT, parameters)[0]
+
+
+def download(endpoint, parameters):
+    """Returns Open-Meteo's answer and its headers, which tell how much quota is left."""
+    url = f"{endpoint}?{urllib.parse.urlencode(parameters, safe=',')}"
     request = urllib.request.Request(url, headers={"User-Agent": "aviation-mcp-plugin"})
     try:
         with urllib.request.urlopen(request, timeout=40) as response:
-            return json.load(response)
+            return json.load(response), response.headers
     except urllib.error.HTTPError as error:
         try:
             reason = json.load(error).get("reason", "")
