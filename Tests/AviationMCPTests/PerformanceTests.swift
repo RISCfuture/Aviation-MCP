@@ -1,6 +1,7 @@
 import AircraftPerformance
 import Foundation
 import MCP
+import MeasurementKit
 import Testing
 
 @testable import AviationMCP
@@ -63,7 +64,6 @@ struct `Performance inputs and figures` {
     #expect(weather.warnings.contains { $0.contains("Gusts to 25 kt") })
     let conditions = weather.conditions(runwayHeadingDeg: 295)
     #expect(conditions.seaLevelPressure == nil)
-    #expect(conditions.source == .entered)
 
     #expect(throws: WeatherFailure.self) {
       try ResolvedWeather.resolve(
@@ -96,28 +96,45 @@ struct `Performance inputs and figures` {
       runway.input().headwind(conditions: conditions).converted(to: .knots).value.rounded() == -8)
   }
 
+  /// A level of a takeoff climb at 120 KTAS in calm air, with only a gradient.
+  private static func climbLevel(_ altitude: Double, _ gradient: AircraftPerformance.Value<Double>)
+    -> ClimbProfile.Level
+  {
+    ClimbProfile.Level(
+      altitude: .init(value: altitude, unit: .feet),
+      conditions: Conditions(
+        windDirection: .init(value: 0, unit: .degrees), windSpeed: .init(value: 0, unit: .knots),
+        temperature: .init(value: 10, unit: .celsius)),
+      data: [
+        ClimbSchedule(phase: .takeoff): ClimbProfile.ClimbData(
+          gradient: ReportFigure(
+            field: .takeoffClimbGradient, identity: .takeoffClimbGradient,
+            value: gradient.map {
+              (
+                Measurement(value: $0, unit: UnitSlope.feetPerNauticalMile),
+                $1.map { Measurement(value: $0, unit: UnitSlope.feetPerNauticalMile) }
+              )
+            }),
+          rate: ReportFigure(
+            field: .takeoffClimbRate, identity: .takeoffClimbRate, value: .notAvailable),
+          speed: ReportFigure(
+            field: .climbSpeed, identity: .climbSpeedClimb, value: .notAvailable),
+          trueAirspeed: .value(.init(value: 120, unit: .knots)))
+      ])
+  }
+
   @Test
   func `reads climb figures with uncertainty, the first refusal and the ground distance`() throws {
-    func point(_ altitude: Double, _ gradient: AircraftPerformance.Value<Double>)
-      -> ClimbProfile.DataPoint
-    {
-      let data = ClimbProfile.ClimbData(
-        gradientFtPerNM: gradient, indicatedAirspeedKts: .value(120))
-      return .init(
-        altitudeFt: altitude, outsideAirTemperatureC: 10, windDirectionDeg: 0, windSpeedKts: 0,
-        takeoff: data, enrouteObstacle: data, enrouteObstacleAntiIce: data, enroute: data,
-        enrouteAntiIce: data)
-    }
-    func report(_ points: [ClimbProfile.DataPoint], top: Double) -> ClimbReport {
+    let schedule = ClimbSchedule(phase: .takeoff)
+    func report(_ points: [ClimbProfile.Level], top: Double) -> ClimbReport {
       ClimbReport(
-        profile: ClimbProfile(dataPoints: points, seaLevelPressureInHg: 29.92),
-        schedules: ClimbReport.schedules(for: .sf50(.g2Plus)), fieldFt: 0, topFt: top,
+        profile: ClimbProfile(levels: points), schedules: [.takeoff], fieldFt: 0, topFt: top,
         courseDeg: 0)
     }
     let uncertain = report(
       [
-        point(0, .valueWithUncertainty(400, uncertainty: 40)),
-        point(4_000, .valueWithUncertainty(300, uncertainty: 20))
+        Self.climbLevel(0, .valueWithUncertainty(400, uncertainty: 40)),
+        Self.climbLevel(4_000, .valueWithUncertainty(300, uncertainty: 20))
       ], top: 4_000)
     let middle = try #require(
       uncertain.levels()[2].objectValue?["schedules"]?.objectValue?["takeoff"]?.objectValue?[
@@ -126,48 +143,63 @@ struct `Performance inputs and figures` {
     #expect(middle["value"]?.number == 350 && middle["uncertainty"]?.number == 30)
     guard
       case .valueWithUncertainty(300, uncertainty: 20) = uncertain.minimum(
-        .takeoff, { _ in .valueWithUncertainty(300, uncertainty: 20) })
+        { _ in .valueWithUncertainty(300, uncertainty: 20) })
     else {
       Issue.record("the minimum should keep the uncertainty of the lowest figure")
       return
     }
 
     let refused = report(
-      [point(0, .value(400)), point(4_000, .value(300)), point(5_000, .notAvailable)], top: 4_500)
-    let refusal = refused.minimum(.takeoff) { altitude in altitude < 4_200 ? .value(250) : .invalid
+      [
+        Self.climbLevel(0, .value(400)), Self.climbLevel(4_000, .value(300)),
+        Self.climbLevel(5_000, .notAvailable)
+      ], top: 4_500)
+    let refusal = refused.minimum { altitude in altitude < 4_200 ? .value(250) : .invalid
     }
     guard case .invalid = refusal else {
       Issue.record("the first refusal on the way up should win, got \(refusal)")
       return
     }
-    #expect(refused.groundDistance(.takeoff) == nil)
+    #expect(refused.groundDistance(schedule) == nil)
 
-    let constant = report([point(0, .value(300)), point(10_000, .value(300))], top: 3_000)
-    #expect(try #require(constant.groundDistance(.takeoff)).rounded() == 10)
+    let constant = report(
+      [Self.climbLevel(0, .value(300)), Self.climbLevel(10_000, .value(300))], top: 3_000)
+    #expect(try #require(constant.groundDistance(schedule)).rounded() == 10)
     #expect(constant.levelAltitudes == [0, 1_000, 2_000, 3_000])
   }
 
   @Test
   func `maps model figures to JSON and suggests the regression model for tabular refusals`() {
+    func run(_ value: AircraftPerformance.Value<Double>) -> ReportFigure<UnitLength> {
+      ReportFigure(
+        field: .landingRun, identity: .landingGroundRoll,
+        value: value.map {
+          (
+            Measurement(value: $0, unit: UnitLength.feet),
+            $1.map { Measurement(value: $0, unit: UnitLength.feet) }
+          )
+        })
+    }
     var tabular = FigureEncoder(model: .tabular)
-    let clamped = tabular.encode(
-      AircraftPerformance.Value.offscaleHigh(
-        clamped: Measurement(value: 2_000.4, unit: UnitLength.feet)),
-      "takeoff_run_ft", in: .feet)
-    #expect(clamped == ["status": "offscale_high", "clamped_value": 2_000.0])
-    let missing = tabular.encode(
-      AircraftPerformance.Value<Double>.notAvailable, "minimum_gradient_ft_per_nm")
-    #expect(missing == ["status": "not_available"])
+    #expect(
+      tabular.encode(run(.offscaleHigh(clamped: nil)), "landing_run_ft", in: .feet)
+        == ["status": "offscale_high", "unit": "ft"])
+    #expect(
+      tabular.encode(.notAvailable, "minimum_gradient", unit: "ft/NM", because: "No such table.")
+        == ["status": "not_available", "unit": "ft/NM", "reason": "No such table."])
     #expect(tabular.isPartial)
     #expect(tabular.allWarnings.count == 3)
     #expect(tabular.allWarnings.last?.contains("model \"regression\"") == true)
 
     var regression = FigureEncoder(model: .regression)
-    let uncertain = regression.encode(
-      AircraftPerformance.Value.valueWithUncertainty(1_234.6, uncertainty: 40.2), "landing_run_ft")
-    #expect(uncertain == ["status": "uncertain", "value": 1_235.0, "uncertainty": 40.0])
+    #expect(
+      regression.encode(
+        run(.valueWithUncertainty(1_234.6, uncertainty: 40.2)), "landing_run_ft", in: .feet)
+        == [
+          "status": "uncertain", "value": 1_235.0, "uncertainty": 40.0, "unit": "ft"
+        ])
     #expect(!regression.isPartial)
-    _ = regression.encode(AircraftPerformance.Value<Bool>.offscaleLow(clamped: nil), "go_around")
+    _ = regression.encode(run(.offscaleLow(clamped: nil)), "landing_run_ft", in: .feet)
     #expect(regression.isPartial)
     #expect(regression.allWarnings.allSatisfy { !$0.contains("regression") })
   }
@@ -236,21 +268,13 @@ enum PerformanceFixtures {
       })
   }
 
-  /// The aircraft an `aircraft` object names, without a weight.
-  static func aircraft(_ fields: [String: MCP.Value]) throws -> PerformanceAircraft {
+  /// The aircraft an `aircraft` object names, with other arguments and no weight.
+  static func aircraft(_ fields: [String: MCP.Value], _ extra: [String: MCP.Value] = [:]) throws
+    -> PerformanceAircraft
+  {
     try PerformanceAircraft(
-      ToolArguments(["aircraft": .object(fields)]), through: .current, requiringWeight: false)
-  }
-
-  /// A level 3,000 ft runway at sea level with the given surface.
-  static func runway(surface: SurfaceType) -> RunwayInput {
-    let length = Measurement(value: 3_000, unit: UnitLength.feet)
-    return RunwayInput(
-      id: "36", elevation: .init(value: 0, unit: .feet),
-      trueHeading: .init(value: 0, unit: .degrees),
-      gradient: 0, length: length, takeoffRun: length, takeoffDistance: length,
-      landingDistance: length, surfaceType: surface, notam: nil,
-      airportVariation: .init(value: 0, unit: .degrees))
+      ToolArguments(["aircraft": .object(fields)].merging(extra) { $1 }), through: .current,
+      in: .bundled, requiringWeight: false)
   }
 
   static func sample(provider: String, product: String, values: [String: MCP.Value])

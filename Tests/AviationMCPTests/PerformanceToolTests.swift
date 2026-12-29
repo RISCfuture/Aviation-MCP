@@ -195,8 +195,13 @@ extension `Transactional publication` {
         let altitude = try #require(level["altitude_ft"]?.number)
         let gradient = level["schedules"]?.objectValue?["takeoff"]?.objectValue?[
           "gradient_ft_per_nm"]
-        let expected = try #require(profile.gradient(at: altitude, profile: .takeoff))
-        #expect(Self.figure(gradient) == expected.rounded(), "takeoff gradient at \(altitude) ft")
+        let expected = try #require(
+          profile.gradient(
+            at: .init(value: altitude, unit: .feet), schedule: ClimbSchedule(phase: .takeoff)
+          ).nominal)
+        #expect(
+          Self.figure(gradient) == expected.converted(to: .feetPerNauticalMile).value.rounded(),
+          "takeoff gradient at \(altitude) ft")
       }
       let takeoff = try #require(climb["schedules"]?.objectValue?["takeoff"]?.objectValue)
       #expect(takeoff["minimum_gradient_ft_per_nm"]?.objectValue?["status"] == "value")
@@ -208,11 +213,9 @@ extension `Transactional publication` {
       let hot = try await catalog.call(
         .init(
           name: "climb_profile",
-          arguments: [
-            "airport": "KOAK", "runway": "28R", "aircraft": Self.sf50G2Plus, "weight_lb": 5_800,
-            "top_altitude_ft": 5_000, "course_true_deg": 295,
-            "temperature_c": 35, "time": .string(PerformanceFixtures.time.ISO8601Format())
-          ]))
+          arguments: Self.performanceArguments([
+            "top_altitude_ft": 5_000, "course_true_deg": 295, "temperature_c": 35
+          ])))
       let hotInputs = try #require(Self.results(hot).first?.objectValue?["inputs"]?.objectValue)
       #expect(hotInputs["winds_aloft"]?.objectValue?["origin"] == "open_meteo")
       #expect(hotInputs["temperature_c"]?.objectValue?["origin"] == "override")
@@ -242,7 +245,7 @@ extension `Transactional publication` {
       for end in ends {
         let expected = try PackageFigures.maxTakeoffWeight(runway: try Self.runway(echoedBy: end))
         #expect(end["max_takeoff_weight_lb"]?.number == expected.limit)
-        #expect(end["binding_constraint"]?.stringValue == expected.constraint.rawValue)
+        #expect(end["binding_constraint"]?.stringValue == expected.constraint?.rawValue)
       }
       let published = try PackageFigures.maxTakeoffWeight(runway: PackageFigures.runway28R())
       #expect(ends.first?["max_takeoff_weight_lb"]?.number == published.limit)
@@ -268,15 +271,49 @@ extension `Transactional publication` {
         weightLb: 5_500, availableTakeoffRunFt: 3_000)
       #expect(expected.constraint == .fieldLength)
       #expect(limit["max_temperature_c"]?.number == expected.limit)
-      #expect(limit["binding_constraint"]?.stringValue == expected.constraint.rawValue)
+      #expect(limit["binding_constraint"]?.stringValue == expected.constraint?.rawValue)
       #expect(limit["inputs"]?.objectValue?["temperature_c"] == nil)
+    }
+  }
+
+  @Test
+  func `asks for the choice a landing needs and answers once it is made`() async throws {
+    try await withPerformanceCatalog { catalog in
+      let arguments = Self.performanceArguments([
+        "aircraft": ["type": "sf50", "configuration": "g2+"], "weight_lb": 5_000
+      ])
+      let open = try #require(
+        Self.results(
+          try await catalog.call(.init(name: "landing_performance", arguments: arguments))
+        )
+        .first?.objectValue)
+      let question = try #require(open["questions"]?.arrayValue?.first?.objectValue)
+      let option = try #require(question["option"]?.stringValue)
+      #expect(open["landing_distance_ft"]?.objectValue?["status"] == "choice_required")
+      #expect(open["meets_go_around_climb_gradient"]?.objectValue?["status"] == "choice_required")
+      #expect(question["values"]?.arrayValue?.contains("100") == true)
+
+      let answered = try #require(
+        Self.results(
+          try await catalog.call(
+            .init(
+              name: "landing_performance",
+              arguments: arguments.merging(["options": [option: "100"]]) { $1 }))
+        ).first?.objectValue)
+      #expect(answered["questions"] == nil)
+      #expect(
+        answered["disclaimers"]?.arrayValue?.contains(
+          .string(FigureEncoder.contaminationDisclaimer)) == false)
+      for (field, value) in try PackageFigures.landing(weightLb: 5_000) {
+        #expect(Self.figure(answered[field]) == value, "\(field)")
+      }
     }
   }
 
   private static let sf50G2Plus: MCP.Value = ["type": "sf50", "generation": "g2_plus"]
   private static let sf50G1: MCP.Value = ["type": "sf50", "generation": "g1"]
 
-  private func withPerformanceCatalog(
+  func withPerformanceCatalog(
     weather: WeatherService = PerformanceFixtures.weather(),
     _ operation: @Sendable (ToolCatalog) async throws -> Void
   ) async throws {

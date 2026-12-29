@@ -78,41 +78,6 @@ enum PerformanceContamination {
     }
   }
 
-  /// Refuses a contamination the aircraft's manuals have no figures for on this runway.
-  ///
-  /// An aircraft with contaminated-runway figures takes any contamination on landing. One with a
-  /// wet unpaved correction takes a wet turf runway, for takeoff and landing alike.
-  static func check(
-    _ contamination: Contamination?, aircraft: PerformanceAircraft, runway: RunwayInput,
-    operation: AircraftPerformance.Operation
-  ) throws {
-    guard let contamination else { return }
-    let capabilities = aircraft.aircraft.capabilities
-    if operation == .landing, capabilities.contains(.contamination) { return }
-    if contamination == .wetRunway, runway.surfaceType.isTurf,
-      capabilities.contains(.wetUnpavedCorrection)
-    {
-      return
-    }
-    throw ToolInputError(
-      reason: unsupported(contamination, aircraft: aircraft, operation: operation))
-  }
-
-  private static func unsupported(
-    _ contamination: Contamination, aircraft: PerformanceAircraft,
-    operation: AircraftPerformance.Operation
-  ) -> String {
-    let capabilities = aircraft.aircraft.capabilities
-    if capabilities.contains(.wetUnpavedCorrection) {
-      return "The \(aircraft.title) manuals correct only for a wet turf runway; contamination "
-        + "applies only as wet with surface turf."
-    }
-    if operation == .takeoff, capabilities.contains(.contamination) {
-      return "The \(aircraft.title) manuals give contaminated-runway figures only for landing."
-    }
-    return "The \(aircraft.title) manuals have no contaminated-runway figures."
-  }
-
   /// A contamination as results echo it, or `nil` for a dry runway.
   static func json(_ contamination: Contamination?) -> MCP.Value? {
     guard let contamination else { return nil }
@@ -130,15 +95,6 @@ enum PerformanceContamination {
       fields["rwycc"] = .int(Int(code))
     }
     return .object(fields)
-  }
-  /// A NOTAM snapshot carrying only a contamination, as the performance models read it.
-  static func notam(_ contamination: Contamination?) -> NOTAMInput? {
-    guard let contamination else { return nil }
-    return NOTAMInput(
-      contaminationType: contamination.type,
-      contaminationDepth: Measurement(value: contamination.depth ?? 0, unit: .meters),
-      rwyCC: contamination.rwyCC, takeoffDistanceShortening: .zero,
-      landingDistanceShortening: .zero, obstacleHeight: .zero, obstacleDistance: .zero)
   }
 }
 
