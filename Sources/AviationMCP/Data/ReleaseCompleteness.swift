@@ -9,8 +9,10 @@ struct ReleaseCompleteness {
   private static let minimumComparableCount = 100
 
   let baselines: [SourcePartition: SourceVersion]
+  let reviewed: Set<ReviewedCount>
 
-  init(snapshot: SourceSnapshot) {
+  init(snapshot: SourceSnapshot, reviewed: Set<ReviewedCount> = ReviewedCount.approved) {
+    self.reviewed = reviewed
     let partitions = Set(snapshot.ranked.keys).union(snapshot.next.keys)
     baselines = Dictionary(
       uniqueKeysWithValues: partitions.compactMap { partition in
@@ -47,7 +49,7 @@ struct ReleaseCompleteness {
 
   private static func failedFamilies(_ version: SourceVersion) -> [String] {
     (version.validation?[failedFamiliesKey]?.arrayValue ?? []).compactMap(\.stringValue).map {
-      "\(version.source.rawValue) \(version.cycle): the \($0) record family failed to parse."
+      "\(name(of: version)): the \($0) record family failed to parse."
     }
   }
 
@@ -56,12 +58,23 @@ struct ReleaseCompleteness {
       let published = baseline.validation?["record_counts"]?.objectValue
     else { return [] }
     return published.keys.sorted().compactMap { kind in
-      guard let expected = published[kind]?.intValue,
-        Self.isMissing(counts[kind] ?? 0, expected: expected)
+      let count = counts[kind] ?? 0
+      guard let expected = published[kind]?.intValue, Self.isMissing(count, expected: expected),
+        !isReviewed(count, of: kind, in: version)
       else { return nil }
-      return "\(version.source.rawValue) \(version.cycle): \(counts[kind] ?? 0) \(kind) records, "
+      return "\(Self.name(of: version)): \(count) \(kind) records, "
         + "compared with \(expected) in published release \(baseline.cycle)."
     }
+  }
+
+  private func isReviewed(_ count: Int, of kind: String, in version: SourceVersion) -> Bool {
+    reviewed.contains(
+      ReviewedCount(version.partition, cycle: version.cycle, kind: kind, count: count))
+  }
+
+  private static func name(of version: SourceVersion) -> String {
+    let source = [version.source.rawValue, version.dataset].filter { !$0.isEmpty }
+    return "\(source.joined(separator: "/")) \(version.cycle)"
   }
 
   private static func isMissing(_ count: Int, expected: Int) -> Bool {

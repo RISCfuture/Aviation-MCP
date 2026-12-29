@@ -165,6 +165,16 @@ records a `withheld` ingestion run and exits with status 3; the published data
 stays unchanged and expires on schedule. Runs still marked `staging` after an
 hour are marked failed when the next ingestion starts.
 
+A publisher sometimes removes records on purpose. To publish such a release,
+confirm the change in the publisher's notices or the state's AIP, then add a
+`ReviewedCount` to `ReviewedCount.approved` with the source, dataset, cycle,
+record kind and new count that the withheld run logged, and a comment naming
+the notice. Once that image is deployed, the next scheduled run that checks the
+source publishes the release. The approval covers only that exact count: another
+cycle, another count or a record family that failed to parse is still withheld.
+An entry can be deleted once its release is published, because later releases
+are compared with that one.
+
 With the ingestion credential injected into the process environment:
 
 ```text

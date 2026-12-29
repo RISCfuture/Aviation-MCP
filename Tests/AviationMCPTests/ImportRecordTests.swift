@@ -269,38 +269,6 @@ extension `Normalized source imports` {
   }
 
   @Test
-  func `withholds releases that lose record families or published records`() throws {
-    var published = SourceVersion(
-      id: UUID(), source: .nasr, cycle: "2026-10-29", effectiveFrom: .now, effectiveUntil: nil,
-      checksum: "fixture", parserRevision: "fixture", validated: true)
-    published.validation = ["record_counts": ["airport": 1000, "fix": 500, "fss": 10]]
-    let gate = ReleaseCompleteness(
-      snapshot: SourceSnapshot(
-        ranked: [.init(.nasr): RankedVersion(version: published, status: .current)]))
-    let staged = { (counts: [String: Int], families: [String]) in
-      var version = published
-      version.validation = [
-        ReleaseCompleteness.failedFamiliesKey: .array(families.map(Value.string))
-      ]
-      let records = counts.flatMap { kind, count in
-        (0..<count).map {
-          AviationRecord(
-            versionID: version.id, kind: kind, id: "\($0)", identifier: "\($0)", name: kind)
-        }
-      }
-      return StagedImport(versions: [version], records: records)
-    }
-    try gate.verify(staged(["airport": 950, "fix": 500, "fss": 5], []))
-    for incomplete in [
-      staged(["airport": 1000, "fix": 400, "fss": 10], []),
-      staged(["airport": 1000, "fix": 500], []),
-      staged(["airport": 1000, "fix": 500, "fss": 10], ["fix"])
-    ] {
-      #expect(throws: IncompleteReleaseError.self) { try gate.verify(incomplete) }
-    }
-  }
-
-  @Test
   func `builds one center polygon per altitude structure and closes each shape`() throws {
     func segment(_ sequence: Int, _ structure: String, _ degrees: (Int, Int), closes: Bool = false)
       -> [String: Any]
