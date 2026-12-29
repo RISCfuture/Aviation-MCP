@@ -47,7 +47,7 @@ class Budget:
             )
         if self.pixels + pixels > self.maximum_pixels:
             raise TerrainError(
-                "Terrain native-pixel limit reached; narrow the corridor"
+                "Terrain native-pixel limit reached; split the route into shorter legs"
             )
         self.downloaded_bytes += byte_count
         self.requests += int(request)

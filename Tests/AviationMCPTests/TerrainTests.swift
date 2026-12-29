@@ -130,6 +130,45 @@ extension `Transactional publication` {
       await #expect(throws: MCPError.self) { try await catalog.request(tooLong) }
     }
   }
+
+  @Test
+  func `runs different simultaneous terrain queries one after another`() async throws {
+    try await withDatabase { store in
+      let catalog = try await Self.terrainFixture(store).catalog
+      let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+        "terrain-queue-\(UUID())")
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      defer { try? FileManager.default.removeItem(at: directory) }
+      let script = directory.appendingPathComponent("worker.sh")
+      // The worker's arguments are its request, response and cache paths; a second worker running
+      // at the same time cannot create the directory, and fails.
+      try """
+      mkdir "$3/running" || exit 1
+      sleep 0.5
+      echo '{"maximum":{"elevation_m":1},"coverage":{"complete":true}}' > "$2"
+      rmdir "$3/running"
+      """.write(to: script, atomically: true, encoding: .utf8)
+      let service = TerrainService(
+        catalog: catalog,
+        worker: TerrainWorker(
+          python: "/bin/sh", script: script.path, cacheDirectory: directory.path, cacheBytes: 0))
+      let results = try await withThrowingTaskGroup(of: String.self) { group in
+        for width in [0.5, 1, 1.5] {
+          group.addTask {
+            try await service.query(
+              ToolArguments([
+                "route": .array([.array([-122.4, 37.6]), .array([-122.15, 37.15])]),
+                "half_width_nm": .double(width)
+              ])
+            ).completeness
+          }
+        }
+        return try await group.reduce(into: []) { $0.append($1) }
+      }
+      #expect(results == ["complete", "complete", "complete"])
+    }
+  }
+
   private static func terrainFixture(_ store: AviationStore) async throws
     -> TerrainFixture
   {

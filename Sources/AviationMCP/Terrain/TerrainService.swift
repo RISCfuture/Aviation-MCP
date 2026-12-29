@@ -2,6 +2,10 @@ import Foundation
 import MCP
 
 actor TerrainService {
+  /// How long a query waits for a different one to finish before it is refused.
+  private static let queueLimit: Duration = .seconds(10)
+  private static let queuePollInterval: Duration = .milliseconds(100)
+
   private let catalog: TerrainCatalog
   private let worker: TerrainWorker
   private var jobs: [String: Job] = [:]
@@ -18,6 +22,7 @@ actor TerrainService {
     encoder.outputFormatting = [.sortedKeys]
     let key = Normalization.checksum(try encoder.encode(arguments.values))
     let waiter = UUID()
+    try await waitForWorker(toRun: key)
     let task: Task<ToolResult, any Error>
     if var job = jobs[key] {
       job.waiters.insert(waiter)
@@ -39,6 +44,15 @@ actor TerrainService {
       return result
     } onCancel: {
       Task { await self.release(key, waiter: waiter) }
+    }
+  }
+
+  /// Waits until no other query holds the worker, or until `key`'s own job can be joined.
+  private func waitForWorker(toRun key: String) async throws {
+    let limit = ContinuousClock.now + Self.queueLimit
+    let deadline = min(limit, ToolCallContext.fetchDeadline ?? limit)
+    while !jobs.isEmpty, jobs[key] == nil, ContinuousClock.now < deadline {
+      try await Task.sleep(for: Self.queuePollInterval)
     }
   }
 
