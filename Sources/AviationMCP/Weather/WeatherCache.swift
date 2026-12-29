@@ -21,9 +21,10 @@ struct WeatherCache: Sendable {
     key: String, provider: String,
     fetch: @escaping @Sendable () async throws -> Value
   ) async throws -> CachedWeather {
-    let deadline = ContinuousClock.now.advanced(by: .seconds(25))
+    let limit = ContinuousClock.now.advanced(by: .seconds(25))
+    let deadline = min(limit, ToolCallContext.fetchDeadline ?? limit)
     var poll = Self.firstPoll
-    while ContinuousClock.now < deadline {
+    repeat {
       try Task.checkCancellation()
       switch try await claim(key: key, provider: provider) {
       case .cached(let value): return value
@@ -34,7 +35,7 @@ struct WeatherCache: Sendable {
       case .lease(let id):
         return try await fetchAndStore(key: key, provider: provider, leaseID: id, fetch: fetch)
       }
-    }
+    } while ContinuousClock.now < deadline
     throw WeatherFailure(
       provider: provider, reason: "An identical request is still in progress.",
       retryAt: .now.addingTimeInterval(5))

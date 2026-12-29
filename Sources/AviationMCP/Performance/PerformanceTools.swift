@@ -230,7 +230,8 @@ extension PerformanceTools {
     let result = try await weather.weather(
       WeatherQuery(
         station: airport.identifier, latitude: position.latitude,
-        longitude: position.longitude, instant: time, fields: fields, sources: nil))
+        longitude: position.longitude, instant: time, fields: fields, sources: nil
+      ).fieldsOnly())
     guard result.error == nil, !result.results.isEmpty else {
       let reasons = result.warnings.isEmpty ? "" : " (\(result.warnings.joined(separator: " ")))"
       return try unavailable(

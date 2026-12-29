@@ -62,7 +62,8 @@ struct MCPGateway: Sendable {
     let deadline = ContinuousClock.now + timeout
     let body = request.body.data.map { Data($0.readableBytesView) }
     if let rejection = unsupportedVersionRejection(body, envelope: envelope) { return rejection }
-    let response = try await ToolCallContext.$current.withValue(ToolCallContext(request)) {
+    let context = ToolCallContext(request, deadline: deadline)
+    let response = try await ToolCallContext.$current.withValue(context) {
       if let body, let batch = try? JSONDecoder().decode([Value].self, from: body) {
         try await exchange(batch: batch, envelope: envelope, deadline: deadline)
       } else {

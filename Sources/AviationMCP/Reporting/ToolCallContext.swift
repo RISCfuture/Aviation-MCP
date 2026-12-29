@@ -8,6 +8,15 @@ struct ToolCallContext: Sendable {
   /// The context of the tool call running in the current task, if any.
   @TaskLocal static var current: ToolCallContext?
 
+  /// The time kept before ``deadline`` to store what was fetched and answer.
+  private static let answerReserve: Duration = .seconds(2)
+
+  /// When a fetch for the current tool call should give up so the call can still answer, if the
+  /// call has a deadline.
+  static var fetchDeadline: ContinuousClock.Instant? {
+    current?.deadline?.advanced(by: .zero - answerReserve)
+  }
+
   /// The `Fly-Request-Id` header, which identifies the request in Fly's logs.
   let flyRequestID: String?
   /// The most UTF-8 bytes of a JSON-RPC ID that logs and reports carry.
@@ -16,16 +25,18 @@ struct ToolCallContext: Sendable {
   /// The `id` of the JSON-RPC message being handled, without newlines or control characters and
   /// cut to ``jsonrpcIDLimit`` bytes; `nil` if nothing printable remains.
   var jsonrpcID: String?
+  /// When the gateway stops waiting for the call and answers with a timeout.
+  var deadline: ContinuousClock.Instant?
   /// The request's logger, carrying the Fly request ID as metadata.
   let logger: Logger
 }
 
 extension ToolCallContext {
-  init(_ request: Vapor.Request) {
+  init(_ request: Vapor.Request, deadline: ContinuousClock.Instant? = nil) {
     let flyRequestID = request.headers.first(name: "Fly-Request-Id")
     var logger = request.logger
     flyRequestID.map { logger[metadataKey: "fly_request_id"] = .string($0) }
-    self.init(flyRequestID: flyRequestID, logger: logger)
+    self.init(flyRequestID: flyRequestID, deadline: deadline, logger: logger)
   }
 
   /// This context for the single JSON-RPC message `body`.

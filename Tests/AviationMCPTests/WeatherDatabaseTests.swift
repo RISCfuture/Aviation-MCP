@@ -53,6 +53,12 @@ extension `Transactional publication` {
           #expect(types == ["METAR", "TAF"])
         }
       }
+      let result = try await service.weather(
+        WeatherQuery(
+          station: "KOAK", latitude: nil, longitude: nil, instant: now,
+          fields: ["wind_speed_kt"], sources: ["awc"]
+        ).fieldsOnly())
+      #expect(result.results.first?.objectValue?["reports"]?.arrayValue?.count == 1)
     }
   }
 
@@ -357,7 +363,7 @@ extension `Transactional publication` {
   }
 }
 
-private actor FetchCounter {
+actor FetchCounter {
   var count = 0
   @discardableResult
   func increment() -> Int {

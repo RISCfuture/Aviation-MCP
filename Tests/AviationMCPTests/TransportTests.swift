@@ -264,7 +264,7 @@ struct `Isolated HTTP requests` {
 
 extension `Isolated HTTP requests` {
   @Test
-  func `exposes the Fly request and JSON-RPC IDs to tool calls`() async throws {
+  func `exposes the Fly request ID, JSON-RPC ID and deadline to tool calls`() async throws {
     try await withApp { app in
       Self.requestIDGateway().register(on: app)
       try await app.testing().test(.POST, "/mcp") { request in
@@ -321,6 +321,7 @@ extension `Isolated HTTP requests` {
       ]
     ) { _ in
       let context = ToolCallContext.current
+      #expect(context?.deadline.map { $0 < .now + .seconds(2) } == true)
       let ids = [context?.flyRequestID, context?.jsonrpcID].map { $0 ?? "missing" }
       return CallTool.Result(content: [
         .text(text: ids.joined(separator: "/"), annotations: nil, _meta: nil)
