@@ -121,7 +121,7 @@ minute at a time. It says so when it does.
    - Inversions and shear are clues to stable layers, mountain wave and turbulence, not a forecast of
      them.
 
-A point costs about 14 units.
+With `gfs` or `hrrr` a point costs about 18 units at sea level and 14 over high ground.
 
 ## If a script can't run
 
