@@ -21,10 +21,15 @@ jobs:
     steps:
       - uses: actions/checkout@v7.0.1
       - name: Install linters
-        run: brew install swiftlint actionlint hadolint shellcheck yamllint markdownlint-cli2
+        run: brew install swiftlint actionlint hadolint shellcheck yamllint markdownlint-cli2 ruff
       - run: swiftlint lint --strict
       - run: actionlint
       - run: hadolint Dockerfile
       - run: shellcheck scripts/*.sh
       - run: yamllint -c .yamllint.yml .github .swiftlint.yml
       - run: markdownlint-cli2 --config .markdownlint-cli2.jsonc '**/*.md'
+      - name: Plugin script tests
+        run: |
+          python3 -m unittest discover -s plugins/tests -v
+          ruff check plugins
+          ruff format --check plugins
