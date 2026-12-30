@@ -1,6 +1,6 @@
 ---
 name: ensemble-forecast
-description: Show how certain a forecast is, and at what heights cloud is likely, by comparing the 31 to 51 runs of an ensemble model up to 15 days ahead. Use when the user asks how sure or likely the wind, gusts, total cloud, precipitation or temperature are for a flight; is choosing between days past the TAF (about 24 to 30 hours out); or asks days out about cloud by level or height, such as "can I fly under the layer", "where will the cloud be", "cloud bases days out" or "freezing level" along a route. Needs to run bundled Python scripts with internet access.
+description: Show how certain a forecast is, and at what heights cloud is likely, by comparing the 31 to 51 runs of an ensemble model up to 15 days ahead. Use when the user asks how sure or likely the wind, gusts, total cloud, precipitation or temperature are for a flight; is choosing between days past the TAF (about 24 to 30 hours out); or asks days out about cloud by level or height, such as "can I fly under the layer", "where will the cloud be", "cloud bases days out" or "freezing level" along a route; or asks for a sounding, skew-T, inversions or temperature by height. Needs to run bundled Python scripts with internet access.
 ---
 
 # Ensemble forecast
@@ -13,15 +13,18 @@ reports how far the runs agree. No API key is needed.
 | --- | --- |
 | `scripts/ensemble_forecast.py` | How sure are the wind, gusts, total cloud, precipitation and temperature at one place? |
 | `scripts/cloud_levels.py` | At what heights do runs put cloud, freezing and strong wind, at points along a route? |
+| `scripts/sounding.py` | What does one forecast show every 1,000 ft or so: damp layers, inversions, 0 and +5 °C, shear? Draws a skew-T |
 
 ## Safety
 
 - Planning aid only. For a flight inside TAF range, the TAF and METAR from `get_weather` come first.
 - Counts of runs are uncalibrated. Say "6 of 31 runs" or "about 20% of runs", never "a 20% chance".
-- Neither script gives a ceiling, visibility, icing or wind direction, so no crosswind. Say they are
+- No script gives a ceiling, visibility, icing or wind direction, so no crosswind. Say they are
   not covered.
 - Cloud % from `ensemble_forecast.py` is sky cover at any height. Never infer heights from it; run
   `cloud_levels.py`.
+- `sounding.py` shows one run, so it says nothing about certainty. Past about two days, run
+  `cloud_levels.py` for the same points too, and say where they disagree.
 - From `cloud_levels.py`, say "cloud at about 10,000 ft in 12 of 31 runs". Never state a ceiling, a
   cloud base, VFR, or that a layer or altitude is clear. Its levels are about 4,000 ft apart over the
   mountains, so a base at 11,500 ft and one at 13,500 ft look the same, and thin layers are missed.
@@ -89,9 +92,36 @@ reports how far the runs agree. No API key is needed.
    - Wind at 700 and 500 hPa (about 10,000 and 18,000 ft) is only a proxy for mountain wave and
      mechanical turbulence. Call it that; it is not a turbulence forecast.
 
-A five-point route with both models costs about 875 units at sea level and about 500 over ground above
+A five-point route through `cloud_levels.py` with both models costs about 875 units at sea level and about 500 over ground above
 5,300 ft, which has fewer levels. Open-Meteo allows 600 a minute, so the script may pause for up to a
 minute at a time. It says so when it does.
+
+## Sounding and skew-T
+
+1. Take the points as for `cloud_levels.py`; `--point` has the same form.
+2. Run it, with `--svg` when the user wants to see a skew-T, and show them the drawing:
+
+   ```sh
+   python3 scripts/sounding.py --svg soundings \
+     --point KRTN,36.7424,-104.5017,2026-11-07T11:00-07:00,8014
+   ```
+
+   | Option | Meaning |
+   | --- | --- |
+   | `--models` | `gfs` (default, 15 days), `hrrr` (United States, 2 days; prefer it when it reaches) or `ecmwf` (coarse levels) |
+   | `--cloud` | Cloud cover at a level that counts as cloud, in percent (50) |
+   | `--svg` | Folder for one skew-T drawing per point |
+   | `--json` | Prints JSON instead of tables, with every level to 300 hPa |
+
+3. Read it.
+   - Heights are ft MSL. A layer runs from its lowest to its highest level, with the drier levels on
+     either side in brackets. Its edges are somewhere between, so never call them a base or a top.
+   - A layer with the dewpoint within 2 °C but under the cloud threshold can still hold cloud. Name it.
+   - Every height where the temperature passes 0 or +5 °C is listed. More than one means an inversion.
+   - Inversions and shear are clues to stable layers, mountain wave and turbulence, not a forecast of
+     them.
+
+A point costs about 14 units.
 
 ## If a script can't run
 

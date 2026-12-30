@@ -34,7 +34,7 @@ provenance and coverage gaps. No account is needed.
 
 ## Network access
 
-Only `ensemble-forecast` runs code on your computer: two Python 3.9 scripts with no other dependencies.
+Only `ensemble-forecast` runs code on your computer: three Python 3.9 scripts with no other dependencies.
 They send the coordinates and dates you ask about straight to [Open-Meteo](https://open-meteo.com/), not
 through Aviation MCP, and use your own internet address's free allowance for non-commercial use.
 
