@@ -6,7 +6,7 @@ import Testing
 
 extension `Weather selection and provenance` {
   @Test
-  func `gives modeled cloud cover by height only above the model's ground`() throws {
+  func `gives modeled cloud cover by height only above the ground`() throws {
     let data = Data(
       """
       {"elevation":1000,"hourly":{"time":[1700000000],"freezing_level_height":[3000],
@@ -21,7 +21,7 @@ extension `Weather selection and provenance` {
     #expect(sample.fields["freezing_level_ft"]?.value == 9843.0)
     let cloud = try #require(sample.fields["modeled_cloud_levels"])
     #expect(cloud.modeled)
-    #expect(cloud.notes.first?.contains("not a cloud base or top") == true)
+    #expect(cloud.notes.first?.contains("approximates it from relative humidity") == true)
     #expect(
       cloud.value == [
         [
@@ -29,6 +29,21 @@ extension `Weather selection and provenance` {
           "relative_humidity_percent": 85.0
         ]
       ])
+  }
+
+  @Test(arguments: [-2240.0, 132.0])
+  func `reports a freezing level under the terrain as at or below the ground`(
+    height: Double
+  ) throws {
+    let data = Data(
+      """
+      {"elevation":132,"hourly":{"time":[1700000000],"freezing_level_height":[\(height)]}}
+      """.utf8)
+    let sample = try JSONDecoder().decode(OpenMeteoForecast.self, from: data).sample(
+      at: Date(timeIntervalSince1970: 1_700_000_050), retrievedAt: .now)
+    let level = try #require(sample.fields["freezing_level_ft"])
+    #expect(level.value == "at_or_below_ground")
+    #expect(level.notes.first?.contains("433 ft MSL") == true)
   }
 
   @Test
@@ -77,6 +92,14 @@ extension `Weather selection and provenance` {
     #expect(
       modeled.contains(
         "Not requested, because their provider was not consulted: visibility, cloud_layers."))
+    let reported = WeatherService(
+      awc: { _ in Self.sample(provider: "awc", instant: now, values: ["temperature_c": 20]) },
+      openMeteo: nil)
+    let withoutModel = try await reported.weather(
+      WeatherQuery(
+        station: "KOAK", latitude: 37.7, longitude: -122.2, instant: now, fields: fields,
+        sources: nil))
+    #expect(!withoutModel.warnings.contains(hint))
     let named = try await warnings(fields + ["modeled_cloud_levels"], sources: nil)
     #expect(!named.contains(hint))
     #expect(named.contains("Unavailable fields: wind_gust_kt, modeled_cloud_levels."))

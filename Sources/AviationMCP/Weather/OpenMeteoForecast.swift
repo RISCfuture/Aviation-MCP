@@ -2,6 +2,7 @@ import Foundation
 import MCP
 
 struct OpenMeteoForecast: Decodable, Sendable {
+  /// The ground's elevation in meters, from Open-Meteo's 90 m terrain model.
   let elevation: Double
   let hourly: [String: [Double?]]
 
@@ -87,14 +88,21 @@ struct OpenMeteoForecast: Decodable, Sendable {
     if !cloud.isEmpty {
       fields["modeled_cloud_levels"] = field(.array(cloud))
       fields["modeled_cloud_levels"]?.notes = [
-        "Modeled cloud cover at each pressure level above the model's ground, not reported layers. "
-          + "A level's height is not a cloud base or top, and cloud between levels is not shown."
+        "Modeled cloud cover at each pressure level above the ground, not reported layers. "
+          + "Open-Meteo approximates it from relative humidity. A level's height is not a cloud "
+          + "base or top, and cloud between levels is not shown."
       ]
     }
     if let height = value("freezing_level_height", at: index) {
-      fields["freezing_level_ft"] = field(.double(Self.feet(height)))
+      // Open-Meteo extrapolates the level below the terrain, where it describes no air.
+      let aboveGround = height > elevation
+      fields["freezing_level_ft"] = field(
+        aboveGround ? .double(Self.feet(height)) : "at_or_below_ground")
       fields["freezing_level_ft"]?.notes = [
-        "Modeled height MSL of the 0 °C level; an inversion can hold colder air below it."
+        aboveGround
+          ? "Modeled height MSL of the 0 °C level; an inversion can hold colder air below it."
+          : "The modeled 0 °C level is at or below the ground, whose elevation here is "
+            + "\(Int(Self.feet(elevation))) ft MSL."
       ]
     }
     return fields
@@ -104,7 +112,7 @@ struct OpenMeteoForecast: Decodable, Sendable {
     Measurement(value: meters, unit: UnitLength.meters).converted(to: .feet).value.rounded()
   }
 
-  /// Cloud cover and humidity at each pressure level above the model's ground.
+  /// Cloud cover and humidity at each pressure level above ``elevation``.
   private func cloudLevels(at index: Int) -> [Value] {
     Self.pressureLevels.compactMap { level in
       guard let height = value("geopotential_height_\(level)hPa", at: index), height > elevation,

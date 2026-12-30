@@ -116,7 +116,7 @@ enum ToolDefinition: String, CaseIterable, Sendable {
         + "kept apart in model_supplement, up to 15 days ahead: pressure_levels gives height, "
         + "temperature and wind at levels from 1000 to 200 hPa; name modeled_cloud_levels in "
         + "fields for cloud cover and humidity by height in feet MSL, and freezing_level_ft for "
-        + "the freezing level. Altimeter is in inHg and hPa; visibility in statute miles. When "
+        + "the freezing level, or at_or_below_ground. Altimeter is in inHg and hPa; visibility in statute miles. When "
         + "no report or forecast covers the time, the result is empty with completeness "
         + "unavailable and a warning, not an error; weather_unavailable means a provider failed."
     case .parseWeather:

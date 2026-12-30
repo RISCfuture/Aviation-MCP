@@ -291,7 +291,9 @@ private struct WeatherAggregation {
     if !unavailable.isEmpty {
       explanations.append("Unavailable fields: \(list(unavailable)).")
     }
-    if missing.contains("cloud_layers"), !query.fields.contains("modeled_cloud_levels") {
+    if missing.contains("cloud_layers"), selected.contains("open_meteo"),
+      !query.fields.contains("modeled_cloud_levels")
+    {
       explanations.append(
         "Modeled cloud cover by height was not requested; name modeled_cloud_levels in fields "
           + "to get it from open_meteo.")
