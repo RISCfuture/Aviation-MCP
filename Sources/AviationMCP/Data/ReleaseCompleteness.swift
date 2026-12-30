@@ -12,6 +12,11 @@ struct ReleaseCompleteness {
   static let failedFamiliesKey = "failed_record_families"
   /// The validation key holding what a published release lacks, by record kind.
   static let shortfallsKey = "shortfalls"
+  /// The validation key holding how many records a published release should have had, by the record
+  /// kinds it lacks. Later releases are compared with it, so a loss is reported until the records
+  /// return or the lower count is reviewed.
+  static let expectedCountsKey = "expected_counts"
+  private static let recordCountsKey = "record_counts"
   private static let maximumCountDrop = 0.1
 
   let baselines: [SourcePartition: SourceVersion]
@@ -75,8 +80,7 @@ struct ReleaseCompleteness {
       for: versions.flatMap { version in
         shortfalls(
           of: version,
-          counts: (version.validation?["record_counts"]?.objectValue ?? [:])
-            .compactMapValues(\.intValue),
+          counts: version.counts(Self.recordCountsKey) ?? [:],
           airspaceTypes: airspaceTypes[version.id])
       })
   }
@@ -98,11 +102,12 @@ struct ReleaseCompleteness {
     _ version: SourceVersion, counts: [String: Int], airspaceTypes: [String: Int]
   ) -> [Shortfall] {
     guard let baseline = baselines[version.partition],
-      let published = baseline.validation?["record_counts"]?.objectValue?
-        .compactMapValues(\.intValue)
+      let published = baseline.counts(Self.recordCountsKey)
     else { return [] }
+    let complete = published.merging(
+      baseline.counts(Self.expectedCountsKey) ?? [:], uniquingKeysWith: max)
     let expected = RecordTally.tallies(
-      of: version.source, counts: published, airspaceTypes: self.airspaceTypes[baseline.id])
+      of: version.source, counts: complete, airspaceTypes: self.airspaceTypes[baseline.id])
     let found = RecordTally.tallies(
       of: version.source, counts: counts,
       airspaceTypes: self.airspaceTypes[baseline.id] == nil ? nil : airspaceTypes)
@@ -112,10 +117,13 @@ struct ReleaseCompleteness {
         Self.isMissing(count, expected: expected, minimum: tally.minimumComparableCount),
         !isReviewed(count, of: tally.name, in: version)
       else { return nil }
+      let compared =
+        published[tally.kind] == complete[tally.kind]
+        ? "published release \(baseline.cycle)" : "the last complete release"
       return Shortfall(
-        kind: tally.kind,
+        kind: tally.kind, expected: expected,
         detail: "\(Self.name(of: version)): \(count) \(tally.name) records, "
-          + "compared with \(expected) in published release \(baseline.cycle).")
+          + "compared with \(expected) in \(compared).")
     }
   }
 
@@ -129,6 +137,8 @@ struct ReleaseCompleteness {
 struct Shortfall: Sendable {
   /// The kind of the missing records.
   let kind: String
+  /// How many records of the kind there should be, when the loss is one of number.
+  var expected: Int?
   let detail: String
 }
 
@@ -225,6 +235,11 @@ extension SourceVersion {
       .mapValues { ($0.arrayValue ?? []).compactMap(\.stringValue) }
   }
 
+  /// The number of records of each kind that the validation holds under `key`.
+  fileprivate func counts(_ key: String) -> [String: Int]? {
+    validation?[key]?.objectValue?.compactMapValues(\.intValue)
+  }
+
   fileprivate func recording(_ shortfalls: [Shortfall]) -> Self {
     guard !shortfalls.isEmpty else { return self }
     var version = self
@@ -232,7 +247,12 @@ extension SourceVersion {
       [
         ReleaseCompleteness.shortfallsKey: .object(
           Dictionary(grouping: shortfalls, by: \.kind)
-            .mapValues { .array($0.map { .string($0.detail) }) })
+            .mapValues { .array($0.map { .string($0.detail) }) }),
+        ReleaseCompleteness.expectedCountsKey: .object(
+          Dictionary(
+            shortfalls.compactMap { shortfall in
+              shortfall.expected.map { (shortfall.kind, .int($0)) }
+            }, uniquingKeysWith: { first, _ in first }))
       ], uniquingKeysWith: { _, new in new })
     return version
   }

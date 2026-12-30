@@ -49,6 +49,12 @@ extension `Transactional publication` {
           kinds: ["fixture"], sources: [.nasr], arguments: ToolArguments([:]))
       }
       #expect(missing?.failureReason?.contains("does not mean they do not exist") == true)
+
+      let successor = Self.version(.nasr)
+      try await Self.ingest(successor, records: [Self.airport(successor)], into: store)
+      let best = try await store.snapshot().best(.nasr)?.version
+      #expect(best?.id == successor.id)
+      #expect(best?.shortfalls.keys.sorted() == ["fixture"])
     }
   }
 

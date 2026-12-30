@@ -171,20 +171,23 @@ What happens to an incomplete release depends on who publishes it:
   with status 3; the published data stays unchanged and expires on schedule.
 - An official release is published, because pilots must use the current official
   cycle. Its `validation.shortfalls` lists what it lacks by record kind, answers
-  that search those kinds warn about it, and the alert issue stays open while it
-  is published. Check it against the publisher's notices; if the loss is ours,
-  fix the importer and raise its revision, which imports the cycle again. Only
-  an official release of which nothing could be read is withheld.
+  that search those kinds warn about it, and the alert issue stays open. Later
+  cycles are compared with the last complete count, so the warning stays until
+  the records return. Check it against the publisher's notices. If the loss is
+  ours, fix the importer; if the publisher removed the records, approve the
+  count as below. Either way, raise the importer's revision, which imports the
+  cycle again. Only an official release of which nothing could be read is
+  withheld.
 
 Each source is ingested by its own job, so a problem in one never holds back
 another. Runs still marked `staging` after an hour are marked failed when the
 next ingestion starts.
 
-A community publisher sometimes removes records on purpose. To publish such a
-release, confirm the change in the publisher's notices or the state's AIP, then
-add a `ReviewedCount` to `ReviewedCount.approved` with the source, dataset,
-cycle, record kind (`controlled airspace` for that count) and new count that
-the withheld run logged, and a comment naming the notice. Once that image is
+A publisher sometimes removes records on purpose. To accept such a release,
+confirm the change in the publisher's notices or the state's AIP, then add a
+`ReviewedCount` to `ReviewedCount.approved` with the source, dataset, cycle,
+record kind (`controlled airspace` for that count) and new count that the run
+logged or the alert lists, and a comment naming the notice. Once that image is
 deployed, the next scheduled run that checks the source publishes the release.
 The approval covers only that exact count: another cycle, another count or a
 record family that failed to parse is still withheld. An entry can be deleted
