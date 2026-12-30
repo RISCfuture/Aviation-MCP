@@ -31,7 +31,7 @@ struct PeriodicQueries: Sendable {
       if let cursor, cursor.versionToken != composite.versionToken || cursor.query != signature {
         throw StorageError.expiredCursor
       }
-      guard !composite.versions.isEmpty else { throw StorageError.noRecords(kinds) }
+      guard !composite.versions.isEmpty else { throw composite.noRecords }
       let context = try await SpatialContext.resolve(
         Self.spatialArguments(arguments, kinds: kinds), on: sql, snapshot: snapshot)
       if !context.candidates.isEmpty {
@@ -110,7 +110,7 @@ struct PeriodicQueries: Sendable {
     _ composite: CompositeQuery, spatial: Bool
   ) throws -> [String] {
     let (versions, kinds) = (composite.versions.map(\.version), composite.kinds)
-    var warnings: [String] = []
+    var warnings = composite.shortfalls
     var covered = 0
     for kind in kinds {
       let total = versions.reduce(0) {

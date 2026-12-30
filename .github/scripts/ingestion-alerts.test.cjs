@@ -158,7 +158,7 @@ test("attempts each navigation release independently and reports withheld releas
   assert.ok(reports.every((report) => report.downloads.length === 1));
 });
 
-test("alerts on failures and expiry, notifies on changes, and ignores parsing gaps", async (t) => {
+test("alerts on failures, incomplete official releases and expiry, notifies on changes, and ignores parsing gaps", async (t) => {
   const directory = mkdtempSync(path.join(tmpdir(), "aviation-alert-"));
   const originalDirectory = process.cwd();
   t.after(() => {
@@ -197,6 +197,19 @@ test("alerts on failures and expiry, notifies on changes, and ignores parsing ga
   );
 
   writeReports([current, next], "success");
+  const incomplete = coveredStatus(0);
+  incomplete[0].nextVersion.validation.shortfalls = {
+    fix: ["nasr 2026-10-29: 0 fix records, compared with 9 before."],
+  };
+  writePublished(incomplete);
+  await notify(dependencies, succeeded, now);
+  assert.equal(issues[0].state, "open");
+  assert.match(
+    comments[1].body,
+    /nasr\/2026-10-29 \(published incomplete\)/,
+  );
+  assert.match(issues[0].body, /0 fix records, compared with 9 before/);
+
   writePublished(coveredStatus(3));
   await notify(dependencies, succeeded, now);
   assert.equal(issues[0].state, "closed");

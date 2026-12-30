@@ -5,69 +5,130 @@ import Testing
 @testable import AviationMCP
 
 struct `Release completeness` {
-  @Test
-  func `withholds releases that lose record families or published records`() throws {
-    var published = SourceVersion(
-      id: UUID(), source: .nasr, cycle: "2026-10-29", effectiveFrom: .now, effectiveUntil: nil,
-      checksum: "fixture", parserRevision: "fixture", validated: true)
-    published.validation = ["record_counts": ["airport": 1000, "fix": 500, "fss": 10]]
-    let gate = ReleaseCompleteness(
-      snapshot: SourceSnapshot(
-        ranked: [.init(.nasr): RankedVersion(version: published, status: .current)]))
-    let staged = { (counts: [String: Int], families: [String]) in
-      var version = published
-      version.validation = [
-        ReleaseCompleteness.failedFamiliesKey: .array(families.map(Value.string))
-      ]
-      let records = counts.flatMap { kind, count in
-        (0..<count).map {
-          AviationRecord(
-            versionID: version.id, kind: kind, id: "\($0)", identifier: "\($0)", name: kind)
-        }
+  private static func version(
+    _ partition: SourcePartition, cycle: String, counts: [String: Int] = [:],
+    failedFamilies: [String] = []
+  ) -> SourceVersion {
+    var version = SourceVersion(
+      id: UUID(), source: partition.source, dataset: partition.dataset, cycle: cycle,
+      effectiveFrom: .now, effectiveUntil: nil, checksum: "fixture", parserRevision: "fixture",
+      validated: true)
+    version.validation = [
+      "record_counts": .object(counts.mapValues(Value.int)),
+      ReleaseCompleteness.failedFamiliesKey: .array(failedFamilies.map(Value.string))
+    ]
+    return version
+  }
+
+  private static func staged(
+    replacing published: SourceVersion, counts: [String: Int], failedFamilies: [String] = [],
+    airspaceTypes: [String: Int] = [:]
+  ) -> StagedImport {
+    let version = version(published.partition, cycle: "next", failedFamilies: failedFamilies)
+    var records = counts.flatMap { kind, count in
+      (0..<count).map {
+        AviationRecord(
+          versionID: version.id, kind: kind, id: "\($0)", identifier: "\($0)", name: kind)
       }
-      return StagedImport(versions: [version], records: records)
     }
-    try gate.verify(staged(["airport": 950, "fix": 500, "fss": 5], []))
-    for incomplete in [
-      staged(["airport": 1000, "fix": 400, "fss": 10], []),
-      staged(["airport": 1000, "fix": 500], []),
-      staged(["airport": 1000, "fix": 500, "fss": 10], ["fix"])
+    for (type, count) in airspaceTypes {
+      records += (0..<count).map {
+        AviationRecord(
+          versionID: version.id, kind: "airspace", id: "\(type)\($0)", identifier: type,
+          name: type, data: ["airspace_type": .string(type)])
+      }
+    }
+    return StagedImport(versions: [version], records: records)
+  }
+
+  private static func gate(
+    after published: SourceVersion, airspaceTypes: [String: Int]? = nil,
+    reviewed: Set<ReviewedCount> = []
+  ) -> ReleaseCompleteness {
+    ReleaseCompleteness(
+      snapshot: SourceSnapshot(
+        ranked: [published.partition: RankedVersion(version: published, status: .current)]),
+      airspaceTypes: airspaceTypes.map { [published.id: $0] } ?? [:], reviewed: reviewed)
+  }
+
+  @Test(arguments: [SourcePartition(.nasr), SourcePartition(.ofm, dataset: "lbsr")])
+  func `withholds only a community release that loses data`(_ partition: SourcePartition) throws {
+    let published = Self.version(
+      partition, cycle: "current", counts: ["airport": 1000, "fix": 500, "fss": 10])
+    let gate = Self.gate(after: published)
+    let complete = Self.staged(
+      replacing: published, counts: ["airport": 950, "fix": 500, "fss": 5])
+    #expect(try gate.verified(complete).versions[0].shortfalls.isEmpty)
+    for (kind, incomplete) in [
+      ("fix", Self.staged(replacing: published, counts: ["airport": 1000, "fix": 400, "fss": 10])),
+      ("fss", Self.staged(replacing: published, counts: ["airport": 1000, "fix": 500])),
+      (
+        "fix",
+        Self.staged(
+          replacing: published, counts: ["airport": 1000, "fix": 500, "fss": 10],
+          failedFamilies: ["fix"])
+      )
     ] {
-      #expect(throws: IncompleteReleaseError.self) { try gate.verify(incomplete) }
+      if partition.source.authority == .official {
+        let release = try gate.verified(incomplete)
+        #expect(release.records.count == incomplete.records.count)
+        #expect(Array(release.versions[0].shortfalls.keys) == [kind])
+      } else {
+        #expect(throws: IncompleteReleaseError.self) { try gate.verified(incomplete) }
+      }
     }
   }
 
   @Test
-  func `publishes a smaller release only at the counts a review approved`() throws {
-    let release = { (cycle: String, counts: [String: Value], failedFamilies: [Value]) in
-      var version = SourceVersion(
-        id: UUID(), source: .ofm, dataset: "lbsr", cycle: cycle, effectiveFrom: .now,
-        effectiveUntil: nil, checksum: "fixture", parserRevision: "fixture", validated: true)
-      version.validation = [
-        "record_counts": .object(counts),
-        ReleaseCompleteness.failedFamiliesKey: .array(failedFamilies)
-      ]
-      return version
+  func `withholds an official release of which nothing could be read`() throws {
+    let published = Self.version(.init(.nasr), cycle: "current", counts: ["airport": 1000])
+    #expect(throws: IncompleteReleaseError.self) {
+      try Self.gate(after: published).verified(Self.staged(replacing: published, counts: [:]))
     }
-    let published = release("2612", ["airspace": 250, "navaid": 200], [])
-    let gate = ReleaseCompleteness(
-      snapshot: SourceSnapshot(
-        ranked: [published.partition: RankedVersion(version: published, status: .current)]),
-      reviewed: [ReviewedCount(published.partition, cycle: "2613", kind: "airspace", count: 216)])
-    try gate.verify(inserted: [release("2613", ["airspace": 216, "navaid": 200], [])])
+  }
+
+  @Test
+  func `weighs lost controlled airspace but not temporarily reserved airspace`() throws {
+    let types = ["CTA": 12, "TMA": 33, "D": 127, "TRA": 57, "TSA": 21]
+    let published = Self.version(
+      .init(.ofm, dataset: "lbsr"), cycle: "2612", counts: ["airspace": 250])
+    let gate = Self.gate(after: published, airspaceTypes: types)
+    let release = { (changes: [String: Int]) in
+      Self.staged(
+        replacing: published, counts: [:], airspaceTypes: types.merging(changes) { $1 })
+    }
+    _ = try gate.verified(release(["CTA": 9, "TSA": 0]))
     let withheld = #expect(throws: IncompleteReleaseError.self) {
-      try gate.verify(inserted: [release("2613", ["airspace": 215, "navaid": 200], [])])
+      try gate.verified(release(["CTA": 2]))
     }
     #expect(
       withheld?.problems == [
-        "ofm/lbsr 2613: 215 airspace records, compared with 250 in published release 2612."
+        "ofm/lbsr next: 35 controlled airspace records, compared with 45 in published release 2612."
       ])
-    for unreviewed in [
-      release("2701", ["airspace": 216, "navaid": 200], []),
-      release("2613", ["airspace": 216, "navaid": 100], []),
-      release("2613", ["airspace": 216, "navaid": 200], ["airspace"])
+  }
+
+  @Test
+  func `publishes a smaller release only at the counts a review approved`() throws {
+    let partition = SourcePartition(.ofm, dataset: "lbsr")
+    let published = Self.version(
+      partition, cycle: "2612", counts: ["airspace": 250, "navaid": 200])
+    let gate = Self.gate(
+      after: published,
+      reviewed: [ReviewedCount(partition, cycle: "2613", kind: "airspace", count: 216)])
+    let verify = { (cycle: String, counts: [String: Int], failedFamilies: [String]) in
+      try gate.verify(
+        inserted: [
+          Self.version(partition, cycle: cycle, counts: counts, failedFamilies: failedFamilies)
+        ], airspaceTypes: [:])
+    }
+    try verify("2613", ["airspace": 216, "navaid": 200], [])
+    for (cycle, counts, failedFamilies) in [
+      ("2613", ["airspace": 215, "navaid": 200], []),
+      ("2701", ["airspace": 216, "navaid": 200], []),
+      ("2613", ["airspace": 216, "navaid": 100], []),
+      ("2613", ["airspace": 216, "navaid": 200], ["airspace"])
     ] {
-      #expect(throws: IncompleteReleaseError.self) { try gate.verify(inserted: [unreviewed]) }
+      #expect(throws: IncompleteReleaseError.self) { try verify(cycle, counts, failedFamilies) }
     }
   }
 }

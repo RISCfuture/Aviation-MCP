@@ -23,9 +23,13 @@ enum AirspaceFamily: String, Sendable {
 struct AirspaceKind: Sendable {
   /// The designation of a type that stands for any designation of its family.
   static let anyDesignation = "*"
+  private static let reservedDesignation = "reserved"
 
   let family: AirspaceFamily
   let designation: String?
+
+  /// Whether the airspace is reserved only while an activity needs it.
+  var isTemporarilyReserved: Bool { family == .zone && designation == Self.reservedDesignation }
 
   /// The family followed by the designation, when the type has one.
   var components: [String] { [family.rawValue] + (designation.map { [$0] } ?? []) }

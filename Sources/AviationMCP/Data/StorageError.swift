@@ -7,8 +7,9 @@ enum StorageError: AviationStorageError, LocalizedError {
   case invalidImport(String)
   case sourceRejected(String)
   case unavailable(SourceName, reason: String? = nil)
-  /// No published source version holds records of the kinds.
-  case noRecords([String])
+  /// No published source version holds records of the kinds; `shortfalls` names the current
+  /// releases that lost them.
+  case noRecords([String], shortfalls: [String] = [])
   case expiredCursor
   /// The database kept restarting or dropping connections instead of settling.
   case databaseUnsettled
@@ -23,8 +24,9 @@ enum StorageError: AviationStorageError, LocalizedError {
       (["No effective validated \(source.rawValue) data is available."]
         + [reason].compactMap(\.self))
         .joined(separator: " ")
-    case .noRecords(let kinds):
-      "No published source holds \(kinds.joined(separator: ", ")) records."
+    case .noRecords(let kinds, let shortfalls):
+      (["No published source holds \(kinds.joined(separator: ", ")) records."] + shortfalls)
+        .joined(separator: " ")
     case .expiredCursor: "The query's source versions changed or expired. Restart the query."
     case .databaseUnsettled: "The database did not settle after starting. Retry later."
     }
