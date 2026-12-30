@@ -64,6 +64,10 @@ class LevelTests(unittest.TestCase):
         level = summarize([run((100, 0, 0))], terrain=None)["levels"][0]
         self.assertNotIn("runs_with_cloud_below_limit", level)
 
+    def test_freezing_level_never_lies_under_the_ground(self):
+        record = summarize([{**run((0, 0, 0)), "freezing_level_height": -2240}])
+        self.assertEqual(record["freezing_level_ft"]["p50"], record["ground_ft"])
+
     def test_missing_level_is_a_warning_not_clear_sky(self):
         record = summarize([run((None, None, None))])
         self.assertEqual(record["levels"], [])

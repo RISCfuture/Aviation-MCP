@@ -46,11 +46,29 @@ class SummaryTests(unittest.TestCase):
         gust = self.summarize(raw)["wind_gust_max_kt"]
         self.assertEqual((gust["p10"], gust["p50"], gust["members"]), (30, 30, 3))
 
-    def test_leaves_out_first_instant_and_includes_last(self):
+    def test_first_instant_counts_only_for_instantaneous_values(self):
         figures = self.summarize(answer([[100, 1, 2, 3]]))
-        self.assertEqual(figures["precipitation_total_mm"]["p50"], 6)
-        self.assertEqual(figures["cloud_cover_mean_percent"]["p50"], 2)
+        middle = {name: figure["p50"] for name, figure in figures.items()}
+        self.assertEqual(middle["wind_gust_max_kt"], 3)
+        self.assertEqual(middle["precipitation_total_mm"], 6)
+        self.assertEqual(middle["wind_speed_max_kt"], 100)
+        self.assertEqual(middle["temperature_max_c"], 100)
+        self.assertEqual(middle["cloud_cover_mean_percent"], 26.5)
+
+    def test_half_hour_boundaries_take_every_hour_they_touch(self):
+        raw = answer([[9, 1, 2, 4]])
+        begin, end = START + timedelta(minutes=30), START + timedelta(minutes=150)
+        figures = ensemble.summarize(raw["hourly"], begin, end, {})
+        self.assertEqual(figures["precipitation_total_mm"]["p50"], 7)
+        self.assertEqual(figures["wind_speed_max_kt"]["p50"], 2)
         self.assertEqual(figures["temperature_min_c"]["p50"], 1)
+
+    def test_period_without_an_instant_leaves_those_figures_out(self):
+        begin, end = START + timedelta(minutes=10), START + timedelta(minutes=40)
+        figures = ensemble.summarize(answer([[0, 5, 0, 0]])["hourly"], begin, end, {})
+        self.assertEqual(
+            sorted(figures), ["precipitation_total_mm", "wind_gust_max_kt"]
+        )
 
     def test_interpolates_percentiles(self):
         gust = self.summarize(answer([[0, n, n, n] for n in range(5)]))[
@@ -130,6 +148,25 @@ class PeriodTests(unittest.TestCase):
             ensemble.daily(start, end, (0, 24), self.denver), [(start, end)]
         )
 
+    def test_half_hour_zones_fill_every_period(self):
+        raw = answer([[1] * 121], hours=120)
+        for name in ("Asia/Kolkata", "Australia/Adelaide", "America/St_Johns"):
+            zone = ZoneInfo(name)
+            for hour in range(24):
+                for minute in (0, 30):
+                    begin = START + timedelta(hours=hour, minutes=minute)
+                    options = mock.Mock(
+                        start=begin, until=begin + timedelta(days=2), zone=zone
+                    )
+                    start, end = ensemble.window(options, START)
+                    for periods in (
+                        ensemble.split(start, end, 6, zone),
+                        ensemble.daily(start, end, (8, 17), zone),
+                    ):
+                        record = ensemble.forecast("gefs", raw, periods, {})
+                        for period in record["periods"]:
+                            self.assertEqual(len(period["figures"]), 6, (name, begin))
+
     def test_zero_keeps_one_period(self):
         self.assertEqual(self.local_hours(START, 2, 0), [5])
 
@@ -166,6 +203,23 @@ class CommandTests(unittest.TestCase):
     def test_rejects_times_without_an_offset(self):
         with self.assertRaises(SystemExit), redirect_stderr(io.StringIO()):
             ensemble.arguments(["40", "-105", "--from", "2026-11-07T08:00:00"])
+
+    def test_utc_needs_no_time_zone_database(self):
+        missing = mock.Mock(side_effect=ensemble.ZoneInfoNotFoundError)
+        with (
+            mock.patch.object(ensemble, "ZoneInfo", missing),
+            mock.patch.object(ensemble, "available_timezones", return_value=set()),
+        ):
+            self.assertIs(ensemble.arguments(["40", "-105"]).zone, timezone.utc)
+            self.assertIs(ensemble.time_zone("UTC"), timezone.utc)
+            with self.assertRaisesRegex(ensemble.argparse.ArgumentTypeError, "tzdata"):
+                ensemble.time_zone("America/Denver")
+
+    def test_fetches_the_day_that_holds_the_last_hour(self):
+        end = datetime(2026, 11, 8, 23, 30, tzinfo=timezone.utc)
+        with mock.patch.object(ensemble, "download", return_value=({}, {})) as download:
+            ensemble.fetch("gefs", 40, -105, START, end)
+        self.assertEqual(download.call_args[0][1]["end_date"], "2026-11-09")
 
     def test_window_limits(self):
         def window(*argv):

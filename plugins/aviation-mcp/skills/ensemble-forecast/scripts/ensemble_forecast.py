@@ -13,7 +13,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 
 ENDPOINT = "https://ensemble-api.open-meteo.com/v1/ensemble"
 MODELS = {
@@ -28,6 +28,8 @@ FIGURES = {
     "temperature_min_c": ("temperature_2m", min),
     "temperature_max_c": ("temperature_2m", max),
 }
+# Values Open-Meteo gives for the hour before their timestamp; the others hold at the timestamp.
+PRECEDING_HOUR = {"wind_gusts_10m", "precipitation"}
 MAX_DAYS = 15
 
 
@@ -46,7 +48,7 @@ def fetch(model, latitude, longitude, start, end):
         "timeformat": "unixtime",
         "timezone": "GMT",
         "start_date": f"{start.astimezone(timezone.utc):%Y-%m-%d}",
-        "end_date": f"{end.astimezone(timezone.utc):%Y-%m-%d}",
+        "end_date": f"{whole_hour(end, timezone.utc, up=True):%Y-%m-%d}",
     }
     return download(ENDPOINT, parameters)[0]
 
@@ -71,6 +73,14 @@ def download(endpoint, parameters):
         raise ForecastError(f"Could not reach Open-Meteo: {reason}") from error
     except ValueError as error:
         raise ForecastError("Open-Meteo sent something that is not JSON.") from error
+
+
+def whole_hour(time, zone, up=False):
+    """Moves a time to a whole hour on the zone's clock, and returns it in UTC."""
+    time = time.astimezone(timezone.utc)
+    hour = time.astimezone(zone).replace(minute=0, second=0, microsecond=0)
+    hour = hour.astimezone(timezone.utc)
+    return hour + timedelta(hours=1) if up and hour < time else hour
 
 
 def split(start, end, step, zone):
@@ -115,14 +125,20 @@ def percentile(ordered, fraction):
 def summarize(hourly, start, end, thresholds):
     """Compares the runs over one period.
 
-    Leaves out the first instant and includes the last, because gusts and precipitation describe the
-    hour before their timestamp. A run with a missing hour is left out of that figure.
+    Takes instantaneous values from the first instant to the last. Gusts and precipitation describe
+    the hour before their timestamp, so it takes every such hour that overlaps the period. A run with
+    a missing hour is left out of that figure.
     """
-    first, last = start.timestamp(), end.timestamp()
-    hours = [index for index, time in enumerate(hourly["time"]) if first < time <= last]
-    expected = round((last - first) / 3600)
+    first, last = start.timestamp() / 3600, end.timestamp() / 3600
+    instants = range(math.ceil(first), math.floor(last) + 1)
+    preceding = range(math.floor(first) + 1, math.ceil(last) + 1)
+    positions = {time / 3600: index for index, time in enumerate(hourly["time"])}
     figures = {}
     for name, (variable, reduce) in FIGURES.items():
+        expected = preceding if variable in PRECEDING_HOUR else instants
+        hours = [positions[hour] for hour in expected if hour in positions]
+        if not hours or len(hours) < len(expected):
+            continue
         runs = [
             column
             for key, column in hourly.items()
@@ -131,7 +147,7 @@ def summarize(hourly, start, end, thresholds):
         complete = [
             [run[index] for index in hours]
             for run in runs
-            if len(hours) == expected and all(run[index] is not None for index in hours)
+            if all(run[index] is not None for index in hours)
         ]
         if not complete:
             continue
@@ -251,9 +267,16 @@ def daily_hours(text):
 
 
 def time_zone(name):
+    if name.upper() == "UTC":
+        return timezone.utc
     try:
         return ZoneInfo(name)
-    except (ZoneInfoNotFoundError, ValueError) as error:
+    except (ZoneInfoNotFoundError, ValueError, OSError) as error:
+        if not available_timezones():
+            raise argparse.ArgumentTypeError(
+                f"cannot load {name}: this Python has no time zone database, as is usual on "
+                "Windows. Install the tzdata package (python -m pip install tzdata) or use UTC"
+            ) from error
         raise argparse.ArgumentTypeError(f"unknown time zone {name}") from error
 
 
@@ -282,7 +305,10 @@ def arguments(argv):
         "--until", type=instant, help="ISO 8601, default 5 days after the start"
     )
     parser.add_argument(
-        "--zone", type=time_zone, default="UTC", help="such as America/Denver"
+        "--zone",
+        type=time_zone,
+        default=timezone.utc,
+        help="such as America/Denver, default UTC",
     )
     parser.add_argument(
         "--step",
@@ -314,12 +340,9 @@ def arguments(argv):
 
 
 def window(options, now):
-    """Returns the window in UTC, widened to whole hours."""
-    start = (options.start or now).astimezone(timezone.utc)
-    start = start.replace(minute=0, second=0, microsecond=0)
-    end = (options.until or start + timedelta(days=5)).astimezone(timezone.utc)
-    if end != end.replace(minute=0, second=0, microsecond=0):
-        end = end.replace(minute=0, second=0, microsecond=0) + timedelta(hours=1)
+    """Returns the window in UTC, widened to whole hours on the zone's clock."""
+    start = whole_hour(options.start or now, options.zone)
+    end = whole_hour(options.until or start + timedelta(days=5), options.zone, up=True)
     if end <= start:
         raise ForecastError("--until must be after --from.")
     if start < now - timedelta(days=1):

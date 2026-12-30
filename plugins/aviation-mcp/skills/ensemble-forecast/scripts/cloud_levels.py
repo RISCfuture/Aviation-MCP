@@ -237,15 +237,22 @@ def summarize(runs, levels, ground_m, place, cloud, clearance_ft):
             "runs_warmer_at_every_level": len(found) - len(placed),
         }
 
-    def values(name, scale=1):
-        return spread([run[name] * scale for run in runs if run.get(name) is not None])
+    def values(name):
+        return spread([run[name] for run in runs if run.get(name) is not None])
+
+    # Open-Meteo extrapolates the freezing level below the terrain, where it describes no air.
+    freezing = [
+        max(run["freezing_level_height"], ground_m) * FEET
+        for run in runs
+        if run.get("freezing_level_height") is not None
+    ]
 
     return {
         "ground_ft": round(ground_m * FEET),
         "flag_below_ft": limit,
         "levels": records,
         "isotherms_c": isotherms,
-        "freezing_level_ft": values("freezing_level_height", FEET),
+        "freezing_level_ft": spread(freezing),
         "wind_kt": {str(x): values(f"wind_speed_{x}hPa") for x in WIND_LEVELS},
     }
 
@@ -407,7 +414,8 @@ def main(argv=None):
             for warning in warnings:
                 print(f"Warning: {warning}")
         print(
-            "\nLevels are thousands of feet apart, so cloud between them is not seen. No cloud at a "
+            "\nOpen-Meteo approximates cloud at a level from its relative humidity. "
+            "Levels are thousands of feet apart, so cloud between them is not seen. No cloud at a "
             "level does not mean clear, and nothing here is a ceiling or a cloud base.\n"
             "Wind is only a proxy for mountain wave and mechanical turbulence, not a turbulence "
             "forecast.\nCounts of runs are uncalibrated, not probabilities. Planning aid only. "
