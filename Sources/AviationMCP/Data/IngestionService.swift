@@ -18,13 +18,13 @@ struct IngestionService: Sendable {
     let result = try await recorded(
       source: source, checksum: checksum, parserRevision: parserRevision
     ) {
-      let staged = try await operation()
+      var staged = try await operation()
       let snapshot = try await store.snapshot()
       if let repeated = staged.repeated(in: snapshot.published) {
         try await store.confirmCurrent(repeated.map(\.id))
         return .unchanged(versions: staged.versions.map(\.cycle))
       }
-      try ReleaseCompleteness(snapshot: snapshot).verify(staged)
+      staged = try await store.completeness(replacing: staged.versions).verified(staged)
       try await store.publish(staged.versions, records: staged.records)
       return .published(
         parseErrors: staged.versions.reduce(0) { $0 + $1.parseErrorCount },

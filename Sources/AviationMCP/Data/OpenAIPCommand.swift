@@ -53,7 +53,7 @@ struct OpenAIPPublication: Sendable {
   private func publish(
     _ partitions: [OpenAIPPartition]
   ) async throws -> IngestionService.RunResult {
-    let completeness = try await ReleaseCompleteness(snapshot: store.snapshot())
+    let completeness = try await store.completeness(replacing: partitions.map(\.version))
     var problems: [String] = []
     var parseErrors = 0
     var published: [UUID] = []
@@ -63,7 +63,8 @@ struct OpenAIPPublication: Sendable {
         try await store.publish(
           versions: [partition.version], chunks: partition.chunks(),
           finalValidation: { [partition.version.id: partition.parseDiagnostics] },
-          verify: { try completeness.verify(inserted: $0) }, reclaimsSpace: false)
+          verify: { try completeness.verify(inserted: $0, airspaceTypes: $1) },
+          reclaimsSpace: false)
         published.append(partition.version.id)
         parseErrors +=
           partition.parseDiagnostics["parse_errors"]?.objectValue?["count"]?.intValue ?? 0

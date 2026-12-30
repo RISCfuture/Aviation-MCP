@@ -189,6 +189,21 @@ function coverageProblems(statuses, now) {
   });
 }
 
+/** Find published official releases that lack data, which are served because they are current. */
+function shortfallProblems(statuses) {
+  return publishedVersions(statuses).flatMap((version) => {
+    const details = Object.values(version.validation?.shortfalls ?? {}).flat();
+    if (!details.length) return [];
+    return [
+      {
+        key: `${version.source}/${version.cycle}`,
+        status: "published incomplete",
+        detail: details.join(" "),
+      },
+    ];
+  });
+}
+
 /** Whether discovery failed only for a DOF the FAA has not yet posted. */
 function awaitingDofDiscovery(checked, now, due = CHECKED_SOURCES) {
   const missing = due.filter((source) => !checked.includes(source));
@@ -248,7 +263,7 @@ function problems({
         },
       ];
   const coverage = statuses
-    ? coverageProblems(statuses, now)
+    ? [...coverageProblems(statuses, now), ...shortfallProblems(statuses)]
     : [
         {
           key: "coverage",
@@ -318,7 +333,7 @@ function issueBody({ problems: found, releases, run, environment }) {
     .sort();
   return [
     marker,
-    "@RISCfuture Aviation data needs attention: an ingestion step failed, a release was withheld, or a source is unavailable or about to expire without a replacement.",
+    "@RISCfuture Aviation data needs attention: an ingestion step failed, a release was withheld or lacks data, or a source is unavailable or about to expire without a replacement.",
     "The service serves the best data it has: current official data first, then current community data, then expired data, each answer labelled with its source's status. A source with no data at all is reported as unavailable; a stale or expired source keeps serving, labelled, until its replacement is published.",
     `[Inspect the workflow run](${run}) · [Fly ingestion logs](https://fly.io/apps/aviation-mcp-ingest/monitoring)`,
     `Source discovery: **${environment.CHECK_RESULT}**. Serving image: **${environment.IMAGE_RESULT}**. Ingestion: **${environment.INGEST_RESULT}**. Terrain: **${environment.TERRAIN_RESULT}**. Purge: **${environment.PURGE_RESULT}**.`,
@@ -332,7 +347,7 @@ function issueBody({ problems: found, releases, run, environment }) {
       "| --- | --- | --- | --- | --- | --- | --- |",
       ...releaseRows,
     ].join("\n"),
-    "A withheld release was incomplete compared with the published release (a failed record family or a large drop in records) and was not published; the published release keeps serving, and is labelled expired once its cycle lapses. Parsing gaps in published releases are informational and do not keep this issue open; inspect get_data_status for parser diagnostics.",
+    "A withheld community release was incomplete compared with the published release (a failed record family or a large drop in records) and was not published; the published release keeps serving, and is labelled expired once its cycle lapses. An official release is published even when it is incomplete, because its cycle is the current one; answers say which records it may lack. Check it against the publisher's notices, then fix the importer if the loss is ours. Parsing gaps in published releases are informational and do not keep this issue open; inspect get_data_status for parser diagnostics.",
     "This issue updates on each run, notifies when a new problem appears or an existing one changes, and closes when no problems remain.",
     `<!-- problems:${JSON.stringify(fingerprint)} -->`,
   ].join("\n\n");

@@ -57,13 +57,14 @@ struct AviationStore: Sendable {
   /// - Parameters:
   ///   - finalValidation: Called once every chunk is inserted; its validation entries are merged
   ///     into the version with the matching identifier.
-  ///   - verify: Called with the inserted versions, whose validation holds their record counts.
+  ///   - verify: Called with the inserted versions, whose validation holds their record counts, and
+  ///     with their airspace by type.
   ///   - reclaimsSpace: Whether to vacuum afterwards. A caller publishing many times vacuums once
   ///     with ``purge()``.
   func publish(
     versions: [SourceVersion], chunks: some AsyncSequence<[AviationRecord], any Error> & Sendable,
     finalValidation: @escaping @Sendable () -> [UUID: [String: Value]] = { [:] },
-    verify: (@Sendable ([SourceVersion]) throws -> Void)? = nil,
+    verify: (@Sendable ([SourceVersion], AirspaceTypeCounts) throws -> Void)? = nil,
     reclaimsSpace: Bool = true
   ) async throws {
     try Self.validate(versions)
@@ -80,7 +81,12 @@ struct AviationStore: Sendable {
       try await Self.merge(finalValidation(), on: sql)
       try await sql.raw("ANALYZE aviation_records").run()
       for version in versions { try await Self.recordValidation(version.id, on: sql) }
-      if let verify { try verify(try await Self.versions(versions.map(\.id), on: sql)) }
+      if let verify {
+        let ids = versions.map(\.id)
+        try verify(
+          try await Self.versions(ids, on: sql), try await Self.airspaceTypeCounts(of: ids, on: sql)
+        )
+      }
       try await Self.activate(
         SourceCatalog(versions: existing + versions).retained(at: instant), on: sql)
       try await Self.purge(on: sql)

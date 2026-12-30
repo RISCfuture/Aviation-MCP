@@ -1,5 +1,6 @@
 import Fluent
 import Foundation
+import MCP
 import SQLKit
 import Testing
 
@@ -7,24 +8,47 @@ import Testing
 
 extension `Transactional publication` {
   @Test
-  func `withholds an incomplete release and fails abandoned runs`() async throws {
+  func `withholds an incomplete community release and fails abandoned runs`() async throws {
     try await withDatabase { store in
-      let nasr = Self.version(.nasr)
-      let cifp = Self.version(.cifp)
-      try await store.publish([nasr, cifp], records: [.fixture(nasr), .fixture(cifp)])
+      let region = Self.version(.ofm, dataset: "lbsr")
+      try await store.publish(
+        [region], records: [Self.airspace(region, type: "CTR"), Self.airspace(region, type: "TSA")])
       let published = try await store.snapshot().token
       try await Self.insertAbandonedRun(on: store.database.sqlDatabase())
-      let truncated = Self.version(.nasr)
+      let truncated = Self.version(.ofm, dataset: "lbsr")
       await #expect(throws: IncompleteReleaseError.self) {
-        try await IngestionService(store: store).ingest(
-          source: "nasr", checksum: truncated.checksum, parserRevision: "fixture"
-        ) {
-          StagedImport(versions: [truncated], records: [Self.airport(truncated)])
-        }
+        try await Self.ingest(
+          truncated, records: [Self.airspace(truncated, type: "TSA")], into: store)
       }
       #expect(try await store.snapshot().token == published)
       let outcomes = try await IngestionRun.query(on: store.database).all().map(\.outcome)
       #expect(outcomes.sorted() == ["failed", "withheld"])
+      let reorganized = Self.version(.ofm, dataset: "lbsr")
+      try await Self.ingest(
+        reorganized, records: [Self.airspace(reorganized, type: "CTR")], into: store)
+      #expect(try await store.snapshot().best(.ofm, dataset: "lbsr")?.version.id == reorganized.id)
+    }
+  }
+
+  @Test
+  func `publishes an incomplete official release and says what it lacks`() async throws {
+    try await withDatabase { store in
+      let complete = Self.version(.nasr)
+      try await store.publish([complete], records: [.fixture(complete), Self.airport(complete)])
+      let incomplete = Self.version(.nasr)
+      try await Self.ingest(incomplete, records: [Self.airport(incomplete)], into: store)
+      #expect(try await store.snapshot().best(.nasr)?.version.id == incomplete.id)
+      let queries = PeriodicQueries(store: store)
+      let found = try await queries.search(
+        kinds: ["airport", "fixture"], sources: [.nasr], arguments: ToolArguments([:]))
+      #expect(found.results.count == 1)
+      #expect(found.completeness == "partial")
+      #expect(found.warnings.contains { $0.contains("0 fixture records, compared with 1") })
+      let missing = await #expect(throws: StorageError.self) {
+        try await queries.search(
+          kinds: ["fixture"], sources: [.nasr], arguments: ToolArguments([:]))
+      }
+      #expect(missing?.failureReason?.contains("does not mean they do not exist") == true)
     }
   }
 
@@ -55,6 +79,21 @@ extension `Transactional publication` {
       #expect(try await Self.recordCount(expired, on: sql) == 0)
       #expect(try await Self.versionCount(expired, on: sql) == 0)
     }
+  }
+
+  @discardableResult
+  private static func ingest(
+    _ version: SourceVersion, records: [AviationRecord], into store: AviationStore
+  ) async throws -> Bool {
+    try await IngestionService(store: store).ingest(
+      source: version.source.rawValue, checksum: version.checksum, parserRevision: "fixture"
+    ) { StagedImport(versions: [version], records: records) }
+  }
+
+  private static func airspace(_ version: SourceVersion, type: String) -> AviationRecord {
+    AviationRecord(
+      versionID: version.id, kind: "airspace", id: type, identifier: type, name: type,
+      data: ["airspace_type": .string(type)])
   }
 
   private static func airport(_ version: SourceVersion) -> AviationRecord {

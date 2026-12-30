@@ -47,7 +47,12 @@ struct CompositeQuery: Sendable {
   /// a cursor ends when either changes.
   let versionToken: String
   let ranking: [KindRank]
+  /// A warning for each published release known to lack records of the kinds.
+  let shortfalls: [String]
   private let contested: Set<String>
+
+  /// Reports that no version holds any of the kinds.
+  var noRecords: StorageError { .noRecords(kinds, shortfalls: shortfalls) }
 
   private var rankedKinds: [KindRank] { ranking.filter { contested.contains($0.kind) } }
 
@@ -66,6 +71,7 @@ struct CompositeQuery: Sendable {
     var seen = Set<UUID>()
     self.kinds = kinds
     self.ranking = ranking
+    shortfalls = snapshot.shortfalls(of: kinds)
     versions = ranking.compactMap {
       seen.insert($0.version.id).inserted ? byID[$0.version.id] : nil
     }
