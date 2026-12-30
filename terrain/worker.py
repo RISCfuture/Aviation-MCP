@@ -229,7 +229,6 @@ def run_job(request, cache, budget):
     if not 1 <= len(request["tiles"]) <= 32:
         raise TerrainError("Terrain tile limit reached; shorten the route")
     for tile in request["tiles"]:
-        budget.check()
         if tile["product"] == "ocean":
             ocean_tiles += 1
             candidate = {"elevation_m": 0, "location": "catalog_classified_ocean"}
@@ -249,6 +248,7 @@ def run_job(request, cache, budget):
                     limiting = margin
             continue
         try:
+            budget.check()
             result = analyze_tile(
                 tile_url(tile), tile["geometry"], cache, budget, climb, tile
             )
@@ -315,9 +315,10 @@ def main():
     parser.add_argument("response")
     parser.add_argument("cache")
     parser.add_argument("--cache-bytes", type=int, default=512 * 1024 * 1024)
+    parser.add_argument("--seconds", type=int, default=25)
     args = parser.parse_args()
     signal.signal(signal.SIGALRM, lambda *_: os._exit(124))
-    signal.alarm(27)
+    signal.alarm(args.seconds + 2)
     directory = Path(args.cache)
     directory.mkdir(parents=True, exist_ok=True)
     with (directory / "worker.lock").open("a") as lock:
@@ -344,7 +345,7 @@ def main():
                 response["answer_cache_hit"] = True
                 response["usage"] = Budget().statistics()
         if response is None:
-            response = run_job(request, cache, Budget())
+            response = run_job(request, cache, Budget(seconds=args.seconds))
             if response["coverage"]["complete"]:
                 cache.put(
                     key,

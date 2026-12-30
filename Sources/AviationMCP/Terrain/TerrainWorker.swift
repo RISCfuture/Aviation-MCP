@@ -12,6 +12,10 @@ struct TerrainWorker: Sendable {
   /// Marks a stderr line the worker wrote for clients; every other line stays in the server log.
   static let clientMessagePrefix = "aviation-terrain-error: "
   private static let errorReadLimit = 16_384
+  /// The most seconds a job spends reading terrain.
+  static let maximumReadingSeconds = 25
+  /// Seconds after reading ends for the worker to start, write its answer and be stopped.
+  private static let overheadSeconds = 3
 
   let python: String
   let script: String
@@ -19,7 +23,18 @@ struct TerrainWorker: Sendable {
   let cacheBytes: Int
   var logger = Logger(label: "aviation-mcp.terrain")
 
-  func run(_ input: Data) async throws -> Data {
+  /// The whole seconds a job may read terrain and still answer by `deadline`, or `nil` when too
+  /// little time is left to start one.
+  static func readingSeconds(
+    before deadline: ContinuousClock.Instant?, now: ContinuousClock.Instant = .now
+  ) -> Int? {
+    guard let deadline else { return maximumReadingSeconds }
+    let seconds = Int(now.duration(to: deadline) / .seconds(1)) - overheadSeconds
+    return seconds < 1 ? nil : min(seconds, maximumReadingSeconds)
+  }
+
+  /// Runs a job that stops reading after `readingSeconds` and answers with what it has read.
+  func run(_ input: Data, readingSeconds: Int = maximumReadingSeconds) async throws -> Data {
     let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
       "aviation-terrain-\(UUID())")
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -34,7 +49,8 @@ struct TerrainWorker: Sendable {
     let process = Process()
     process.executableURL = URL(fileURLWithPath: python)
     process.arguments = [
-      script, request.path, response.path, cacheDirectory, "--cache-bytes", String(cacheBytes)
+      script, request.path, response.path, cacheDirectory, "--cache-bytes", String(cacheBytes),
+      "--seconds", String(readingSeconds)
     ]
     process.standardOutput = FileHandle.nullDevice
     process.standardError = errorHandle
@@ -44,7 +60,7 @@ struct TerrainWorker: Sendable {
     process.environment = environment
     let state = TerrainProcessState(process: process)
     let watchdog = Task {
-      try await Task.sleep(for: .seconds(28))
+      try await Task.sleep(for: .seconds(readingSeconds + Self.overheadSeconds))
       state.stop()
     }
     defer { watchdog.cancel() }
