@@ -215,7 +215,7 @@ struct `Weather selection and provenance` {
     return try #require(result.results.first?.objectValue?["fields"]?.objectValue)
   }
 
-  private static func sample(provider: String, instant: Date, values: [String: Value])
+  static func sample(provider: String, instant: Date, values: [String: Value])
     -> WeatherSample
   {
     WeatherSample(

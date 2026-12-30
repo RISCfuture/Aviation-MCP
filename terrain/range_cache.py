@@ -47,11 +47,15 @@ class Budget:
             )
         if self.pixels + pixels > self.maximum_pixels:
             raise TerrainError(
-                "Terrain native-pixel limit reached; narrow the corridor"
+                "Terrain native-pixel limit reached; split the route into shorter legs"
             )
         self.downloaded_bytes += byte_count
         self.requests += int(request)
         self.pixels += pixels
+
+    def network_timeout(self):
+        """Seconds one network operation may take, so none outlasts the job."""
+        return min(5, max(0.1, self.deadline - time.monotonic()))
 
     def statistics(self):
         return {
@@ -133,11 +137,13 @@ class RangeFile(io.RawIOBase):
             http.client.HTTPSConnection(
                 parsed.hostname,
                 parsed.port,
-                timeout=5,
+                timeout=budget.network_timeout(),
                 context=ssl.create_default_context(cafile=certifi.where()),
             )
             if parsed.scheme == "https"
-            else http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=5)
+            else http.client.HTTPConnection(
+                parsed.hostname, parsed.port, timeout=budget.network_timeout()
+            )
         )
         budget.check(request=True)
         try:
@@ -217,6 +223,9 @@ class RangeFile(io.RawIOBase):
             return data
         self.budget.check(byte_count=last - first + 1, request=True)
         try:
+            self.connection.timeout = self.budget.network_timeout()
+            if self.connection.sock:
+                self.connection.sock.settimeout(self.connection.timeout)
             self.connection.request(
                 "GET",
                 self.remote_path,

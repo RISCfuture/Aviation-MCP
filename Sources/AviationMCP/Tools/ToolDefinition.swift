@@ -113,10 +113,12 @@ enum ToolDefinition: String, CaseIterable, Sendable {
     case .getWeather:
       "Get weather for a station or position at a time: the covering AWC METAR and the TAF in "
         + "force, from the nearest reporting station when needed. Modeled Open-Meteo values are "
-        + "kept apart in model_supplement. Altimeter is in inHg and hPa; visibility in statute "
-        + "miles. When no report or forecast covers the time, the result is empty with "
-        + "completeness unavailable and a warning, not an error; weather_unavailable means a "
-        + "provider failed."
+        + "kept apart in model_supplement, up to 15 days ahead: pressure_levels gives height, "
+        + "temperature and wind at levels from 1000 to 200 hPa; name modeled_cloud_levels in "
+        + "fields for cloud cover and humidity by height in feet MSL, and freezing_level_ft for "
+        + "the freezing level, or at_or_below_ground. Altimeter is in inHg and hPa; visibility in statute miles. When "
+        + "no report or forecast covers the time, the result is empty with completeness "
+        + "unavailable and a warning, not an error; weather_unavailable means a provider failed."
     case .parseWeather:
       "Parse supplied METAR, TAF or winds-aloft text with an explicit reference date."
     case .queryWeatherHazards:
@@ -142,7 +144,8 @@ enum ToolDefinition: String, CaseIterable, Sendable {
         + "availability, parse errors and next version."
     case .queryTerrain:
       "Find native-cell terrain maxima within a coordinate route corridor, "
-        + "with optional conservative supplied-gradient comparison in EGM2008."
+        + "with optional conservative supplied-gradient comparison in EGM2008. Call it once at a "
+        + "time. Split a long route into legs of about 150 NM; a longer one can come back partial."
     case .aircraftCatalog:
       "List the aircraft with performance data for the takeoff, landing, climb and takeoff-limit "
         + "tools. Without type, every aircraft type; with type, its manuals as configurations, "

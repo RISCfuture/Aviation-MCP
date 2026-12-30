@@ -2,6 +2,7 @@ import Foundation
 import MCP
 
 struct OpenMeteoForecast: Decodable, Sendable {
+  /// The ground's elevation in meters, from Open-Meteo's 90 m terrain model.
   let elevation: Double
   let hourly: [String: [Double?]]
 
@@ -19,14 +20,16 @@ struct OpenMeteoForecast: Decodable, Sendable {
   static func variables(for fields: [String]) -> [String] {
     var variables = fields.compactMap { surfaceVariables[$0] }
     if fields.contains(where: altimeterFields.contains) { variables.append("pressure_msl") }
+    if fields.contains("freezing_level_ft") { variables.append("freezing_level_height") }
+    var levelVariables: Set<String> = []
     if fields.contains("pressure_levels") {
-      variables += pressureLevels.flatMap { level in
-        [
-          "temperature_\(level)hPa", "wind_speed_\(level)hPa", "wind_direction_\(level)hPa",
-          "geopotential_height_\(level)hPa"
-        ]
-      }
+      levelVariables.formUnion(["temperature", "wind_speed", "wind_direction"])
     }
+    if fields.contains("modeled_cloud_levels") {
+      levelVariables.formUnion(["cloud_cover", "relative_humidity"])
+    }
+    if !levelVariables.isEmpty { levelVariables.insert("geopotential_height") }
+    variables += levelVariables.flatMap { name in pressureLevels.map { "\(name)_\($0)hPa" } }
     return variables.sorted()
   }
 
@@ -72,7 +75,57 @@ struct OpenMeteoForecast: Decodable, Sendable {
       ])
     }
     if !levels.isEmpty { fields["pressure_levels"] = field(.array(levels)) }
+    fields.merge(cloudFields(at: index, field: field)) { $1 }
     return WeatherSample(fields: fields)
+  }
+
+  /// The modeled cloud cover by height and the freezing level, where the forecast has them.
+  private func cloudFields(
+    at index: Int, field: (Value) -> WeatherField
+  ) -> [String: WeatherField] {
+    var fields: [String: WeatherField] = [:]
+    let cloud = cloudLevels(at: index)
+    if !cloud.isEmpty {
+      fields["modeled_cloud_levels"] = field(.array(cloud))
+      fields["modeled_cloud_levels"]?.notes = [
+        "Modeled cloud cover at each pressure level above the ground, not reported layers. "
+          + "Open-Meteo approximates it from relative humidity. A level's height is not a cloud "
+          + "base or top, and cloud between levels is not shown."
+      ]
+    }
+    if let height = value("freezing_level_height", at: index) {
+      // Open-Meteo extrapolates the level below the terrain, where it describes no air.
+      let aboveGround = height > elevation
+      fields["freezing_level_ft"] = field(
+        aboveGround ? .double(Self.feet(height)) : "at_or_below_ground")
+      fields["freezing_level_ft"]?.notes = [
+        aboveGround
+          ? "Modeled height MSL of the 0 °C level; an inversion can hold colder air below it."
+          : "The modeled 0 °C level is at or below the ground, whose elevation here is "
+            + "\(Int(Self.feet(elevation))) ft MSL."
+      ]
+    }
+    return fields
+  }
+
+  private static func feet(_ meters: Double) -> Double {
+    Measurement(value: meters, unit: UnitLength.meters).converted(to: .feet).value.rounded()
+  }
+
+  /// Cloud cover and humidity at each pressure level above ``elevation``.
+  private func cloudLevels(at index: Int) -> [Value] {
+    Self.pressureLevels.compactMap { level in
+      guard let height = value("geopotential_height_\(level)hPa", at: index), height > elevation,
+        let cover = value("cloud_cover_\(level)hPa", at: index)
+      else { return nil }
+      var entry: [String: Value] = [
+        "pressure_hpa": .int(level), "height_ft_msl": .double(Self.feet(height)),
+        "cloud_cover_percent": .double(cover)
+      ]
+      entry["relative_humidity_percent"] = value("relative_humidity_\(level)hPa", at: index)
+        .map(Value.double)
+      return .object(entry)
+    }
   }
 
   private func value(_ name: String, at index: Int) -> Double? {

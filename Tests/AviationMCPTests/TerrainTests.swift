@@ -30,6 +30,20 @@ struct `Bounded terrain requests` {
   }
 
   @Test
+  func `gives the worker only the time its call has left`() {
+    let now = ContinuousClock.now
+    func seconds(_ left: Int) -> Int? {
+      TerrainWorker.readingSeconds(before: now + .seconds(left), now: now)
+    }
+    #expect(TerrainWorker.readingSeconds(before: nil) == 25)
+    #expect(seconds(60) == 25)
+    #expect(seconds(28) == 25)
+    #expect(seconds(18) == 15)
+    #expect(seconds(3) == nil)
+    #expect(seconds(-1) == nil)
+  }
+
+  @Test
   func `limits each client to its share of terrain worker time`() throws {
     var allowance = WorkerTimeAllowance()
     let start = ContinuousClock.now
@@ -130,6 +144,75 @@ extension `Transactional publication` {
       await #expect(throws: MCPError.self) { try await catalog.request(tooLong) }
     }
   }
+
+  @Test
+  func `runs different simultaneous terrain queries one after another`() async throws {
+    try await withDatabase { store in
+      let catalog = try await Self.terrainFixture(store).catalog
+      let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+        "terrain-queue-\(UUID())")
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      defer { try? FileManager.default.removeItem(at: directory) }
+      let script = directory.appendingPathComponent("worker.sh")
+      // The worker's arguments are its request, response and cache paths; a second worker running
+      // at the same time cannot create the directory, and fails.
+      try """
+      mkdir "$3/running" || exit 1
+      sleep 0.5
+      echo '{"maximum":{"elevation_m":1},"coverage":{"complete":true}}' > "$2"
+      rmdir "$3/running"
+      """.write(to: script, atomically: true, encoding: .utf8)
+      let service = TerrainService(
+        catalog: catalog,
+        worker: TerrainWorker(
+          python: "/bin/sh", script: script.path, cacheDirectory: directory.path, cacheBytes: 0))
+      let results = try await withThrowingTaskGroup(of: String.self) { group in
+        for width in [0.5, 1, 1.5] {
+          group.addTask {
+            try await service.query(
+              ToolArguments([
+                "route": .array([.array([-122.4, 37.6]), .array([-122.15, 37.15])]),
+                "half_width_nm": .double(width)
+              ])
+            ).completeness
+          }
+        }
+        return try await group.reduce(into: []) { $0.append($1) }
+      }
+      #expect(results == ["complete", "complete", "complete"])
+    }
+  }
+
+  @Test
+  func `refuses a client without worker time before it waits`() async throws {
+    try await withDatabase { store in
+      let client = try #require(IPNetwork(cidr: "192.0.2.1/32"))
+      var allowance = WorkerTimeAllowance()
+      allowance.charge(client, for: .seconds(600), at: .now)
+      let service = TerrainService(
+        catalog: try await Self.terrainFixture(store).catalog,
+        worker: TerrainWorker(
+          python: "/bin/sleep", script: "20", cacheDirectory: "", cacheBytes: 0),
+        allowance: allowance)
+      @Sendable func query(_ width: Double) async throws -> ToolResult {
+        try await service.query(
+          ToolArguments([
+            "route": .array([.array([-122.4, 37.6]), .array([-122.15, 37.15])]),
+            "half_width_nm": .double(width)
+          ]))
+      }
+      let running = Task { try await query(1) }
+      defer { running.cancel() }
+      try await Task.sleep(for: .milliseconds(500))
+      let start = ContinuousClock.now
+      let failure = await RequestClient.$key.withValue(client) {
+        await #expect(throws: TerrainFailure.self) { try await query(0.5) }
+      }
+      #expect(failure?.reason.contains("used its share") == true)
+      #expect(start.duration(to: .now) < .seconds(5))
+    }
+  }
+
   private static func terrainFixture(_ store: AviationStore) async throws
     -> TerrainFixture
   {

@@ -2,14 +2,22 @@ import Foundation
 import MCP
 
 actor TerrainService {
+  /// How long a query waits for a different one to finish before it is refused.
+  private static let queueLimit: Duration = .seconds(10)
+  private static let queuePollInterval: Duration = .milliseconds(100)
+
   private let catalog: TerrainCatalog
   private let worker: TerrainWorker
   private var jobs: [String: Job] = [:]
-  private var allowance = WorkerTimeAllowance()
+  private var allowance: WorkerTimeAllowance
 
-  init(catalog: TerrainCatalog, worker: TerrainWorker) {
+  init(
+    catalog: TerrainCatalog, worker: TerrainWorker,
+    allowance: WorkerTimeAllowance = WorkerTimeAllowance()
+  ) {
     self.catalog = catalog
     self.worker = worker
+    self.allowance = allowance
   }
 
   func query(_ arguments: ToolArguments) async throws -> ToolResult {
@@ -18,6 +26,11 @@ actor TerrainService {
     encoder.outputFormatting = [.sortedKeys]
     let key = Normalization.checksum(try encoder.encode(arguments.values))
     let waiter = UUID()
+    let client = RequestClient.key
+    if jobs[key] == nil {
+      try requireAllowance(for: client)
+      try await waitForWorker(toRun: key)
+    }
     let task: Task<ToolResult, any Error>
     if var job = jobs[key] {
       job.waiters.insert(waiter)
@@ -27,7 +40,6 @@ actor TerrainService {
       guard jobs.isEmpty else {
         throw TerrainFailure(reason: "Terrain worker is busy; retry shortly.")
       }
-      let client = RequestClient.key
       try requireAllowance(for: client)
       task = Task { try await self.perform(query, chargingTo: client) }
       jobs[key] = Job(task: task, waiters: [waiter])
@@ -39,6 +51,15 @@ actor TerrainService {
       return result
     } onCancel: {
       Task { await self.release(key, waiter: waiter) }
+    }
+  }
+
+  /// Waits until no other query holds the worker, or until `key`'s own job can be joined.
+  private func waitForWorker(toRun key: String) async throws {
+    let limit = ContinuousClock.now + Self.queueLimit
+    let deadline = min(limit, ToolCallContext.fetchDeadline ?? limit)
+    while !jobs.isEmpty, jobs[key] == nil, ContinuousClock.now < deadline {
+      try await Task.sleep(for: Self.queuePollInterval)
     }
   }
 
@@ -77,7 +98,10 @@ actor TerrainService {
     guard input.count <= 2 * 1024 * 1024 else {
       throw TerrainFailure(reason: "Terrain corridor geometry exceeds the request limit.")
     }
-    let data = try await worker.run(input)
+    guard let seconds = TerrainWorker.readingSeconds(before: ToolCallContext.fetchDeadline) else {
+      throw TerrainFailure(reason: "The terrain worker was busy for too long; retry shortly.")
+    }
+    let data = try await worker.run(input, readingSeconds: seconds)
     var value = try JSONDecoder().decode([String: Value].self, from: data)
     value["catalog"] = request["catalog"]
     value["route_distance_nm"] = request["route_distance_nm"]

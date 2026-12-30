@@ -94,7 +94,7 @@ Source and license: [Copernicus AWS dataset](https://registry.opendata.aws/coper
 | Native pixels read | 20 million |
 | Worker input/output | 2 MiB corridor request; 1 MiB result |
 | Worker | One per serving instance; identical concurrent requests coalesce |
-| Execution | 25 s cooperative budget, 27 s child alarm, 28 s parent kill; enclosing MCP timeout still applies |
+| Execution | 25 s cooperative budget, or less when the MCP call has less time left; child alarm 2 s and parent kill 3 s after it |
 | Worker address space on Linux | 1 GiB; numerical libraries use one thread |
 | Disk cache default | 512 MiB and 4,096 entries, least-recently-used eviction |
 | Complete-answer reuse | 300 seconds, bound to catalog, geometry, assumptions and reader revision |
@@ -103,8 +103,9 @@ Source metadata is checked when reading blocks; a complete cached answer retains
 its original tile ETags/retrieval times and is explicitly marked as cached.
 An answer-cache hit performs no upstream requests. Cancellation kills the worker
 when its last waiting request is canceled. Worker failure does not remove valid
-blocks already cached. Different simultaneous queries receive a busy error
-rather than building an unbounded queue. Each client network may start a job
+blocks already cached. A different simultaneous query waits up to 10 seconds for
+the worker, then receives a busy error, so no unbounded queue builds. A job that
+runs out of time returns the tiles it finished, with the rest as gaps. Each client network may start a job
 while it has worker time left: a 60-second balance that each job draws down by
 its running time and that refills at a quarter of real time. A client that has
 spent it is told when to retry, so one client cannot hold the worker for others.

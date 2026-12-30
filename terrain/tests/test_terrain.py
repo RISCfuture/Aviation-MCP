@@ -228,6 +228,38 @@ class TerrainReads(unittest.TestCase):
             self.assertEqual(len(result["coverage"]["gaps"]), 1)
             self.assertEqual(result["climb"]["status"], "not_established")
 
+    def test_running_out_of_time_keeps_the_tiles_already_read(self):
+        finished = {
+            "maximum": {"elevation_m": 1000, "longitude": -123, "latitude": 38},
+            "valid_cells": 1,
+            "nodata_cells": 0,
+            "climb": None,
+            "etag": '"one"',
+            "retrieved_at": "2026-12-30T00:00:00+00:00",
+            "resolution_arc_seconds": [1, 1],
+        }
+        budget = Budget()
+
+        def analyze(*_):
+            budget.deadline = 0
+            return finished
+
+        tiles = [
+            {
+                "name": f"Copernicus_DSM_COG_10_N37_00_W{west}_00_DEM",
+                "product": "glo30",
+                "geometry": None,
+            }
+            for west in (123, 122)
+        ]
+        with patch("worker.analyze_tile", side_effect=analyze) as read:
+            result = run_job({"tiles": tiles}, None, budget)
+        self.assertEqual(read.call_count, 1)
+        self.assertEqual(result["maximum"]["elevation_m"], 1000)
+        self.assertFalse(result["coverage"]["complete"])
+        self.assertIn("time limit", result["coverage"]["gaps"][0]["reason"])
+        self.assertLess(budget.network_timeout(), 1)
+
 
 if __name__ == "__main__":
     unittest.main()
