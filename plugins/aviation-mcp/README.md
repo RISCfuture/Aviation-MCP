@@ -19,6 +19,7 @@ provenance and coverage gaps. No account is needed.
 | `airport-briefing` | Runways, weather, NOTAMs, procedures, airspace and data currency |
 | `notams-to-performance-inputs` | Turning NOTAMs into performance overrides |
 | `performance-weather-for-time` | The weather a calculation uses at a given time, and worst cases |
+| `ensemble-forecast` | How far ensemble model runs agree on wind, gusts, cloud, precipitation and temperature, and at what heights they put cloud and freezing, up to 15 days ahead |
 | `takeoff-planning` | Ground run, total distance and correction factors |
 | `landing-and-go-around` | Landing distance, and go-around or balked-landing and missed-approach climb versus terrain |
 | `departure-climb-vs-terrain` | Out-climbing terrain and obstacles after takeoff |
@@ -30,6 +31,12 @@ provenance and coverage gaps. No account is needed.
 /plugin marketplace add RISCfuture/Aviation-MCP
 /plugin install aviation-mcp@aviation-mcp
 ```
+
+## Network access
+
+Only `ensemble-forecast` runs code on your computer: two Python 3.9 scripts with no other dependencies.
+They send the coordinates and dates you ask about straight to [Open-Meteo](https://open-meteo.com/), not
+through Aviation MCP, and use your own internet address's free allowance for non-commercial use.
 
 ## Limits
 
