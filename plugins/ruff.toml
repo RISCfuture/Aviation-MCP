@@ -1,0 +1,2 @@
+# Skill scripts run on the user's own Python; macOS supplies 3.9.
+target-version = "py39"
