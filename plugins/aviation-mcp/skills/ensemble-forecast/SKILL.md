@@ -6,7 +6,7 @@ description: Show how certain a forecast is, and at what heights cloud is likely
 # Ensemble forecast
 
 `get_weather` gives one modeled value past the TAF, with no sign of how certain it is. This skill
-runs a script on the user's side that downloads every run of an ensemble model from Open-Meteo and
+runs a script that downloads every run of an ensemble model from Open-Meteo and
 reports how far the runs agree. No API key is needed.
 
 | Script | Question it answers |
@@ -14,6 +14,28 @@ reports how far the runs agree. No API key is needed.
 | `scripts/ensemble_forecast.py` | How sure are the wind, gusts, total cloud, precipitation and temperature at one place? |
 | `scripts/cloud_levels.py` | At what heights do runs put cloud, freezing and strong wind, at points along a route? |
 | `scripts/sounding.py` | What does one forecast show every 1,000 ft or so: damp layers, inversions, 0 and +5 °C, shear? Draws a skew-T |
+
+## Where to run
+
+Run the scripts on the user's computer when you can. A cloud workspace's internet address may be shared,
+and can hit Open-Meteo's daily limit even when this user has made few requests.
+
+- **Already on the user's computer:** run the scripts from this skill's folder, as shown below.
+- **In a cloud session with `mcp__remote-devices__` tools:**
+  1. Check `get_device_info`. If no suitable folder is connected, ask for one with
+     `device_request_folder_access`. Use the folder the user prefers, and keep the request narrow.
+  2. Copy all the files in `scripts/` into one `ensemble-forecast` folder there with
+     `device_commit_files`. They import each other, so keep them together. If copies are already there,
+     compare checksums and replace any that differ from this skill's versions.
+  3. Run them with `device_bash` from that folder, without the `scripts/` prefix.
+  4. A `device_bash` call stops at 180 seconds. For a long route, run `cloud_levels.py` once for each
+     model, in separate calls.
+  5. To show a skew-T in the chat, fetch the drawing with `device_stage_files`.
+- **Otherwise**, including when the computer is offline or the folder request is declined or unanswered:
+  run them in the cloud workspace and say so in one line.
+
+If one point times out, rerun that point alone, once. If Open-Meteo answers 429, do not switch to another
+machine to get past it: report it, and follow the limits under Quota and privacy.
 
 ## Safety
 
@@ -131,9 +153,8 @@ browser, fetch the address with a web tool, or read values off a page or chart i
 
 ## Quota and privacy
 
-The request goes from the user's computer straight to Open-Meteo with the coordinates
-and dates, and
-counts against the free allowance of that internet address: 10,000 units a day for non-commercial
+The request goes from the machine that runs the script straight to Open-Meteo with the coordinates
+and dates, and counts against the free allowance of that internet address: 10,000 units a day for non-commercial
 use. Fifteen days cost about 17 units from GEFS and about 27 from ECMWF. If Open-Meteo answers 429,
 wait as it says and do not retry in a loop.
 
